@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.venv/
+venv/
+build/
+dist/
+*.egg-info/
+output/
+*.wav
+.DS_Store
+Thumbs.db
+/.idea
+/.reawarp_m7_backup
+repo_maintenance.sh
+reset_github_history.sh

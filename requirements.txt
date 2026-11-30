@@ -1,0 +1,153 @@
+# Reawarp dependency inventory
+# Generated from:
+# - pyproject.toml (supported core and optional install extras)
+# - docs/DEPENDENCY_ECOSYSTEM.md (dependency/platform/licensing review)
+# - docs/MILESTONES.md (implemented feature boundaries)
+# - docs/guides/ (composition, generative systems, synthesis and DSP guidance)
+# - selected audio libraries from https://github.com/andreimatveyeu/awesome-python-audio
+#
+#
+# For the minimal renderer, install only the CORE section.
+# For implemented desktop features, use the extras documented in README.md.
+# Experimental or platform-sensitive packages should remain commented until reviewed.
+
+# -----------------------------------------------------------------------------
+# CORE — required by the deterministic offline renderer and score model
+# -----------------------------------------------------------------------------
+numpy>=1.24
+
+# -----------------------------------------------------------------------------
+# IMPLEMENTED OPTIONAL — packages used by features already present in the code
+# -----------------------------------------------------------------------------
+
+# Audio file I/O / signal processing (FLAC, AIFF, spectral transforms, filters)
+soundfile>=0.12
+scipy>=1.10
+
+# Desktop application and waveform/spectrogram visualisation
+PySide6>=6.8,<6.12
+pyqtgraph>=0.14,<0.15
+
+# Audio playback / device selection (requires a working PortAudio runtime)
+sounddevice>=0.5.3
+
+# MIDI 1.0 import/export
+mido>=1.3
+
+# Optional symbolic theory / score analysis adapter
+music21>=8
+
+# Optional SoundFont instrument source (also requires the native FluidSynth runtime)
+pyfluidsynth>=1.3
+
+# Optional offline audio analysis
+librosa>=0.10
+
+# Optional Pyo offline processing backend for the M10 FX Lab
+pyo>=1.0
+
+# -----------------------------------------------------------------------------
+# DEVELOPMENT / QUALITY
+# -----------------------------------------------------------------------------
+pytest>=8
+ruff>=0.5
+
+# -----------------------------------------------------------------------------
+# PLANNED DSP / SYNTHESIS / EFFECTS — not required by current generation
+# -----------------------------------------------------------------------------
+
+# Pyo is implemented as an optional offline FX Lab backend and is listed above.
+
+# Experimental buffer / wavetable / windowing / granular sound-design environment.
+# Keep inactive in a standard Windows requirements install: 2.0.0b16 is a
+# pre-release; its published wheel targets Linux/CPython 3.14, while Windows
+# currently receives a source archive that may require a native build toolchain.
+# pippi>=2.0.0b16,<2.1.0
+
+# Csound Python binding. This additionally requires a compatible native Csound
+# installation and API version; keep it behind an optional backend.
+ctcsound>=6.0
+
+# Python SuperCollider/Jupyter bridge. Requires an external SuperCollider server.
+sc3nb>=1.1
+
+# Pedalboard is GPL-3.0; keep inactive pending a deliberate distribution/license
+# decision for the MIT application.
+# pedalboard>=0.9
+
+# Convenience audio conversion and file manipulation (FFmpeg may also be needed).
+pydub>=0.25
+audioread>=3.0
+
+# Lightweight pitch/onset/tempo analysis. Check GPL-3.0-or-later implications.
+aubio>=0.4.9
+
+# Advanced MIR descriptors / similarity / fingerprinting.
+# Essentia has native and wheel/platform constraints; do not assume Windows support.
+essentia>=2.1b6
+
+# Broad feature-extraction toolkit (consider only if feature coverage justifies it).
+audioflux>=0.1
+
+# MIR-focused audio processing; legacy dependency/platform state needs review.
+madmom>=0.16
+
+# Evaluation functions and dataset loaders for MIR research.
+mir_eval>=0.8
+mirdata>=0.3
+
+# Extra analysis/segmentation experiments; overlaps with librosa and Reawarp DSP.
+pyAudioAnalysis>=0.3
+
+# Spectral transforms and GPU audio analysis experiments. Heavy PyTorch stack.
+nnAudio>=0.3
+
+# Audio augmentation experiments (not needed by a procedural synthesizer).
+audiomentations>=0.37
+noisereduce>=3.0
+
+# Optional resampling / sample-rate conversion helpers.
+samplerate>=0.2
+resampy>=0.4
+
+# Optional audio matching/mastering research; not an automatic part of generation.
+matchering>=2.0
+
+# -----------------------------------------------------------------------------
+# PLANNED SYMBOLIC MUSIC / MICROTONAL / COMPOSITION RESEARCH
+# -----------------------------------------------------------------------------
+
+# Symbolic music datasets, representations and evaluation.
+muspy>=0.5
+
+# Alternative MIDI writer; Mido is the selected import/export adapter today.
+MIDIUtil>=1.2
+
+# MIDI convenience objects; overlaps with the current Mido score adapter.
+pretty-midi>=0.2
+
+# Music theory / notation systems; optional research alternatives to music21.
+mingus>=0.6
+abjad>=3.19
+pychord>=1.2
+
+# Microtonal and non-standard temperament support. Verify GPL distribution terms.
+xenharmlib>=0.2
+
+# Algorithmic composition framework, studied for concepts rather than embedded runtime.
+# athenaCL is an application/research reference, not a current dependency.
+maelzel>=0.1
+scamp>=0.9
+
+# -----------------------------------------------------------------------------
+# EXTERNAL RUNTIMES / NON-PIP TOOLS — do not install with pip
+# -----------------------------------------------------------------------------
+
+# Csound: required by a future ctcsound backend.
+# SuperCollider: required by a future sc3nb backend.
+# FluidSynth: required by pyfluidsynth/SF2 rendering.
+# FFmpeg: optional conversion/decoding helper for selected audio formats.
+# SoX: optional command-line conversion and DSP reference.
+# Max / Gen: commercial visual DSP environment; reference only.
+# ZzFX / LittleJS / other KilledByAPixel projects: JavaScript/browser references,
+# not Python distributions and not runtime requirements for Reawarp.
