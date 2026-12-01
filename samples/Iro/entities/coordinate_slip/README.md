@@ -12,6 +12,7 @@ The six variations span different registers, durations, brightness and source-fe
 Every WAV is deterministic from its recorded seed and source features.
 
 ## Entities
+
 - coordinate_slip_01.wav — 0.613s; f0≈158.57 Hz; source row 6
 - coordinate_slip_02.wav — 0.734s; f0≈81.40 Hz; source row 23
 - coordinate_slip_03.wav — 1.040s; f0≈576.12 Hz; source row 40

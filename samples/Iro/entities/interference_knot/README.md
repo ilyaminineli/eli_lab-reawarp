@@ -12,6 +12,7 @@ The six variations span different registers, durations, brightness and source-fe
 Every WAV is deterministic from its recorded seed and source features.
 
 ## Entities
+
 - interference_knot_01.wav — 1.212s; f0≈128.98 Hz; source row 200
 - interference_knot_02.wav — 1.170s; f0≈54.82 Hz; source row 217
 - interference_knot_03.wav — 1.284s; f0≈508.41 Hz; source row 234

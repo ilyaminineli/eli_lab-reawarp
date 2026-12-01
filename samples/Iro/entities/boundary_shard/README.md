@@ -12,6 +12,7 @@ The six variations span different registers, durations, brightness and source-fe
 Every WAV is deterministic from its recorded seed and source features.
 
 ## Entities
+
 - boundary_shard_01.wav — 1.317s; f0≈182.12 Hz; source row 130
 - boundary_shard_02.wav — 1.458s; f0≈104.25 Hz; source row 147
 - boundary_shard_03.wav — 1.547s; f0≈28.20 Hz; source row 164

@@ -6,7 +6,7 @@
 **Collection role:** Volume 6 — the canonical musical data model  
 **Audience:** Music-software architects, algorithmic-composition researchers, audio developers, MIDI and notation developers, tool builders, and composers working with generative systems  
 **Status:** Reference architecture and implementation guidance  
-**Version:** 1.0  
+**Version:** 1.0
 
 ---
 
@@ -24,7 +24,7 @@ The central architectural proposition is:
 
 The architecture is intentionally technology-neutral. JSON examples are used for readability, but the model can be implemented in Python, Rust, C++, TypeScript, Kotlin, Swift, or another language. A production implementation may use relational tables, document storage, graph storage, binary event buffers, or a hybrid persistence layer. Those are implementation choices; the semantic contracts in this manual are the stable part.
 
-This manual is designed to work with *IDM Generative Instrument: Philosophy, Principles & Design Constitution*. The constitution establishes why the system must preserve identity, intention, human agency, explicit mutations, reproducibility, and separation of responsibilities. This volume defines how those principles become representable and enforceable data structures.
+This manual is designed to work with _IDM Generative Instrument: Philosophy, Principles & Design Constitution_. The constitution establishes why the system must preserve identity, intention, human agency, explicit mutations, reproducibility, and separation of responsibilities. This volume defines how those principles become representable and enforceable data structures.
 
 ---
 
@@ -46,13 +46,13 @@ A feature that departs from a SHOULD-level recommendation must document why. A f
 
 ## Relationship to the other manuals
 
-| Reference | Responsibility of that manual | Responsibility of this manual |
-|---|---|---|
-| IDM Field Guide for Composers, Producers, and Programmers | IDM context, musical grammar, foundations | Represent those concepts precisely as data |
-| Advanced Composition and Generation Appendix | Advanced compositional and generative methods | Define entities, states, relationships, and interfaces those methods operate on |
-| IDM Composition Atlas | Patterns, phrases, motifs, track structures, compositional development | Define the canonical representation of those objects |
-| IDM Sound Design, Synthesis and Hybrid Sound Architecture | Synthesis, effects, hybrid sound, timbre and processing | Represent sound sources and their relationship to score and performance data |
-| IDM Generative Instrument Constitution | Philosophy, principles, invariants, subsystem responsibilities | Turn those principles into data contracts, schemas, and validation |
+| Reference                                                 | Responsibility of that manual                                          | Responsibility of this manual                                                   |
+| --------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| IDM Field Guide for Composers, Producers, and Programmers | IDM context, musical grammar, foundations                              | Represent those concepts precisely as data                                      |
+| Advanced Composition and Generation Appendix              | Advanced compositional and generative methods                          | Define entities, states, relationships, and interfaces those methods operate on |
+| IDM Composition Atlas                                     | Patterns, phrases, motifs, track structures, compositional development | Define the canonical representation of those objects                            |
+| IDM Sound Design, Synthesis and Hybrid Sound Architecture | Synthesis, effects, hybrid sound, timbre and processing                | Represent sound sources and their relationship to score and performance data    |
+| IDM Generative Instrument Constitution                    | Philosophy, principles, invariants, subsystem responsibilities         | Turn those principles into data contracts, schemas, and validation              |
 
 This document does not prescribe a single algorithm, synthesis engine, genre template, database, programming language, or user interface.
 
@@ -250,41 +250,41 @@ The canonical project MUST NOT depend on an exported MIDI file or rendered audio
 
 The following table defines the core entity set. Applications MAY introduce specialised entities, but they SHOULD map to these concepts or document why a separate concept is necessary.
 
-| Entity | Definition | Important distinction |
-|---|---|---|
-| `Project` | Persistent container for one or more related compositions and their assets | Not the composition itself |
-| `CompositionBrief` | Structured statement of artistic intent and constraints | Describes desired work, not actual events |
-| `CompositionIdentity` | Persistent characteristics that make the work recognisable | Not a fixed style label |
-| `Composition` | A complete musical work or work-in-progress | Can contain movements or sections |
-| `Movement` | Large-scale formal division | Optional; not every track needs movements |
-| `Section` | Major formal region with a role in the work's architecture | Not merely a fixed number of bars |
-| `Phrase` | Bounded unit of musical statement, response, development, or continuation | Can be asymmetric and may cross conventional bar boundaries |
-| `Passage` | A selected temporal region, often used for editing, analysis, or playback | Does not imply formal function |
-| `Transition` | A relationship and process connecting formal regions | Not just a riser or fill |
-| `Voice` | An independent stream of musical or sonic activity | Not necessarily one MIDI channel or instrument |
-| `Role` | Context-dependent function performed by a voice or material | Not a permanent instrument property |
-| `Material` | Reusable musical substance with identity and provenance | Broader than notes or a pattern |
-| `Motif` | Recognisable musical idea capable of recurrence and transformation | May be rhythmic, pitch-based, timbral, spatial, or composite |
-| `PatternDefinition` | Reusable rule or event arrangement describing a repeatable structure | Not a specific occurrence on the timeline |
-| `PatternInstance` | A placed, parameterised use of a pattern definition | Has its own timing, overrides, and context |
-| `Event` | Atomic or bounded timed occurrence | Not every event is a pitched note |
-| `Gesture` | A shaped musical or performance action over time | Often continuous, expressive, or multidimensional |
-| `HarmonyContext` | Local harmonic interpretation and pitch relationship context | Not necessarily a chord symbol |
-| `TonalRegion` | A local pitch-centre, mode, tuning, or collection context | May be ambiguous or non-functional |
-| `TempoMap` | Mapping between musical position and tempo behaviour | Distinct from a global BPM scalar |
-| `MeterMap` | Mapping of metric organisation over musical time | Distinct from the event grid itself |
-| `TuningContext` | Reference tuning and pitch interpretation rules | Distinct from note spelling |
-| `Transformation` | Defined operation that derives one material or event state from another | Must retain provenance |
-| `Constraint` | Testable rule or boundary that generation/editing must respect | Distinct from a preference or goal |
-| `Candidate` | Proposed, not-yet-committed result | Must not overwrite accepted material |
-| `DecisionRecord` | Trace of a consequential generation or editing decision | Not an assertion that the decision is artistically correct |
-| `InstrumentDefinition` | Reusable sound-producing capability or template | Distinct from an instantiated part in a composition |
-| `InstrumentInstance` | A configured instrument assigned to a composition context | Can reference a shared definition |
-| `Patch` | Concrete configuration of synthesis or instrument parameters | May be external or only partially serialisable |
-| `EffectGraph` | Directed graph of audio transformations | Distinct from the musical event graph |
-| `RoutingGraph` | Connectivity between instruments, buses, sends, and outputs | Not a formal or compositional relationship |
-| `AutomationLane` | Time-varying control signal with a declared target | Not inherently tied to MIDI CC |
-| `RenderArtifact` | A produced audio, MIDI, notation, or package file | Derivative of the native project |
+| Entity                 | Definition                                                                 | Important distinction                                        |
+| ---------------------- | -------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `Project`              | Persistent container for one or more related compositions and their assets | Not the composition itself                                   |
+| `CompositionBrief`     | Structured statement of artistic intent and constraints                    | Describes desired work, not actual events                    |
+| `CompositionIdentity`  | Persistent characteristics that make the work recognisable                 | Not a fixed style label                                      |
+| `Composition`          | A complete musical work or work-in-progress                                | Can contain movements or sections                            |
+| `Movement`             | Large-scale formal division                                                | Optional; not every track needs movements                    |
+| `Section`              | Major formal region with a role in the work's architecture                 | Not merely a fixed number of bars                            |
+| `Phrase`               | Bounded unit of musical statement, response, development, or continuation  | Can be asymmetric and may cross conventional bar boundaries  |
+| `Passage`              | A selected temporal region, often used for editing, analysis, or playback  | Does not imply formal function                               |
+| `Transition`           | A relationship and process connecting formal regions                       | Not just a riser or fill                                     |
+| `Voice`                | An independent stream of musical or sonic activity                         | Not necessarily one MIDI channel or instrument               |
+| `Role`                 | Context-dependent function performed by a voice or material                | Not a permanent instrument property                          |
+| `Material`             | Reusable musical substance with identity and provenance                    | Broader than notes or a pattern                              |
+| `Motif`                | Recognisable musical idea capable of recurrence and transformation         | May be rhythmic, pitch-based, timbral, spatial, or composite |
+| `PatternDefinition`    | Reusable rule or event arrangement describing a repeatable structure       | Not a specific occurrence on the timeline                    |
+| `PatternInstance`      | A placed, parameterised use of a pattern definition                        | Has its own timing, overrides, and context                   |
+| `Event`                | Atomic or bounded timed occurrence                                         | Not every event is a pitched note                            |
+| `Gesture`              | A shaped musical or performance action over time                           | Often continuous, expressive, or multidimensional            |
+| `HarmonyContext`       | Local harmonic interpretation and pitch relationship context               | Not necessarily a chord symbol                               |
+| `TonalRegion`          | A local pitch-centre, mode, tuning, or collection context                  | May be ambiguous or non-functional                           |
+| `TempoMap`             | Mapping between musical position and tempo behaviour                       | Distinct from a global BPM scalar                            |
+| `MeterMap`             | Mapping of metric organisation over musical time                           | Distinct from the event grid itself                          |
+| `TuningContext`        | Reference tuning and pitch interpretation rules                            | Distinct from note spelling                                  |
+| `Transformation`       | Defined operation that derives one material or event state from another    | Must retain provenance                                       |
+| `Constraint`           | Testable rule or boundary that generation/editing must respect             | Distinct from a preference or goal                           |
+| `Candidate`            | Proposed, not-yet-committed result                                         | Must not overwrite accepted material                         |
+| `DecisionRecord`       | Trace of a consequential generation or editing decision                    | Not an assertion that the decision is artistically correct   |
+| `InstrumentDefinition` | Reusable sound-producing capability or template                            | Distinct from an instantiated part in a composition          |
+| `InstrumentInstance`   | A configured instrument assigned to a composition context                  | Can reference a shared definition                            |
+| `Patch`                | Concrete configuration of synthesis or instrument parameters               | May be external or only partially serialisable               |
+| `EffectGraph`          | Directed graph of audio transformations                                    | Distinct from the musical event graph                        |
+| `RoutingGraph`         | Connectivity between instruments, buses, sends, and outputs                | Not a formal or compositional relationship                   |
+| `AutomationLane`       | Time-varying control signal with a declared target                         | Not inherently tied to MIDI CC                               |
+| `RenderArtifact`       | A produced audio, MIDI, notation, or package file                          | Derivative of the native project                             |
 
 ## 5. Project, composition, and document boundaries
 
@@ -788,13 +788,13 @@ A tempo value without a beat unit is ambiguous. A tempo of 120 beats per minute 
 For a constant quarter-note tempo `B`, a QN distance `q` maps to:
 
 \[
- t = q \cdot \frac{60}{B}
+t = q \cdot \frac{60}{B}
 \]
 
 For a variable tempo curve `B(q)`, elapsed time is:
 
 \[
- t(q) = \int_0^q \frac{60}{B(u)}\,du
+t(q) = \int_0^q \frac{60}{B(u)}\,du
 \]
 
 A tempo map implementation MUST define how interpolation is evaluated and how the inverse mapping from seconds to QN is calculated.
@@ -889,14 +889,14 @@ Microtiming should be represented as a precise offset in QN, a performed-time of
 
 The project should distinguish at least these time domains:
 
-| Domain | Purpose |
-|---|---|
-| Musical QN | Canonical score and composition position |
-| Metric position | Bar, beat, grouping, and cycle interpretation |
-| Performed time | Groove, timing deviation, rubato, and performance offset |
-| Wall-clock/audio seconds | Playback and render scheduling |
-| Sample position | Exact audio-buffer and sample-frame location |
-| Asset time | Position within a sample or recorded source |
+| Domain                   | Purpose                                                  |
+| ------------------------ | -------------------------------------------------------- |
+| Musical QN               | Canonical score and composition position                 |
+| Metric position          | Bar, beat, grouping, and cycle interpretation            |
+| Performed time           | Groove, timing deviation, rubato, and performance offset |
+| Wall-clock/audio seconds | Playback and render scheduling                           |
+| Sample position          | Exact audio-buffer and sample-frame location             |
+| Asset time               | Position within a sample or recorded source              |
 
 Conversions between domains must be explicit. A sample slice position is not a score QN position. A bar/beat label is not a sample offset.
 
@@ -1042,21 +1042,21 @@ The base model should not grow into a universal object with dozens of unrelated 
 
 A useful initial event registry includes:
 
-| Type | Purpose | Example payload |
-|---|---|---|
-| `note` | Pitched note event | Pitch, duration, velocity, articulation |
-| `trigger` | Trigger a sample, instrument, or sound object | Asset or instrument reference, velocity, slice |
-| `percussion_hit` | Unpitched or partly pitched percussion event | Instrument key, intensity, articulation |
-| `control` | Discrete control change | Parameter ID, value |
-| `automation_point` | Control value at a position | Target, value, interpolation |
-| `gesture` | Continuous or shaped action | Curve, dimensions, duration |
-| `rest` | Explicit absence or rest when semantically important | Scope, duration, type |
-| `marker` | Structural or navigational point | Marker type, label |
-| `sample_slice` | Trigger a region within an audio asset | Asset ID, source range, playback mode |
-| `spectral_event` | Event defined partly by spectral state | Partial set, envelope, analysis reference |
-| `texture_event` | Start/stop or shape a sustained texture | Texture source, density, evolution |
-| `tempo_event` | Change the tempo map | BPM, unit, curve |
-| `meter_event` | Change metric interpretation | Numerator, denominator, grouping |
+| Type               | Purpose                                              | Example payload                                |
+| ------------------ | ---------------------------------------------------- | ---------------------------------------------- |
+| `note`             | Pitched note event                                   | Pitch, duration, velocity, articulation        |
+| `trigger`          | Trigger a sample, instrument, or sound object        | Asset or instrument reference, velocity, slice |
+| `percussion_hit`   | Unpitched or partly pitched percussion event         | Instrument key, intensity, articulation        |
+| `control`          | Discrete control change                              | Parameter ID, value                            |
+| `automation_point` | Control value at a position                          | Target, value, interpolation                   |
+| `gesture`          | Continuous or shaped action                          | Curve, dimensions, duration                    |
+| `rest`             | Explicit absence or rest when semantically important | Scope, duration, type                          |
+| `marker`           | Structural or navigational point                     | Marker type, label                             |
+| `sample_slice`     | Trigger a region within an audio asset               | Asset ID, source range, playback mode          |
+| `spectral_event`   | Event defined partly by spectral state               | Partial set, envelope, analysis reference      |
+| `texture_event`    | Start/stop or shape a sustained texture              | Texture source, density, evolution             |
+| `tempo_event`      | Change the tempo map                                 | BPM, unit, curve                               |
+| `meter_event`      | Change metric interpretation                         | Numerator, denominator, grouping               |
 
 Implementations MAY introduce new types through a registry. Unknown event types must be preserved by compatible readers as opaque typed payloads where possible, rather than discarded.
 
@@ -1092,9 +1092,27 @@ A `PatternDefinition` is reusable and context-independent as far as practical. A
   "pattern_kind": "event_sequence",
   "cycle_duration_qn": { "n": 7, "d": 4 },
   "events": [
-    { "id": "pe_1", "offset_qn": { "n": 0, "d": 1 }, "type": "trigger", "key": "metal_a", "velocity": 0.82 },
-    { "id": "pe_2", "offset_qn": { "n": 3, "d": 4 }, "type": "trigger", "key": "metal_b", "velocity": 0.56 },
-    { "id": "pe_3", "offset_qn": { "n": 5, "d": 4 }, "type": "trigger", "key": "metal_a", "velocity": 0.71 }
+    {
+      "id": "pe_1",
+      "offset_qn": { "n": 0, "d": 1 },
+      "type": "trigger",
+      "key": "metal_a",
+      "velocity": 0.82
+    },
+    {
+      "id": "pe_2",
+      "offset_qn": { "n": 3, "d": 4 },
+      "type": "trigger",
+      "key": "metal_b",
+      "velocity": 0.56
+    },
+    {
+      "id": "pe_3",
+      "offset_qn": { "n": 5, "d": 4 },
+      "type": "trigger",
+      "key": "metal_a",
+      "velocity": 0.71
+    }
   ],
   "identity_profile": {
     "preserve": ["cycle_length", "accent_order"],
@@ -1225,12 +1243,29 @@ The brief may contain prose, but prose should be supplemented with structured fi
     "tuning_context_id": "tuning_12tet_440"
   },
   "sound": {
-    "material_vocabulary": ["metallic", "granular", "soft-transient", "field-recording"],
+    "material_vocabulary": [
+      "metallic",
+      "granular",
+      "soft-transient",
+      "field-recording"
+    ],
     "spatial_character": ["close", "diffuse", "selectively-wide"]
   },
   "constraints": [
-    { "id": "c_01", "kind": "hard", "target": "project.render.sample_rate", "operator": "equals", "value": 48000 },
-    { "id": "c_02", "kind": "soft", "target": "composition.rhythmic_density", "operator": "prefer_range", "value": [0.25, 0.72] }
+    {
+      "id": "c_01",
+      "kind": "hard",
+      "target": "project.render.sample_rate",
+      "operator": "equals",
+      "value": 48000
+    },
+    {
+      "id": "c_02",
+      "kind": "soft",
+      "target": "composition.rhythmic_density",
+      "operator": "prefer_range",
+      "value": [0.25, 0.72]
+    }
   ]
 }
 ```
@@ -1702,10 +1737,7 @@ Example:
     "meter_map",
     "basic_controller_events"
   ],
-  "approximated": [
-    "microtiming_resolution",
-    "per_note_expression"
-  ],
+  "approximated": ["microtiming_resolution", "per_note_expression"],
   "omitted": [
     "motif_lineage",
     "composition_roles",
@@ -1833,11 +1865,7 @@ It should return:
   "query": "FindMaterialDependents",
   "payload": {
     "entity_id": "motif_001",
-    "relationship_types": [
-      "derived_from",
-      "transformed_from",
-      "instantiates"
-    ],
+    "relationship_types": ["derived_from", "transformed_from", "instantiates"],
     "include_time_scopes": true,
     "include_frozen_entities": true
   }
@@ -1850,19 +1878,19 @@ This query allows the mutation system to determine whether a change has conseque
 
 The following subsystem responsibilities follow the constitution. The exact module names may differ.
 
-| Subsystem | Inputs | Outputs | Must not own |
-|---|---|---|---|
-| Brief Interpreter | CompositionBrief, project context | Intent model, constraints, unresolved questions | Final event data |
-| Composition Director | Intent, identity, global constraints | Formal plan, high-level decisions | Sample-accurate playback |
-| Structure Planner | Formal plan, materials, duration | Movements, sections, phrases, transitions | Plugin state |
-| Material Manager | Motifs, patterns, lineage | Material records and dependency graph | Audio routing |
-| Generator Services | Constraints, source material, context | Candidate material or events | Automatic commitment of candidates |
-| Orchestrator | Voices, roles, instruments, perceptual goals | Assignments and attention plan | Rewriting source motifs silently |
-| Sound Realiser | Events, instruments, patches | Sound configuration and renderable signal graph | Formal structure |
-| Evaluator | Candidate/project snapshots, test profiles | Evidence, metrics, diagnostics | Silent destructive edits |
-| Mutation Engine | Target, contract, constraints | Candidate revisions | Unapproved dependent mutation |
-| Renderer | Stable snapshot, render profile | Audio and render manifest | Changing score semantics |
-| Creative Interface | Project state and command API | User actions and views | Owning canonical data |
+| Subsystem            | Inputs                                       | Outputs                                         | Must not own                       |
+| -------------------- | -------------------------------------------- | ----------------------------------------------- | ---------------------------------- |
+| Brief Interpreter    | CompositionBrief, project context            | Intent model, constraints, unresolved questions | Final event data                   |
+| Composition Director | Intent, identity, global constraints         | Formal plan, high-level decisions               | Sample-accurate playback           |
+| Structure Planner    | Formal plan, materials, duration             | Movements, sections, phrases, transitions       | Plugin state                       |
+| Material Manager     | Motifs, patterns, lineage                    | Material records and dependency graph           | Audio routing                      |
+| Generator Services   | Constraints, source material, context        | Candidate material or events                    | Automatic commitment of candidates |
+| Orchestrator         | Voices, roles, instruments, perceptual goals | Assignments and attention plan                  | Rewriting source motifs silently   |
+| Sound Realiser       | Events, instruments, patches                 | Sound configuration and renderable signal graph | Formal structure                   |
+| Evaluator            | Candidate/project snapshots, test profiles   | Evidence, metrics, diagnostics                  | Silent destructive edits           |
+| Mutation Engine      | Target, contract, constraints                | Candidate revisions                             | Unapproved dependent mutation      |
+| Renderer             | Stable snapshot, render profile              | Audio and render manifest                       | Changing score semantics           |
+| Creative Interface   | Project state and command API                | User actions and views                          | Owning canonical data              |
 
 ## 64. Event-driven updates
 

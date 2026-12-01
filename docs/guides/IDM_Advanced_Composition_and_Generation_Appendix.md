@@ -1,6 +1,6 @@
 # IDM: Advanced Composition and Generative Systems
 
-*A companion volume to **IDM: A Field Guide for Composers, Producers, and Programmers***
+_A companion volume to **IDM: A Field Guide for Composers, Producers, and Programmers**_
 
 **Version:** 1.0  
 **Prepared:** 23 November 2026  
@@ -27,7 +27,7 @@ The central principle is:
 
 > **A complete generative composition system must understand more than how to produce events. It must manage musical identity, expectation, development, hierarchy, constraint, and closure.**
 
-The word *understand* here describes the capabilities represented in the system's rules and data, not consciousness or artistic intention.
+The word _understand_ here describes the capabilities represented in the system's rules and data, not consciousness or artistic intention.
 
 # Part I — The listener is part of the composition
 
@@ -96,13 +96,13 @@ The strongest surprise is often not the most statistically unlikely event. It is
 
 A useful design space is:
 
-| Familiarity | Deviation | Likely effect |
-| --- | --- | --- |
-| Low | Low | Unclear or neutral; the listener has not learned enough to form a strong expectation |
-| High | Low | Stable, hypnotic, predictable, potentially meditative |
-| High | Moderate | Tension, groove variation, recognition, satisfying mutation |
-| High | Extreme | Shock, rupture, humour, destabilisation, or deliberate discontinuity |
-| Low | Extreme | May read as arbitrary unless timbre, gesture, or context provides another form of continuity |
+| Familiarity | Deviation | Likely effect                                                                                |
+| ----------- | --------- | -------------------------------------------------------------------------------------------- |
+| Low         | Low       | Unclear or neutral; the listener has not learned enough to form a strong expectation         |
+| High        | Low       | Stable, hypnotic, predictable, potentially meditative                                        |
+| High        | Moderate  | Tension, groove variation, recognition, satisfying mutation                                  |
+| High        | Extreme   | Shock, rupture, humour, destabilisation, or deliberate discontinuity                         |
+| Low         | Extreme   | May read as arbitrary unless timbre, gesture, or context provides another form of continuity |
 
 This table is a compositional heuristic, not a universal psychological law.
 
@@ -121,13 +121,13 @@ The important question is not “How much information is present?” but “What
 
 Before arranging a dense passage, write a short attention map:
 
-| Time span | Foreground | Midground | Background | Intended listener action |
-| --- | --- | --- | --- | --- |
-| Opening | One isolated motif | Sparse ticks | Low drone | Recognise a sound identity |
-| First groove | Kick/bass relationship | Broken percussion | Long room tail | Find the pulse |
-| Mutation | New counter-rhythm | Original motif | Reduced ambience | Notice a changed rule |
-| Suspension | Granular fragment | Almost absent | Residual tail | Re-evaluate the sound world |
-| Return | Familiar motif, altered | Reassembled rhythm | New harmonic bed | Recognise continuity and change |
+| Time span    | Foreground              | Midground          | Background       | Intended listener action        |
+| ------------ | ----------------------- | ------------------ | ---------------- | ------------------------------- |
+| Opening      | One isolated motif      | Sparse ticks       | Low drone        | Recognise a sound identity      |
+| First groove | Kick/bass relationship  | Broken percussion  | Long room tail   | Find the pulse                  |
+| Mutation     | New counter-rhythm      | Original motif     | Reduced ambience | Notice a changed rule           |
+| Suspension   | Granular fragment       | Almost absent      | Residual tail    | Re-evaluate the sound world     |
+| Return       | Familiar motif, altered | Reassembled rhythm | New harmonic bed | Recognise continuity and change |
 
 This simple document can prevent an arrangement from becoming a pile of equally prominent ideas.
 
@@ -177,18 +177,18 @@ Asymmetry becomes meaningful when the listener can recognise some invariant: a m
 
 A motif is more useful when it can survive change. Treat it as a bundle of properties rather than a fixed MIDI clip.
 
-| Transformation | Preserved | Changed | Typical use |
-| --- | --- | --- | --- |
-| Transposition | Interval contour and rhythm | Pitch level | Register or harmonic relocation |
-| Inversion | Interval sizes | Up/down direction | A related but altered melodic identity |
-| Retrograde | Note values and intervals | Temporal order | Reflection, reversal, or uncanny recognition |
-| Augmentation | Relative pitch sequence | Duration values expanded | Slower, heavier, more spacious version |
-| Diminution | Relative pitch sequence | Duration values reduced | Faster, more urgent version |
-| Fragmentation | A subset of the original | Completeness | A motif dissolving into rhythmic cells |
-| Reordering | Pitch or event vocabulary | Sequence | A controlled recombination |
-| Reharmonisation | Melody or rhythm | Pitch context | Same identity, new emotional meaning |
-| Reorchestration | Gesture and timing | Sound source and articulation | Same motif in a new perceptual role |
-| Spectral transformation | Broad identity or envelope | Spectrum and texture | A motif becoming an evolving sound object |
+| Transformation          | Preserved                   | Changed                       | Typical use                                  |
+| ----------------------- | --------------------------- | ----------------------------- | -------------------------------------------- |
+| Transposition           | Interval contour and rhythm | Pitch level                   | Register or harmonic relocation              |
+| Inversion               | Interval sizes              | Up/down direction             | A related but altered melodic identity       |
+| Retrograde              | Note values and intervals   | Temporal order                | Reflection, reversal, or uncanny recognition |
+| Augmentation            | Relative pitch sequence     | Duration values expanded      | Slower, heavier, more spacious version       |
+| Diminution              | Relative pitch sequence     | Duration values reduced       | Faster, more urgent version                  |
+| Fragmentation           | A subset of the original    | Completeness                  | A motif dissolving into rhythmic cells       |
+| Reordering              | Pitch or event vocabulary   | Sequence                      | A controlled recombination                   |
+| Reharmonisation         | Melody or rhythm            | Pitch context                 | Same identity, new emotional meaning         |
+| Reorchestration         | Gesture and timing          | Sound source and articulation | Same motif in a new perceptual role          |
+| Spectral transformation | Broad identity or envelope  | Spectrum and texture          | A motif becoming an evolving sound object    |
 
 Avoid applying every transformation to every motif. Choose one or two operations that support the track's larger argument.
 
@@ -336,15 +336,15 @@ This is enough to build a tuning table for a synthesizer or custom sequencer.
 
 A composition operates on several timescales simultaneously. A robust arrangement makes these scales interact rather than allowing every event to mutate at once.
 
-| Scale | Typical unit | Compositional role |
-| --- | --- | --- |
-| Sample | One waveform cycle to a few milliseconds | Timbre, phase, transient, distortion |
-| Gesture | Milliseconds to a few seconds | Click, sweep, hit, granular burst |
-| Beat | A fraction of a second to over a second | Pulse and groove |
-| Bar or cycle | Several beats | Pattern identity |
-| Phrase | Several bars or irregular spans | Musical statement and response |
-| Section | Tens of seconds to minutes | Contrast and development |
-| Whole work | Minutes or longer | Narrative, trajectory, closure |
+| Scale        | Typical unit                             | Compositional role                   |
+| ------------ | ---------------------------------------- | ------------------------------------ |
+| Sample       | One waveform cycle to a few milliseconds | Timbre, phase, transient, distortion |
+| Gesture      | Milliseconds to a few seconds            | Click, sweep, hit, granular burst    |
+| Beat         | A fraction of a second to over a second  | Pulse and groove                     |
+| Bar or cycle | Several beats                            | Pattern identity                     |
+| Phrase       | Several bars or irregular spans          | Musical statement and response       |
+| Section      | Tens of seconds to minutes               | Contrast and development             |
+| Whole work   | Minutes or longer                        | Narrative, trajectory, closure       |
 
 A common mistake in generative music is to use the same randomisation process at every scale. That produces constant change but little form.
 
@@ -460,18 +460,18 @@ Release can come from the opposite operations, but it can also come from a new s
 
 A transition is not merely a crossfade. It is a designed change in the listener's interpretation of the material.
 
-| Transition type | Operation | Useful result |
-| --- | --- | --- |
-| Additive | Introduce a new layer before removing the old one | Continuity and expansion |
-| Subtractive | Remove a defining layer | Exposure, suspension, reorientation |
-| Rhythmic | Change cycle, accent, subdivision, or pulse | New movement without requiring new timbre |
-| Harmonic | Alter bass centre, pitch collection, or chord colour | Emotional or tonal redirection |
-| Timbral | Resynthesize, filter, distort, or re-orchestrate an existing motif | Identity preserved through sound change |
-| Registral | Move material into another range | Change of weight or perspective |
-| Spatial | Change distance, width, movement, or reverberant field | Change of environment |
-| Temporal | Stretch, compress, pause, or accelerate | Reframing of time |
-| Textural | Move from discrete events to continuous sound, or the reverse | Change of perceptual scale |
-| Interruptive | Cut, glitch, silence, or abrupt scene switch | Shock, punctuation, deliberate fracture |
+| Transition type | Operation                                                          | Useful result                             |
+| --------------- | ------------------------------------------------------------------ | ----------------------------------------- |
+| Additive        | Introduce a new layer before removing the old one                  | Continuity and expansion                  |
+| Subtractive     | Remove a defining layer                                            | Exposure, suspension, reorientation       |
+| Rhythmic        | Change cycle, accent, subdivision, or pulse                        | New movement without requiring new timbre |
+| Harmonic        | Alter bass centre, pitch collection, or chord colour               | Emotional or tonal redirection            |
+| Timbral         | Resynthesize, filter, distort, or re-orchestrate an existing motif | Identity preserved through sound change   |
+| Registral       | Move material into another range                                   | Change of weight or perspective           |
+| Spatial         | Change distance, width, movement, or reverberant field             | Change of environment                     |
+| Temporal        | Stretch, compress, pause, or accelerate                            | Reframing of time                         |
+| Textural        | Move from discrete events to continuous sound, or the reverse      | Change of perceptual scale                |
+| Interruptive    | Cut, glitch, silence, or abrupt scene switch                       | Shock, punctuation, deliberate fracture   |
 
 A strong transition often carries material from the previous section into the next. For example, the last snare transient may be stretched into the opening noise of the new section.
 
@@ -530,14 +530,14 @@ A single sound can perform multiple roles, and one role can be distributed acros
 
 A rough orchestral map can divide the frequency spectrum into functional territories:
 
-| Region | Common role | Common risk |
-| --- | --- | --- |
+| Region   | Common role                                 | Common risk                                          |
+| -------- | ------------------------------------------- | ---------------------------------------------------- |
 | Sub-bass | Physical weight, fundamental, slow movement | Excess duration, poor translation, phase interaction |
-| Bass | Pitch identity, rhythmic propulsion | Masking with kick or low synth harmonics |
-| Low-mid | Body, warmth, resonant movement | Accumulation and boxiness |
-| Midrange | Pitch identity, motif, intelligibility | Congestion and competition for attention |
-| High-mid | Attack, definition, articulation | Fatigue and brittle transients |
-| High | Air, noise, ticks, spatial detail | Harshness, hiss, excessive activity |
+| Bass     | Pitch identity, rhythmic propulsion         | Masking with kick or low synth harmonics             |
+| Low-mid  | Body, warmth, resonant movement             | Accumulation and boxiness                            |
+| Midrange | Pitch identity, motif, intelligibility      | Congestion and competition for attention             |
+| High-mid | Attack, definition, articulation            | Fatigue and brittle transients                       |
+| High     | Air, noise, ticks, spatial detail           | Harshness, hiss, excessive activity                  |
 
 These are descriptive zones, not hard EQ bands. The perceived role depends on source, pitch, envelope, playback system, and arrangement.
 
@@ -808,13 +808,13 @@ Every generative layer should have:
 
 Example:
 
-| Layer | May change | Must preserve | Mutation interval |
-| --- | --- | --- | --- |
-| Kick anchor | Sample choice, velocity, occasional omission | Main pulse identity | Every 4–8 bars |
-| High percussion | Density, timing, sample fragments | Broad phrase cycle | Every bar |
-| Bass motif | Register, octave, note duration | Main pitch identity | Every 8 bars |
-| Texture | Grain position, filter, stereo motion | Source family | Continuously, slowly |
-| Section director | Layer presence, macro energy, phrase type | Overall trajectory | At section boundaries |
+| Layer            | May change                                   | Must preserve       | Mutation interval     |
+| ---------------- | -------------------------------------------- | ------------------- | --------------------- |
+| Kick anchor      | Sample choice, velocity, occasional omission | Main pulse identity | Every 4–8 bars        |
+| High percussion  | Density, timing, sample fragments            | Broad phrase cycle  | Every bar             |
+| Bass motif       | Register, octave, note duration              | Main pitch identity | Every 8 bars          |
+| Texture          | Grain position, filter, stereo motion        | Source family       | Continuously, slowly  |
+| Section director | Layer presence, macro energy, phrase type    | Overall trajectory  | At section boundaries |
 
 The exact intervals are project-specific. The important idea is that mutation permissions are explicit.
 
@@ -1430,17 +1430,17 @@ Save the score, seeds, source assets, generator versions, settings, automation, 
 
 A generated phrase or finished track can be evaluated through several dimensions. Use these as prompts, not an objective ranking system.
 
-| Dimension | Question | Warning sign |
-| --- | --- | --- |
-| Identity | Can I recognise what makes this piece itself? | Every section sounds unrelated |
-| Continuity | Does each change connect to something established? | Mutations feel arbitrary |
-| Contrast | Are different states meaningfully different? | The whole track has one intensity |
-| Rhythmic legibility | Is there an anchor or intentional reason for its absence? | Complexity obscures all temporal reference |
-| Motif development | Does material return with changed meaning? | Repetition is either static or unrecognisable |
-| Orchestration | Can the listener distinguish foreground and background? | All layers compete in the same range and time |
-| Pacing | Does each section last as long as its idea needs? | Long stretches contain no meaningful development |
-| Surprise | Do deviations feel earned or purposeful? | Random changes substitute for form |
-| Emotional coherence | Does the sonic behaviour support the intended mood? | Technical novelty has no expressive direction |
+| Dimension           | Question                                                  | Warning sign                                           |
+| ------------------- | --------------------------------------------------------- | ------------------------------------------------------ |
+| Identity            | Can I recognise what makes this piece itself?             | Every section sounds unrelated                         |
+| Continuity          | Does each change connect to something established?        | Mutations feel arbitrary                               |
+| Contrast            | Are different states meaningfully different?              | The whole track has one intensity                      |
+| Rhythmic legibility | Is there an anchor or intentional reason for its absence? | Complexity obscures all temporal reference             |
+| Motif development   | Does material return with changed meaning?                | Repetition is either static or unrecognisable          |
+| Orchestration       | Can the listener distinguish foreground and background?   | All layers compete in the same range and time          |
+| Pacing              | Does each section last as long as its idea needs?         | Long stretches contain no meaningful development       |
+| Surprise            | Do deviations feel earned or purposeful?                  | Random changes substitute for form                     |
+| Emotional coherence | Does the sonic behaviour support the intended mood?       | Technical novelty has no expressive direction          |
 | Technical integrity | Are timing, clipping, voice limits, and exports reliable? | Interesting ideas are undermined by preventable faults |
 
 ### 18.1 The subtraction test
@@ -1559,16 +1559,16 @@ These are not style recipes. They are project blueprints that combine musical an
 
 This study is designed to exercise the connective skills missing from a purely loop-based approach.
 
-| Bars | Formal task | Musical task | Generator behaviour |
-| --- | --- | --- | --- |
-| 1–4 | Presentation | Establish pulse, motif, and sound identity | Deterministic material only |
-| 5–8 | Continuation | Add a contrasting rhythmic voice | Ornament variation, anchor fixed |
-| 9–12 | Departure | Introduce counterpoint and a different cycle length | Phrase-level transformation |
-| 13–16 | First arrival | Align two previously independent layers | Freeze the best candidate alignment |
-| 17–20 | Mutation | Alter harmony, register, or spectral identity | One major mutation, not all parameters |
-| 21–24 | Suspension | Remove the most obvious pulse layer | Sparse texture generator, slow automation |
-| 25–28 | Reassembly | Restore a recognisable motif in a changed role | Reorchestrate and recombine frozen material |
-| 29–32 | Exit | Resolve, dissolve, or interrupt the form | Ending state with no new random structural branch |
+| Bars  | Formal task   | Musical task                                        | Generator behaviour                               |
+| ----- | ------------- | --------------------------------------------------- | ------------------------------------------------- |
+| 1–4   | Presentation  | Establish pulse, motif, and sound identity          | Deterministic material only                       |
+| 5–8   | Continuation  | Add a contrasting rhythmic voice                    | Ornament variation, anchor fixed                  |
+| 9–12  | Departure     | Introduce counterpoint and a different cycle length | Phrase-level transformation                       |
+| 13–16 | First arrival | Align two previously independent layers             | Freeze the best candidate alignment               |
+| 17–20 | Mutation      | Alter harmony, register, or spectral identity       | One major mutation, not all parameters            |
+| 21–24 | Suspension    | Remove the most obvious pulse layer                 | Sparse texture generator, slow automation         |
+| 25–28 | Reassembly    | Restore a recognisable motif in a changed role      | Reorchestrate and recombine frozen material       |
+| 29–32 | Exit          | Resolve, dissolve, or interrupt the form            | Ending state with no new random structural branch |
 
 Treat bar counts as a scaffold. If the musical phrase requires an irregular length, change the plan rather than forcing it into a neat grid.
 
@@ -1755,34 +1755,34 @@ The original guide already lists historical IDM sources, TidalCycles, Max/Gen, l
 
 ## 24. Music cognition and expectation
 
-1. Marcus T. Pearce and Geraint A. Wiggins, **“Auditory Expectation: The Information Dynamics of Music Perception and Cognition,”** *Topics in Cognitive Science* (2012). A research overview of expectation and probabilistic models of musical perception. [PubMed record](https://pubmed.ncbi.nlm.nih.gov/22847872/) · [DOI](https://doi.org/10.1111/j.1756-8765.2012.01214.x)
-2. Albert S. Bregman, *Auditory Scene Analysis: The Perceptual Organization of Sound*. Foundational work on how listeners group and separate sound streams.
-3. David Huron, *Sweet Anticipation: Music and the Psychology of Expectation*. Useful for understanding expectation, surprise, and emotional response.
-4. *The Psychology of Music*, edited by Diana Deutsch. A broad reference covering pitch, rhythm, grouping, tonality, and music perception.
+1. Marcus T. Pearce and Geraint A. Wiggins, **“Auditory Expectation: The Information Dynamics of Music Perception and Cognition,”** _Topics in Cognitive Science_ (2012). A research overview of expectation and probabilistic models of musical perception. [PubMed record](https://pubmed.ncbi.nlm.nih.gov/22847872/) · [DOI](https://doi.org/10.1111/j.1756-8765.2012.01214.x)
+2. Albert S. Bregman, _Auditory Scene Analysis: The Perceptual Organization of Sound_. Foundational work on how listeners group and separate sound streams.
+3. David Huron, _Sweet Anticipation: Music and the Psychology of Expectation_. Useful for understanding expectation, surprise, and emotional response.
+4. _The Psychology of Music_, edited by Diana Deutsch. A broad reference covering pitch, rhythm, grouping, tonality, and music perception.
 
 ## 25. Composition, form, and pitch organisation
 
-1. Fred Lerdahl and Ray Jackendoff, *A Generative Theory of Tonal Music*. A formal account of grouping, meter, and inferred musical structure. [MIT Press](https://mitpress.mit.edu/9780262620499/a-generative-theory-of-tonal-music/)
-2. Dmitri Tymoczko, *A Geometry of Music*. A useful bridge between voice leading, harmony, pitch-class space, and mathematical thinking.
-3. Dmitri Tymoczko, *Tonality: An Owner's Manual* (2023). A more recent systematic discussion of voice leading, harmony, modulation, melody, and musical grammar. [Oxford Academic](https://academic.oup.com/book/57582)
-4. Arnold Schoenberg, *Fundamentals of Musical Composition*. A practical study of motive, phrase, contrast, and formal development. Use it as a compositional resource, not a stylistic prescription for electronic music.
+1. Fred Lerdahl and Ray Jackendoff, _A Generative Theory of Tonal Music_. A formal account of grouping, meter, and inferred musical structure. [MIT Press](https://mitpress.mit.edu/9780262620499/a-generative-theory-of-tonal-music/)
+2. Dmitri Tymoczko, _A Geometry of Music_. A useful bridge between voice leading, harmony, pitch-class space, and mathematical thinking.
+3. Dmitri Tymoczko, _Tonality: An Owner's Manual_ (2023). A more recent systematic discussion of voice leading, harmony, modulation, melody, and musical grammar. [Oxford Academic](https://academic.oup.com/book/57582)
+4. Arnold Schoenberg, _Fundamentals of Musical Composition_. A practical study of motive, phrase, contrast, and formal development. Use it as a compositional resource, not a stylistic prescription for electronic music.
 
 ## 26. DSP and synthesis
 
-1. Julius O. Smith III, *Spectral Audio Signal Processing*. Detailed online resource for spectra, windows, STFT, time-frequency analysis, resynthesis, and filter banks. [Online book](https://www.dsprelated.com/freebooks/sasp)
-2. Udo Zölzer (ed.), *DAFX: Digital Audio Effects*. Broad treatment of filters, delays, modulation, nonlinear processing, spatial effects, time-frequency effects, and source-filter processing. [Book contents](https://www.dafx.de/DAFX_Book_Page/index.html)
-3. Curtis Roads, *The Computer Music Tutorial*. Broad reference for computer music, synthesis, and signal processing.
-4. Curtis Roads, *Microsound*. Detailed exploration of granular composition and microsound.
-5. Miller Puckette, *The Theory and Technique of Electronic Music*. A practical and conceptual reference for synthesis and DSP. [Online text](https://msp.ucsd.edu/techniques/latest/book-html/)
+1. Julius O. Smith III, _Spectral Audio Signal Processing_. Detailed online resource for spectra, windows, STFT, time-frequency analysis, resynthesis, and filter banks. [Online book](https://www.dsprelated.com/freebooks/sasp)
+2. Udo Zölzer (ed.), _DAFX: Digital Audio Effects_. Broad treatment of filters, delays, modulation, nonlinear processing, spatial effects, time-frequency effects, and source-filter processing. [Book contents](https://www.dafx.de/DAFX_Book_Page/index.html)
+3. Curtis Roads, _The Computer Music Tutorial_. Broad reference for computer music, synthesis, and signal processing.
+4. Curtis Roads, _Microsound_. Detailed exploration of granular composition and microsound.
+5. Miller Puckette, _The Theory and Technique of Electronic Music_. A practical and conceptual reference for synthesis and DSP. [Online text](https://msp.ucsd.edu/techniques/latest/book-html/)
 
 ## 27. Software, timing, and interoperability
 
- 1. [MIDI Association — MIDI 1.0 and MIDI 2.0 specifications](https://midi.org/specs). Official specification resources. MIDI 2.0 extends the MIDI 1.0 system with higher-resolution data and richer per-note expression while maintaining an interoperability path. [MIDI 2.0 overview](https://midi.org/midi-2-0)
- 2. [SuperCollider — Server timing and scheduling](https://doc.sccode.org/Guides/ServerTiming.html). Explains logical and physical time, server bundles, timestamps, and latency.
- 3. [JUCE — AudioProcessor reference](https://docs.juce.com/develop/classjuce_1_1AudioProcessor.html). Useful for plugin lifecycle and audio-callback considerations.
- 4. [Faust documentation](https://faustdoc.grame.fr/manual/introduction/). Describes a functional DSP language and its use in synthesizers, effects, and cross-platform audio applications. [Architecture and sample-accurate control](https://faustdoc.grame.fr/manual/architectures/)
- 5. [Ableton Live Manual — Automation](https://www.ableton.com/en/manual/automation/). A practical reference for timeline automation, breakpoint envelopes, and tempo automation. [Clip envelopes](https://www.ableton.com/en/live-manual/12/clip-envelopes/)
- 6. [Sonic Visualiser reference](https://www.sonicvisualiser.org/doc/reference/5.2.1/en/). A useful tool for inspecting spectrograms, time rulers, and layers of audio analysis.
+1.  [MIDI Association — MIDI 1.0 and MIDI 2.0 specifications](https://midi.org/specs). Official specification resources. MIDI 2.0 extends the MIDI 1.0 system with higher-resolution data and richer per-note expression while maintaining an interoperability path. [MIDI 2.0 overview](https://midi.org/midi-2-0)
+2.  [SuperCollider — Server timing and scheduling](https://doc.sccode.org/Guides/ServerTiming.html). Explains logical and physical time, server bundles, timestamps, and latency.
+3.  [JUCE — AudioProcessor reference](https://docs.juce.com/develop/classjuce_1_1AudioProcessor.html). Useful for plugin lifecycle and audio-callback considerations.
+4.  [Faust documentation](https://faustdoc.grame.fr/manual/introduction/). Describes a functional DSP language and its use in synthesizers, effects, and cross-platform audio applications. [Architecture and sample-accurate control](https://faustdoc.grame.fr/manual/architectures/)
+5.  [Ableton Live Manual — Automation](https://www.ableton.com/en/manual/automation/). A practical reference for timeline automation, breakpoint envelopes, and tempo automation. [Clip envelopes](https://www.ableton.com/en/live-manual/12/clip-envelopes/)
+6.  [Sonic Visualiser reference](https://www.sonicvisualiser.org/doc/reference/5.2.1/en/). A useful tool for inspecting spectrograms, time rulers, and layers of audio analysis.
 
 ---
 

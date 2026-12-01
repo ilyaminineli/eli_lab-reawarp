@@ -10,26 +10,9 @@
   },
   "variation_range": {
     "count": 6,
-    "register_ratios": [
-      0.53,
-      0.72,
-      0.94,
-      1.23,
-      1.61,
-      2.12
-    ],
-    "duration_seconds": [
-      1.0684,
-      2.0106
-    ],
-    "source_feature_indices": [
-      99,
-      116,
-      133,
-      150,
-      167,
-      184
-    ]
+    "register_ratios": [0.53, 0.72, 0.94, 1.23, 1.61, 2.12],
+    "duration_seconds": [1.0684, 2.0106],
+    "source_feature_indices": [99, 116, 133, 150, 167, 184]
   },
   "entities": [
     {

@@ -38,16 +38,16 @@ These notes describe enduring code and engineering contracts. Milestone scope an
 
 Current compatibility snapshot:
 
-| Data | Version |
-| --- | ---: |
-| Project | 1 |
-| Project manifest | 1 |
-| Events | 1 |
-| Score | 1 |
-| FX routing | 3 (v1/v2 migrate) |
-| FX automation | 1 |
-| Sound Object | 1 |
-| Variation candidate | 1 |
+| Data                |           Version |
+| ------------------- | ----------------: |
+| Project             |                 1 |
+| Project manifest    |                 1 |
+| Events              |                 1 |
+| Score               |                 1 |
+| FX routing          | 3 (v1/v2 migrate) |
+| FX automation       |                 1 |
+| Sound Object        |                 1 |
+| Variation candidate |                 1 |
 
 See the compatibility fixture at `tests/fixtures/m25/legacy_contracts_v1.json`.
 
@@ -57,7 +57,7 @@ The desktop **EXPORT MASTER + STEMS + MIDI** action is a delivery operation, not
 
 - The export service receives an immutable project snapshot and the completed routed master buffer.
 - FX pre-render is automatically completed before delivery begins. If it fails, the retained dry fallback may still be exported, but README.md must say that the master is dry fallback.
-- The delivery folder contains only README.md, master.wav, stems/*.wav, midi/score.mid and midi/voices/*.mid (the MIDI directory is omitted only when MIDI is explicitly disabled).
+- The delivery folder contains only README.md, master.wav, stems/_.wav, midi/score.mid and midi/voices/_.mid (the MIDI directory is omitted only when MIDI is explicitly disabled).
 - master.wav is the final routed mix, including current mixer settings and successful insert/return processing.
 - stems/*.wav are the original aligned dry generation stems. They are not overwritten by inserts or shared returns.
 - Do not include source samples, sample banks, project.json, score.json, events.json, FX JSON, returns, manifests, candidate caches, or a ZIP.
@@ -100,53 +100,53 @@ Before bundling any dependency in a desktop release, re-check the current suppor
 
 ## 1. Synthesis and sound design
 
-| Project | Intended role | Adoption decision |
-| --- | --- | --- |
-| NumPy + custom Reawarp DSP | Deterministic reference renderer and offline stem engine | Core; required |
-| SciPy | Optional signal-processing utilities and future filter/analysis helpers | Optional `audio` extra; never required by the core |
-| Pyo | Offline DSP chains for the M10–M11 FX Lab; filters, distortion, delay, reverb | Implemented as an optional `pyo` extra; lazy-loaded and isolated from NumPy generation |
-| Pippi | Experimental buffer, wavetable, window, and granular sound design | Isolated optional `pippi` beta extra; Windows native build caveat |
-| pyFluidSynth | SF2 SoundFont playback and pitched source material | Optional `soundfont` extra; native FluidSynth runtime is required |
-| ctcsound / Csound | Offline physical modelling, resonators, and complex modulation | External backend candidate; Python bindings must match the installed Csound API, especially across the 6/7 API boundary |
-| SuperCollider / sc3nb | Interactive synthesis graphs and sonification | External experimental backend; keep independent of the core runtime |
+| Project                    | Intended role                                                                 | Adoption decision                                                                                                       |
+| -------------------------- | ----------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| NumPy + custom Reawarp DSP | Deterministic reference renderer and offline stem engine                      | Core; required                                                                                                          |
+| SciPy                      | Optional signal-processing utilities and future filter/analysis helpers       | Optional `audio` extra; never required by the core                                                                      |
+| Pyo                        | Offline DSP chains for the M10–M11 FX Lab; filters, distortion, delay, reverb | Implemented as an optional `pyo` extra; lazy-loaded and isolated from NumPy generation                                  |
+| Pippi                      | Experimental buffer, wavetable, window, and granular sound design             | Isolated optional `pippi` beta extra; Windows native build caveat                                                       |
+| pyFluidSynth               | SF2 SoundFont playback and pitched source material                            | Optional `soundfont` extra; native FluidSynth runtime is required                                                       |
+| ctcsound / Csound          | Offline physical modelling, resonators, and complex modulation                | External backend candidate; Python bindings must match the installed Csound API, especially across the 6/7 API boundary |
+| SuperCollider / sc3nb      | Interactive synthesis graphs and sonification                                 | External experimental backend; keep independent of the core runtime                                                     |
 
 The implementation remains NumPy-first. M9 adds a genuine subtractive voice path and a transient/body/tail percussion renderer that does not call the melodic FM engine. The `minimal` percussion mode is the default; `extended` adds resonant detail; `samples` retains the existing profile-based drum path. The M8 additive, inharmonic, modal, granular, and scanned voices remain selectable lead architectures. M10 adds Pyo as an optional offline FX backend; Pippi remains a pre-release research dependency. FluidSynth is useful as a source instrument, not as the central renderer.
 
 ### M8 sound-design library decisions
 
-| Library / technology | Intended M8 role | Adoption |
-| --- | --- | --- |
-| NumPy FFT and oscillator bank | Reference additive, inharmonic, scanned and spectral utilities | Core; deterministic |
-| SciPy | Higher-order filters, resampling, convolution helpers and future oversampled nonlinear DSP | Optional `audio` / `synthesis` extra |
-| Pippi | Buffer manipulation, wavetable preparation, granular and windowing experiments | Separate `pippi` pre-release extra; evaluate native build on Windows before use |
-| Csound / ctcsound | Modal, physical-model, resonator and complex modulation backends | Candidate external backend; requires matching native runtime |
-| SuperCollider / sc3nb | Synthesis graph prototyping, feedback networks and spectral-delay research | External experimental backend |
-| Pyo | Offline effect processing and future live modulation/preview | Implemented for the M10 FX Lab through Pyo offline server mode; not used by the base renderer |
+| Library / technology          | Intended M8 role                                                                           | Adoption                                                                                      |
+| ----------------------------- | ------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------- |
+| NumPy FFT and oscillator bank | Reference additive, inharmonic, scanned and spectral utilities                             | Core; deterministic                                                                           |
+| SciPy                         | Higher-order filters, resampling, convolution helpers and future oversampled nonlinear DSP | Optional `audio` / `synthesis` extra                                                          |
+| Pippi                         | Buffer manipulation, wavetable preparation, granular and windowing experiments             | Separate `pippi` pre-release extra; evaluate native build on Windows before use               |
+| Csound / ctcsound             | Modal, physical-model, resonator and complex modulation backends                           | Candidate external backend; requires matching native runtime                                  |
+| SuperCollider / sc3nb         | Synthesis graph prototyping, feedback networks and spectral-delay research                 | External experimental backend                                                                 |
+| Pyo                           | Offline effect processing and future live modulation/preview                               | Implemented for the M10 FX Lab through Pyo offline server mode; not used by the base renderer |
 
 The sound-design manual also suggests convolution, spectral delay, feedback systems, oversampling, multiband processing and sample-to-wavetable conversion. These should be implemented as small, independently tested DSP modules or optional adapters, not as heavyweight mandatory dependencies. The `synthesis` extra exposes SciPy only; `pyo` is a separate optional extra for the FX Lab; `research` installs librosa only; and `pippi` is isolated in its own pre-release extra.
 
 ## 2. Audio I/O, playback, and analysis
 
-| Library | Intended role | Adoption decision |
-| --- | --- | --- |
-| SoundFile | Reading and writing audio formats through libsndfile | Optional `audio` extra; standard PCM WAV reading remains available without it |
-| SoundDevice | NumPy-based playback, recording, and output-device selection | Optional `playback` extra; use for M4 audition transport |
-| librosa | Spectral centroid/bandwidth/rolloff, contrast, flatness, chroma, onset strength, beat tracking, HPSS, and feature extraction | Optional `analysis` extra; keep version/platform compatibility separate from core installation |
-| Essentia | Advanced MIR descriptors, similarity, fingerprinting, beat and melody analysis | Later candidate; the M3 review identified a Windows Python-binding limitation despite the C++ library's broader portability |
-| aubio | Lightweight onset, pitch, tempo, and streaming analysis | Optional adapter candidate; review its GPL-3.0-or-later license before distribution |
-| PyDub | Convenience conversion and high-level file manipulation | Low priority; keep sample slicing frame-accurate in Reawarp and use SoundFile or optional FFmpeg support for conversion |
+| Library     | Intended role                                                                                                                | Adoption decision                                                                                                           |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| SoundFile   | Reading and writing audio formats through libsndfile                                                                         | Optional `audio` extra; standard PCM WAV reading remains available without it                                               |
+| SoundDevice | NumPy-based playback, recording, and output-device selection                                                                 | Optional `playback` extra; use for M4 audition transport                                                                    |
+| librosa     | Spectral centroid/bandwidth/rolloff, contrast, flatness, chroma, onset strength, beat tracking, HPSS, and feature extraction | Optional `analysis` extra; keep version/platform compatibility separate from core installation                              |
+| Essentia    | Advanced MIR descriptors, similarity, fingerprinting, beat and melody analysis                                               | Later candidate; the M3 review identified a Windows Python-binding limitation despite the C++ library's broader portability |
+| aubio       | Lightweight onset, pitch, tempo, and streaming analysis                                                                      | Optional adapter candidate; review its GPL-3.0-or-later license before distribution                                         |
+| PyDub       | Convenience conversion and high-level file manipulation                                                                      | Low priority; keep sample slicing frame-accurate in Reawarp and use SoundFile or optional FFmpeg support for conversion     |
 
 SoundDevice and SoundFile are the preferred I/O pair. librosa can provide a second analysis implementation against which Reawarp's own transient and spectral measurements can be compared. None of these libraries should be imported at module load time by the minimal core.
 
 ## 3. MIDI, symbolic music, and tuning
 
-| Library | Intended role | Adoption decision |
-| --- | --- | --- |
-| Mido | MIDI messages, files, ports, tempo, and control events | Primary MIDI abstraction; optional `midi` extra |
-| MIDIUtil | Convenient MIDI file writing | Not selected; Mido provides the broader import/export and port abstraction |
-| music21 | Scales, intervals, chords, post-tonal analysis, notation, symbolic composition | Optional `theory` extra; keep out of real-time rendering |
+| Library    | Intended role                                                                                | Adoption decision                                                                                   |
+| ---------- | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| Mido       | MIDI messages, files, ports, tempo, and control events                                       | Primary MIDI abstraction; optional `midi` extra                                                     |
+| MIDIUtil   | Convenient MIDI file writing                                                                 | Not selected; Mido provides the broader import/export and port abstraction                          |
+| music21    | Scales, intervals, chords, post-tonal analysis, notation, symbolic composition               | Optional `theory` extra; keep out of real-time rendering                                            |
 | Xenharmlib | Just intonation, prime-limit tunings, regular temperaments, Bohlen–Pierce, microtonal scales | Important future tuning adapter; separate the tuning interface from any GPL-licensed implementation |
-| MusPy | MIDI/MusicXML/ABC symbolic representations, dataset preparation, and model evaluation | Optional research/dataset tooling, not a runtime dependency |
+| MusPy      | MIDI/MusicXML/ABC symbolic representations, dataset preparation, and model evaluation        | Optional research/dataset tooling, not a runtime dependency                                         |
 
 ### Shared event model
 
@@ -169,11 +169,11 @@ MIDIUtil is unnecessary if Mido is used as the shared MIDI layer.
 
 ## 4. Algorithmic composition and reference projects
 
-| Project | What to study | Adoption decision |
-| --- | --- | --- |
-| athenaCL | Parameter objects, stochastic composition, cellular automata, and modular multi-paradigm generator architecture | Study its concepts; do not make the application or its historical CLI a dependency |
-| HSMusic | Large MIDI corpus, metadata, and symbolic-sequence experiments | Research dataset only; investigate the rights and provenance of individual source files before reuse or redistribution |
-| GiantMIDI-Piano | Classical piano MIDI transcriptions for testing note/melody extraction and symbolic analysis | Benchmark dataset, not a representative IDM corpus; retain CC BY 4.0 attribution and its accompanying disclaimer |
+| Project         | What to study                                                                                                   | Adoption decision                                                                                                      |
+| --------------- | --------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| athenaCL        | Parameter objects, stochastic composition, cellular automata, and modular multi-paradigm generator architecture | Study its concepts; do not make the application or its historical CLI a dependency                                     |
+| HSMusic         | Large MIDI corpus, metadata, and symbolic-sequence experiments                                                  | Research dataset only; investigate the rights and provenance of individual source files before reuse or redistribution |
+| GiantMIDI-Piano | Classical piano MIDI transcriptions for testing note/melody extraction and symbolic analysis                    | Benchmark dataset, not a representative IDM corpus; retain CC BY 4.0 attribution and its accompanying disclaimer       |
 
 The M3 research notes recorded HSMusic as a collection of approximately 130,943 MIDI files and GiantMIDI-Piano as approximately 10,855 transcriptions. Those counts describe the reviewed repositories at that time and should be rechecked before a dataset workflow is built around them.
 
@@ -181,21 +181,21 @@ The M3 research notes recorded HSMusic as a collection of approximately 130,943 
 
 The installable extras in `pyproject.toml` are deliberately limited to adapters with a clear Python package boundary. The root `requirements.txt` lists implemented packages plus commented planned packages from this document and the curated audio ecosystem; commented lines are inventory entries, not packages installed by `pip install -r requirements.txt`.
 
-| Extra | Packages | Role |
-| --- | --- | --- |
-| `audio` | SoundFile, SciPy | File I/O and optional signal-processing helpers |
-| `playback` | SoundDevice | Playback/recording for M4 |
-| `analysis` | librosa | Offline feature and onset analysis |
-| `midi` | Mido | MIDI import/export |
-| `theory` | music21 | Symbolic music-theory analysis |
-| `soundfont` | pyFluidSynth | Optional SF2 source synthesis |
-| `ui` | PySide6, pyqtgraph 0.14.x | Desktop interface and visual analysis |
-| `m4` | PySide6, pyqtgraph 0.14.x, SoundDevice | Combined desktop and playback installation |
-| `synthesis` | SciPy | Optional higher-level filters and resampling |
-| `pyo` | Pyo, SoundFile | Optional M10 offline FX Lab backend |
-| `pippi` | Pippi 2.0.0b16 beta | Experimental buffer/wavetable research; Windows source-build caveat |
-| `research` | librosa | Offline analysis research |
-| `dev` | pytest, Ruff | Development and code-quality tools; no unit-test suite is currently checked in |
+| Extra       | Packages                               | Role                                                                           |
+| ----------- | -------------------------------------- | ------------------------------------------------------------------------------ |
+| `audio`     | SoundFile, SciPy                       | File I/O and optional signal-processing helpers                                |
+| `playback`  | SoundDevice                            | Playback/recording for M4                                                      |
+| `analysis`  | librosa                                | Offline feature and onset analysis                                             |
+| `midi`      | Mido                                   | MIDI import/export                                                             |
+| `theory`    | music21                                | Symbolic music-theory analysis                                                 |
+| `soundfont` | pyFluidSynth                           | Optional SF2 source synthesis                                                  |
+| `ui`        | PySide6, pyqtgraph 0.14.x              | Desktop interface and visual analysis                                          |
+| `m4`        | PySide6, pyqtgraph 0.14.x, SoundDevice | Combined desktop and playback installation                                     |
+| `synthesis` | SciPy                                  | Optional higher-level filters and resampling                                   |
+| `pyo`       | Pyo, SoundFile                         | Optional M10 offline FX Lab backend                                            |
+| `pippi`     | Pippi 2.0.0b16 beta                    | Experimental buffer/wavetable research; Windows source-build caveat            |
+| `research`  | librosa                                | Offline analysis research                                                      |
+| `dev`       | pytest, Ruff                           | Development and code-quality tools; no unit-test suite is currently checked in |
 
 Pippi, ctcsound, SuperCollider, Essentia, aubio, Xenharmlib, MusPy, and dataset repositories are not added as unconditional dependencies. Pyo is optional, and the remaining candidates have native software, platform, experimental, or licensing constraints that require a dedicated release review.
 
@@ -360,20 +360,20 @@ Manifest paths must remain inside their pack root. Source audio is read-only. Ha
 
 Suggested first-pass role mapping (kept distinct from source family):
 
-| IRO source role/family | Reawarp use |
-| --- | --- |
-| kick, sub_kick | kick / low-frequency anchor |
-| snare | snare / principal backbeat |
-| closed_hat, open_hat | hat / subdivision and high-frequency surface |
-| rim_click, phase_click, residue_snap | click / ghost / transition punctuation |
-| metallic_ping, glitch_tom, hybrid_percussion | percussion / accent / counter-gesture |
-| granular_shaker | high-frequency texture / granular percussion |
-| eight entity families | math entity / motif fragments / transition events |
-| sound-lab one-shots | one-shot / melodic and percussive gestures |
-| sound-lab loops | rendered loop / source phrase |
-| sound-lab stems | rendered stem / phrase layer or harmonic bed |
-| sound-FX event families | event texture / transition / impact / residue |
-| sound-FX loops | structural event loop / build / collision / aftershock |
+| IRO source role/family                       | Reawarp use                                            |
+| -------------------------------------------- | ------------------------------------------------------ |
+| kick, sub_kick                               | kick / low-frequency anchor                            |
+| snare                                        | snare / principal backbeat                             |
+| closed_hat, open_hat                         | hat / subdivision and high-frequency surface           |
+| rim_click, phase_click, residue_snap         | click / ghost / transition punctuation                 |
+| metallic_ping, glitch_tom, hybrid_percussion | percussion / accent / counter-gesture                  |
+| granular_shaker                              | high-frequency texture / granular percussion           |
+| eight entity families                        | math entity / motif fragments / transition events      |
+| sound-lab one-shots                          | one-shot / melodic and percussive gestures             |
+| sound-lab loops                              | rendered loop / source phrase                          |
+| sound-lab stems                              | rendered stem / phrase layer or harmonic bed           |
+| sound-FX event families                      | event texture / transition / impact / residue          |
+| sound-FX loops                               | structural event loop / build / collision / aftershock |
 
 Role assignment is an interpretation layer. The original IRO role and family must still be stored in event and project metadata.
 
@@ -620,12 +620,12 @@ project.export("output/machine-pulse-study")
 
 Generated projects carry these metadata records:
 
-| Key | Purpose |
-| --- | --- |
-| `m27_composition_brief` | Complete versioned, user-authored brief |
-| `m27_resolved_intent` | Brief fingerprint, generation seed, resolved source-family snapshot, preserved fields and warnings |
-| `m27_bounded_exploration` | Applied contract IDs, before/after field values, independent seed lineage and preserved fields; null when not enabled |
-| `m27_bounded_exploration_enabled` | Explicit user opt-in state |
+| Key                               | Purpose                                                                                                               |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| `m27_composition_brief`           | Complete versioned, user-authored brief                                                                               |
+| `m27_resolved_intent`             | Brief fingerprint, generation seed, resolved source-family snapshot, preserved fields and warnings                    |
+| `m27_bounded_exploration`         | Applied contract IDs, before/after field values, independent seed lineage and preserved fields; null when not enabled |
+| `m27_bounded_exploration_enabled` | Explicit user opt-in state                                                                                            |
 
 When reopening an M27 project, Reawarp validates the brief, resolved-intent schema and fingerprint, generation seed, changed fields, contract ownership, final GenerationConfig values and deterministic seed lineage. Old projects without M27 metadata remain legacy-unstructured; merely loading one does not create or save an inferred brief.
 
@@ -834,18 +834,18 @@ Therefore this review does **not** approve M34 audio-conditioned composition, a 
 
 ## Repository capability audit
 
-| Existing capability | What it already does | What it does not establish |
-| --- | --- | --- |
-| **reawarp.transforms.analysis** | Dependency-light transient detection and automatic frame slicing for imported break material | No stable, time-indexed feature envelope or phrase-level macro control |
-| **reawarp.library.features** | Whole-file peak/RMS/crest, centroid/rolloff/flatness, transient count/density, onset interval summary, rhythm histogram and optional HPSS/onset descriptors | AudioFeatures returns aggregate values, not a window-by-window timeline, confidence or beat-aligned control curve |
-| **M27 CompositionBrief** | Source identity, anchors, mutation contracts, scope-aware bounded config exploration and deterministic seeds | No signal-derived parameter source; macro values are explicit composition intent or bounded mutations |
-| **M28/M32** | Phrase identity, deterministic alternatives, contextual audition, technical diagnostics and human evaluation provenance | No audio-analysis-to-Score mutation path |
-| **M29/M30/M33** | Semantic attention/gesture controls, transition/ending grammar and deliberate phrase arrangement | No imported-reference-following control lane; these are authored from Score/form intent |
-| **M22/M24.5 FX routing** | Per-stem serial inserts, fixed SPACE/ECHO returns and optional one-way sidechain gain routes; dry stems remain authoritative | No arbitrary routing graph, post-insert detector network or feedback routing |
-| **M24.1–M24.4** | Separate NumPy reference implementations and CI coverage for convolution, spectral delay, cross-synthesis and nonlinear processing | These are research/reference processors, not automatic production inserts; listening and target profiling remain open |
-| **M24.5** | Implemented as a bounded offline source-envelope to target-gain route | Peak/RMS detection, threshold/ratio, capped reduction, attack/release, hysteresis and mute/solo gating; human listening and target performance remain open |
-| **M24.6** | Implemented as a standalone fixed-topology four-line FDN | Orthogonal Hadamard coupling, feedback operator norm bound, conservative decay estimate, hard tail cap, reset/panic/cancel and static peak guard; human listening and target profiling remain open |
-| **M24.7** | Research gate for parallel branches | No demonstrated use case that existing inserts and SPACE/ECHO cannot express |
+| Existing capability             | What it already does                                                                                                                                        | What it does not establish                                                                                                                                                                         |
+| ------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **reawarp.transforms.analysis** | Dependency-light transient detection and automatic frame slicing for imported break material                                                                | No stable, time-indexed feature envelope or phrase-level macro control                                                                                                                             |
+| **reawarp.library.features**    | Whole-file peak/RMS/crest, centroid/rolloff/flatness, transient count/density, onset interval summary, rhythm histogram and optional HPSS/onset descriptors | AudioFeatures returns aggregate values, not a window-by-window timeline, confidence or beat-aligned control curve                                                                                  |
+| **M27 CompositionBrief**        | Source identity, anchors, mutation contracts, scope-aware bounded config exploration and deterministic seeds                                                | No signal-derived parameter source; macro values are explicit composition intent or bounded mutations                                                                                              |
+| **M28/M32**                     | Phrase identity, deterministic alternatives, contextual audition, technical diagnostics and human evaluation provenance                                     | No audio-analysis-to-Score mutation path                                                                                                                                                           |
+| **M29/M30/M33**                 | Semantic attention/gesture controls, transition/ending grammar and deliberate phrase arrangement                                                            | No imported-reference-following control lane; these are authored from Score/form intent                                                                                                            |
+| **M22/M24.5 FX routing**        | Per-stem serial inserts, fixed SPACE/ECHO returns and optional one-way sidechain gain routes; dry stems remain authoritative                                | No arbitrary routing graph, post-insert detector network or feedback routing                                                                                                                       |
+| **M24.1–M24.4**                 | Separate NumPy reference implementations and CI coverage for convolution, spectral delay, cross-synthesis and nonlinear processing                          | These are research/reference processors, not automatic production inserts; listening and target profiling remain open                                                                              |
+| **M24.5**                       | Implemented as a bounded offline source-envelope to target-gain route                                                                                       | Peak/RMS detection, threshold/ratio, capped reduction, attack/release, hysteresis and mute/solo gating; human listening and target performance remain open                                         |
+| **M24.6**                       | Implemented as a standalone fixed-topology four-line FDN                                                                                                    | Orthogonal Hadamard coupling, feedback operator norm bound, conservative decay estimate, hard tail cap, reset/panic/cancel and static peak guard; human listening and target profiling remain open |
+| **M24.7**                       | Research gate for parallel branches                                                                                                                         | No demonstrated use case that existing inserts and SPACE/ECHO cannot express                                                                                                                       |
 
 The repository already has substantial analysis and editing capability. The actual gap is temporal orchestration of reference features, not a lack of basic audio analysis. This distinction avoids duplicating transient detection, library indexing, M27 mutation contracts or M32 diagnostics.
 
@@ -960,11 +960,11 @@ The source mode selects the overall balance:
 
 The hybrid architecture then defines how the two sources relate:
 
-| Architecture | Sample role | Synth role |
-| --- | --- | --- |
-| Transient sample + synth body | Uses a short, faded onset from the selected sample | Supplies the pitched/body component |
-| Parallel full layers | Plays the full sample | Plays the full synthesized voice at complementary gain |
-| Feature-guided hybrid | Uses a sample transient window shaped by its crest factor | Adjusts synthesized voice, pitch and velocity using the selected asset's spectral brightness and onset density |
+| Architecture                  | Sample role                                               | Synth role                                                                                                     |
+| ----------------------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Transient sample + synth body | Uses a short, faded onset from the selected sample        | Supplies the pitched/body component                                                                            |
+| Parallel full layers          | Plays the full sample                                     | Plays the full synthesized voice at complementary gain                                                         |
+| Feature-guided hybrid         | Uses a sample transient window shaped by its crest factor | Adjusts synthesized voice, pitch and velocity using the selected asset's spectral brightness and onset density |
 
 The sample contribution and transient window remain user-adjustable. Feature-guided synthesis falls back to neutral descriptors when an asset has not been indexed.
 

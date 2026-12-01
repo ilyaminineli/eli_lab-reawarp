@@ -8298,13 +8298,7 @@
     "events": 18,
     "loops": 4,
     "total_assets": 22,
-    "event_duration_range_seconds": [
-      10.0,
-      20.0
-    ],
-    "loop_duration_range_seconds": [
-      10.0,
-      20.0
-    ]
+    "event_duration_range_seconds": [10.0, 20.0],
+    "loop_duration_range_seconds": [10.0, 20.0]
   }
 }

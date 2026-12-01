@@ -36,13 +36,13 @@ These principles are the acceptance lens for every milestone below.
 
 ## Priority order
 
-| Priority | Milestones | Why this order |
-| --- | --- | --- |
-| P0 — Core composition agency | M27, M28 | Explicit identity/invariants and meaningful phrase development are foundations for all later features. |
-| P1 — Perceptual arrangement | M29, M30 | Role relationships, attention and transitions should act on the new phrase-level representation. |
-| P2 — Sound-object workflow | M31 | Connects the composition engine to the existing M21 sound-object architecture without opening an unbounded DSP graph. |
-| P3 — Critical listening and finish | M32, M33 | Turns generated material into context-tested, selected, printable and finished work. |
-| P4 — Conditional research | M34 | New analysis-driven and advanced processing methods proceed only when a real composition problem remains unsolved. |
+| Priority                           | Milestones | Why this order                                                                                                        |
+| ---------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------- |
+| P0 — Core composition agency       | M27, M28   | Explicit identity/invariants and meaningful phrase development are foundations for all later features.                |
+| P1 — Perceptual arrangement        | M29, M30   | Role relationships, attention and transitions should act on the new phrase-level representation.                      |
+| P2 — Sound-object workflow         | M31        | Connects the composition engine to the existing M21 sound-object architecture without opening an unbounded DSP graph. |
+| P3 — Critical listening and finish | M32, M33   | Turns generated material into context-tested, selected, printable and finished work.                                  |
+| P4 — Conditional research          | M34        | New analysis-driven and advanced processing methods proceed only when a real composition problem remains unsolved.    |
 
 ---
 
@@ -55,7 +55,7 @@ These principles are the acceptance lens for every milestone below.
 
 ### Goal
 
-Give each composition an explicit, inspectable identity before generation. Replace the idea that a randomised parameter set is itself an artistic direction with an optional *composition brief* that establishes the world, materials, anchor and permitted behaviours.
+Give each composition an explicit, inspectable identity before generation. Replace the idea that a randomised parameter set is itself an artistic direction with an optional _composition brief_ that establishes the world, materials, anchor and permitted behaviours.
 
 ### Scope
 
@@ -791,13 +791,13 @@ This is a static repository audit plus review of the latest CI result. It is not
 
 The current FX stack is intentionally bounded:
 
-| Existing capability | Current boundary |
-| --- | --- |
-| Per-stem inserts | One ordered chain per stem; up to 12 stages; per-stage and chain-level dry/wet blend |
-| Auxiliary effects | Two shared wet-only returns, SPACE and ECHO, each with its own shared chain |
-| Sends | Four tap choices around insert/fader; send and return wet automation |
-| Dynamics control | M24.5 one-way source-detector to target-gain sidechain |
-| Timing | Built-in chains report zero latency and are start-aligned; tails are bounded/reported |
+| Existing capability | Current boundary                                                                      |
+| ------------------- | ------------------------------------------------------------------------------------- |
+| Per-stem inserts    | One ordered chain per stem; up to 12 stages; per-stage and chain-level dry/wet blend  |
+| Auxiliary effects   | Two shared wet-only returns, SPACE and ECHO, each with its own shared chain           |
+| Sends               | Four tap choices around insert/fader; send and return wet automation                  |
+| Dynamics control    | M24.5 one-way source-detector to target-gain sidechain                                |
+| Timing              | Built-in chains report zero latency and are start-aligned; tails are bounded/reported |
 
 The missing capability is a set of independently processed parallel chains for one stem, each with its own chain and recombination control. The shared returns do not supply that: all stems feeding a return share its chain. Still, adding that capability would introduce branch alignment, phase, gain-law, tail-ownership, persistence and UI decisions. There is no submitted real example showing that the current topology blocks a musical result. No code, project schema or UI change is warranted until a source-backed case and matched-level comparison pass the gate.
 
@@ -805,31 +805,31 @@ The missing capability is a set of independently processed parallel chains for o
 
 ### A. Software integration or scoped feature work remains
 
-| Milestone | What is actually present | Remaining work / correct interpretation |
-| --- | --- | --- |
-| **M27 — Artistic Intent** | `src/reawarp/composition/brief.py` contains versioned brief, material/source and mutation-contract models and validators. | The audited tree has no source consumer of those models, no Intent panel, no project integration/resolution/execution adapter and no dedicated M27 test file. Implement the end-to-end path before treating M27 as delivered. |
-| **M28 — Phrase grammar** | Rational phrase plans, motif-family records, deterministic candidate generation, freeze/branch/restore, Phrase Workbench, contextual audition and matched-level A/B/difference playback have code and tests. | Broad edge-case and real-composition acceptance remain open. M31 core is now delivered; sound-object-aware phrase transformations and deeper motif-to-object lineage are follow-on integrations rather than a blocked dependency. |
-| **M29 — Attention / figure-ground** | Score-native attention descriptors, Attention Map editing, conflict evidence/review, translation checks, reversible Focus/Recede event gestures, send shaping and gesture-aware MIDI export are present. | It is a first render-facing slice, not a full audio-measured perception system. Score descriptor estimates remain symbolic; whole-field texture/ambience and direct stem/master gain are intentionally untouched. Broader perceptual controls and listening acceptance remain open. |
-| **M31 — Sound-object workshop** | Dedicated editor, aligned layer auditions, immutable patch revisions, non-destructive WAV print and ResampleRecord lineage are implemented. | Coherent-family generation, direct phrase/stem/FX-stage printing and full-arrangement matched-level A/B remain follow-ons; object-layer balance and mono/role reuse need listening. |
-| **M32 — Critical listening** | Disposable contextual auditions, role subtraction, invariance probes, undo/redo review, technical diagnostics and JSON/Markdown report export are implemented. | Full-FX candidate A/B transport, deeper role-aware spectral occupancy, more precise onset/phase diagnostics and extended invariance mutations remain follow-ons. Human notes must remain human-authored. |
-| **M33 — Arrangement / print-to-track** | Score-native phrase editing, cue relinking, bounded undo/redo, finishing checklist, dry phrase print with SHA-256/source lineage and export copy are implemented. | Current phrase print is intentionally dry; it does not include insert FX, SPACE/ECHO or mastering. Human acceptance must decide whether that print is sufficient for the downstream workflow. This is not a general DAW/clip editor. |
+| Milestone                              | What is actually present                                                                                                                                                                                     | Remaining work / correct interpretation                                                                                                                                                                                                                                             |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **M27 — Artistic Intent**              | `src/reawarp/composition/brief.py` contains versioned brief, material/source and mutation-contract models and validators.                                                                                    | The audited tree has no source consumer of those models, no Intent panel, no project integration/resolution/execution adapter and no dedicated M27 test file. Implement the end-to-end path before treating M27 as delivered.                                                       |
+| **M28 — Phrase grammar**               | Rational phrase plans, motif-family records, deterministic candidate generation, freeze/branch/restore, Phrase Workbench, contextual audition and matched-level A/B/difference playback have code and tests. | Broad edge-case and real-composition acceptance remain open. M31 core is now delivered; sound-object-aware phrase transformations and deeper motif-to-object lineage are follow-on integrations rather than a blocked dependency.                                                   |
+| **M29 — Attention / figure-ground**    | Score-native attention descriptors, Attention Map editing, conflict evidence/review, translation checks, reversible Focus/Recede event gestures, send shaping and gesture-aware MIDI export are present.     | It is a first render-facing slice, not a full audio-measured perception system. Score descriptor estimates remain symbolic; whole-field texture/ambience and direct stem/master gain are intentionally untouched. Broader perceptual controls and listening acceptance remain open. |
+| **M31 — Sound-object workshop**        | Dedicated editor, aligned layer auditions, immutable patch revisions, non-destructive WAV print and ResampleRecord lineage are implemented.                                                                  | Coherent-family generation, direct phrase/stem/FX-stage printing and full-arrangement matched-level A/B remain follow-ons; object-layer balance and mono/role reuse need listening.                                                                                                 |
+| **M32 — Critical listening**           | Disposable contextual auditions, role subtraction, invariance probes, undo/redo review, technical diagnostics and JSON/Markdown report export are implemented.                                               | Full-FX candidate A/B transport, deeper role-aware spectral occupancy, more precise onset/phase diagnostics and extended invariance mutations remain follow-ons. Human notes must remain human-authored.                                                                            |
+| **M33 — Arrangement / print-to-track** | Score-native phrase editing, cue relinking, bounded undo/redo, finishing checklist, dry phrase print with SHA-256/source lineage and export copy are implemented.                                            | Current phrase print is intentionally dry; it does not include insert FX, SPACE/ECHO or mastering. Human acceptance must decide whether that print is sufficient for the downstream workflow. This is not a general DAW/clip editor.                                                |
 
 ### B. Implemented software with external or human acceptance still open
 
-| Milestone group | Open acceptance |
-| --- | --- |
-| **M14 and M25** | Run the existing 48 kHz generation/export/reopen benchmark at 30 and 180 seconds on the target Windows machine; capture hardware, Python/NumPy/SciPy versions, wall time, real-time factor and peak memory. Agree explicit resource budgets before sign-off. |
-| **M15, M18–M23 and M28–M33** | Human listening on representative compositions. Evaluate identity, contrast, motif/phrase development, figure/ground, transitions/endings, sound-object balance, contextual subtraction and arrangement/print usefulness. |
-| **M22 and M26** | Install the optional Pyo extra on the target Windows environment and audition the actual insert/send/return/master path, export render, matched-level comparisons, mono and low-volume translation. CI currently installs no Pyo runtime. |
-| **M24.1–M24.4** | NumPy reference processors and regression coverage exist; matched-level listening and target-machine profiling remain open. They are not default production inserts. |
-| **M24.5 and M24.6** | Core offline implementations and CI smoke coverage exist. Real-material matched-level listening and target-Windows 30/180-second profiling remain open. |
-| **M30** | Transition/ending model and deterministic Score marker behaviour are implemented; formal listening sign-off remains open. |
+| Milestone group              | Open acceptance                                                                                                                                                                                                                                              |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **M14 and M25**              | Run the existing 48 kHz generation/export/reopen benchmark at 30 and 180 seconds on the target Windows machine; capture hardware, Python/NumPy/SciPy versions, wall time, real-time factor and peak memory. Agree explicit resource budgets before sign-off. |
+| **M15, M18–M23 and M28–M33** | Human listening on representative compositions. Evaluate identity, contrast, motif/phrase development, figure/ground, transitions/endings, sound-object balance, contextual subtraction and arrangement/print usefulness.                                    |
+| **M22 and M26**              | Install the optional Pyo extra on the target Windows environment and audition the actual insert/send/return/master path, export render, matched-level comparisons, mono and low-volume translation. CI currently installs no Pyo runtime.                    |
+| **M24.1–M24.4**              | NumPy reference processors and regression coverage exist; matched-level listening and target-machine profiling remain open. They are not default production inserts.                                                                                         |
+| **M24.5 and M24.6**          | Core offline implementations and CI smoke coverage exist. Real-material matched-level listening and target-Windows 30/180-second profiling remain open.                                                                                                      |
+| **M30**                      | Transition/ending model and deterministic Score marker behaviour are implemented; formal listening sign-off remains open.                                                                                                                                    |
 
 ### C. Conditional research only
 
-| Item | Decision |
-| --- | --- |
-| **M24.7 — Parallel branches** | Do not implement without a real source-backed use case showing that serial stage/chain blends plus shared SPACE/ECHO cannot express the desired result. |
+| Item                                                  | Decision                                                                                                                                                                                                                                                          |
+| ----------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **M24.7 — Parallel branches**                         | Do not implement without a real source-backed use case showing that serial stage/chain blends plus shared SPACE/ECHO cannot express the desired result.                                                                                                           |
 | **M34 — Audio-conditioned composition / further DSP** | Remains deferred until a real reference source, a precise composition problem, a static baseline, an objective test and a human listening benefit are demonstrated. The synthetic order-reversal fixture proves only that global descriptors lose temporal order. |
 
 ## Verification state

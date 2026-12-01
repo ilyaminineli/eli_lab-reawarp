@@ -12,6 +12,7 @@ The six variations span different registers, durations, brightness and source-fe
 Every WAV is deterministic from its recorded seed and source features.
 
 ## Entities
+
 - quantization_residue_01.wav — 1.068s; f0≈88.85 Hz; source row 99
 - quantization_residue_02.wav — 1.271s; f0≈26.05 Hz; source row 116
 - quantization_residue_03.wav — 1.611s; f0≈412.22 Hz; source row 133

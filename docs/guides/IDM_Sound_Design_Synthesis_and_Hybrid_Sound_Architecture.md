@@ -46,7 +46,7 @@ It uses DAW-independent language. The exact labels and available parameters diff
 
 ### A note about terminology
 
-A *synthesis method* describes how a signal is generated. An *effect* describes a transformation applied to a signal, although many devices combine generation and transformation. A *patch* is the connected system of sources, processors, modulators, and controls. A *sound object* is the audible result considered as a designed unit. A *hybrid structure* combines different sources or methods so that their interaction produces one coherent result.
+A _synthesis method_ describes how a signal is generated. An _effect_ describes a transformation applied to a signal, although many devices combine generation and transformation. A _patch_ is the connected system of sources, processors, modulators, and controls. A _sound object_ is the audible result considered as a designed unit. A _hybrid structure_ combines different sources or methods so that their interaction produces one coherent result.
 
 A device marketed as a synthesizer may contain samplers, filters, physical models, and effects. A device marketed as an effect may generate pitched or percussive sound. Classify tools by what they do, not by their product category.
 
@@ -60,16 +60,16 @@ A sound object is more than its waveform. It has an envelope, a spectrum, a spat
 
 A useful sound-object description contains at least eight dimensions:
 
-| Dimension | Questions |
-| --- | --- |
-| Source | Oscillator, sample, noise, field recording, physical model, feedback, or hybrid? |
+| Dimension  | Questions                                                                                      |
+| ---------- | ---------------------------------------------------------------------------------------------- |
+| Source     | Oscillator, sample, noise, field recording, physical model, feedback, or hybrid?               |
 | Excitation | What starts the sound: note-on, impulse, noise burst, transient, gesture, or self-oscillation? |
-| Resonance | What continues vibrating after excitation? |
-| Spectrum | Harmonic, inharmonic, noisy, formant-like, sparse, dense, or evolving? |
-| Envelope | How does it attack, decay, sustain, and release? |
-| Motion | What changes internally: pitch, phase, filter, grain position, resonance, stereo, or density? |
-| Space | What cues suggest size, distance, material, and location? |
-| Context | What will it need to coexist with, and what function will it fulfil? |
+| Resonance  | What continues vibrating after excitation?                                                     |
+| Spectrum   | Harmonic, inharmonic, noisy, formant-like, sparse, dense, or evolving?                         |
+| Envelope   | How does it attack, decay, sustain, and release?                                               |
+| Motion     | What changes internally: pitch, phase, filter, grain position, resonance, stereo, or density?  |
+| Space      | What cues suggest size, distance, material, and location?                                      |
+| Context    | What will it need to coexist with, and what function will it fulfil?                           |
 
 A sound can be compelling in isolation and unusable in a track. Conversely, a sound that appears plain when soloed can become essential once it establishes a stable reference against more elaborate layers. Always evaluate both the isolated sound and its intended context.
 
@@ -441,7 +441,7 @@ A hard-edged grain can click because it introduces an abrupt amplitude discontin
 
 ### 8.6 Preserve identity where useful
 
-Granular processing can quickly erase the source. Use restrained position scatter, a parallel dry path, or occasional recognisable fragments if the track needs a link to the original material. Full abstraction is also valid, but make it a deliberate choice. Roads's *Microsound* [2] is a key extended reference for the compositional and technical implications of particle-based sound.
+Granular processing can quickly erase the source. Use restrained position scatter, a parallel dry path, or occasional recognisable fragments if the track needs a link to the original material. Full abstraction is also valid, but make it a deliberate choice. Roads's _Microsound_ [2] is a key extended reference for the compositional and technical implications of particle-based sound.
 
 ## 9. Sampling, resampling, and sample-based synthesis
 
@@ -554,7 +554,7 @@ Noise under a tonal source often gives a sound a sense of air, friction, attack,
 
 Stochastic synthesis uses probability distributions to control sound parameters or generate waveforms. Randomness can govern amplitude, frequency, event density, grain placement, filter position, or spatial location.
 
-The distinction between *unbounded randomness* and *designed stochastic behaviour* is crucial. Give random processes ranges, distributions, temporal correlation, and limits. A random value chosen independently every sample may sound like noise; a slowly varying random walk may sound like drift or unstable machinery.
+The distinction between _unbounded randomness_ and _designed stochastic behaviour_ is crucial. Give random processes ranges, distributions, temporal correlation, and limits. A random value chosen independently every sample may sound like noise; a slowly varying random walk may sound like drift or unstable machinery.
 
 ### 11.4 Chaotic systems
 
@@ -641,20 +641,20 @@ This creates more interesting variation than merely scaling volume. In generativ
 
 ## 13. Effects: a functional map
 
-Effects are easiest to understand by the property they transform. The categories below align broadly with the signal-processing families treated in *DAFX* [3]:
+Effects are easiest to understand by the property they transform. The categories below align broadly with the signal-processing families treated in _DAFX_ [3]:
 
-| Family | Main transformed property | Typical result |
-| --- | --- | --- |
-| Filtering / EQ | Spectral balance and phase | Darkening, emphasis, removal, resonance |
-| Dynamics | Amplitude envelope and level relationship | Punch, sustain, density, gating |
-| Nonlinear | Waveform shape | Saturation, harmonics, clipping, folding |
-| Time-based | Timing and repetition | Echo, smear, combing, rhythmic trails |
-| Modulation | Phase, pitch, delay, or amplitude over time | Chorus, flanging, phasing, tremolo |
-| Pitch / frequency | Frequency relationships | Transposition, harmonisation, metallic shifting |
-| Spectral | Time-frequency components | Freeze, smear, blur, partial shifts, spectral delay |
-| Granular | Short-time fragments | Clouds, stutters, fragments, time transformation |
-| Resonant / convolution | Response of a system | Material, space, tuned ringing |
-| Spatial | Interaural and room cues | Width, movement, distance, envelopment |
+| Family                 | Main transformed property                   | Typical result                                      |
+| ---------------------- | ------------------------------------------- | --------------------------------------------------- |
+| Filtering / EQ         | Spectral balance and phase                  | Darkening, emphasis, removal, resonance             |
+| Dynamics               | Amplitude envelope and level relationship   | Punch, sustain, density, gating                     |
+| Nonlinear              | Waveform shape                              | Saturation, harmonics, clipping, folding            |
+| Time-based             | Timing and repetition                       | Echo, smear, combing, rhythmic trails               |
+| Modulation             | Phase, pitch, delay, or amplitude over time | Chorus, flanging, phasing, tremolo                  |
+| Pitch / frequency      | Frequency relationships                     | Transposition, harmonisation, metallic shifting     |
+| Spectral               | Time-frequency components                   | Freeze, smear, blur, partial shifts, spectral delay |
+| Granular               | Short-time fragments                        | Clouds, stutters, fragments, time transformation    |
+| Resonant / convolution | Response of a system                        | Material, space, tuned ringing                      |
+| Spatial                | Interaural and room cues                    | Width, movement, distance, envelopment              |
 
 An effect can be used subtly to integrate a sound or aggressively to replace its original identity. These are different uses and should be evaluated separately.
 
@@ -1813,16 +1813,16 @@ Common causes:
 
 Score each quality from 1 to 5, but do not treat the sum as an objective measure of artistic value.
 
-| Criterion | 1 | 3 | 5 |
-| --- | --- | --- | --- |
-| Identity | Generic / unclear | Recognisable in context | Distinctive and repeatable |
-| Envelope | Poorly shaped | Functional | Strongly expressive |
-| Spectral role | Masks or disappears | Mostly clear | Occupies a deliberate role |
-| Motion | Static or chaotic | Some meaningful movement | Coherent internal behaviour |
-| Hybrid coherence | Layers feel unrelated | Mostly integrated | One convincing composite object |
-| Translation | Works only in one context | Adequate | Works across monitoring conditions |
-| Controllability | Hard to reproduce | Some useful controls | Predictable and expressive |
-| Arrangement utility | Difficult to place | Usable | Clearly supports a musical role |
+| Criterion           | 1                         | 3                        | 5                                  |
+| ------------------- | ------------------------- | ------------------------ | ---------------------------------- |
+| Identity            | Generic / unclear         | Recognisable in context  | Distinctive and repeatable         |
+| Envelope            | Poorly shaped             | Functional               | Strongly expressive                |
+| Spectral role       | Masks or disappears       | Mostly clear             | Occupies a deliberate role         |
+| Motion              | Static or chaotic         | Some meaningful movement | Coherent internal behaviour        |
+| Hybrid coherence    | Layers feel unrelated     | Mostly integrated        | One convincing composite object    |
+| Translation         | Works only in one context | Adequate                 | Works across monitoring conditions |
+| Controllability     | Hard to reproduce         | Some useful controls     | Predictable and expressive         |
+| Arrangement utility | Difficult to place        | Usable                   | Clearly supports a musical role    |
 
 Use the matrix to identify the next revision, not to rank every sound as if it were a product.
 
@@ -2041,37 +2041,37 @@ Place the sounds in a track, remove unnecessary layers, test mono and low-level 
 
 ## 68. Choose a synthesis method by desired result
 
-| Desired result | Useful starting methods | Why |
-| --- | --- | --- |
-| Pure, stable sub | Sine / triangle oscillator | Predictable low-frequency content |
-| Bright, moving tone | Wavetable + filter | Direct control over waveform and spectrum |
-| Metallic inharmonic hit | FM / ring modulation / modal synthesis | Flexible inharmonic partials |
-| Natural decaying pluck | Physical model / Karplus–Strong / sample | Excitation and resonant decay |
-| Evolving drone | Additive / wavetable / granular | Independent spectral motion |
-| Noise percussion | Filtered noise + envelope | Fast and controllable transient shape |
-| Complex recorded texture | Granular / spectral processing | Reorganises source fragments and spectrum |
-| Resonant object | Modal bank / convolution / physical model | Models or reuses object-like resonances |
-| Vocal-like synthetic tone | Formant filtering / vocoder / additive | Controls resonant spectral envelope |
-| Unstable digital artifact | Sample-rate reduction / buffer manipulation / feedback | Creates controlled discontinuities |
-| Rhythmic echo texture | Multi-tap / granular delay | Repeats material as structured events |
-| Fictional space | FDN / algorithmic reverb / convolution | Dense and controllable temporal response |
+| Desired result            | Useful starting methods                                | Why                                       |
+| ------------------------- | ------------------------------------------------------ | ----------------------------------------- |
+| Pure, stable sub          | Sine / triangle oscillator                             | Predictable low-frequency content         |
+| Bright, moving tone       | Wavetable + filter                                     | Direct control over waveform and spectrum |
+| Metallic inharmonic hit   | FM / ring modulation / modal synthesis                 | Flexible inharmonic partials              |
+| Natural decaying pluck    | Physical model / Karplus–Strong / sample               | Excitation and resonant decay             |
+| Evolving drone            | Additive / wavetable / granular                        | Independent spectral motion               |
+| Noise percussion          | Filtered noise + envelope                              | Fast and controllable transient shape     |
+| Complex recorded texture  | Granular / spectral processing                         | Reorganises source fragments and spectrum |
+| Resonant object           | Modal bank / convolution / physical model              | Models or reuses object-like resonances   |
+| Vocal-like synthetic tone | Formant filtering / vocoder / additive                 | Controls resonant spectral envelope       |
+| Unstable digital artifact | Sample-rate reduction / buffer manipulation / feedback | Creates controlled discontinuities        |
+| Rhythmic echo texture     | Multi-tap / granular delay                             | Repeats material as structured events     |
+| Fictional space           | FDN / algorithmic reverb / convolution                 | Dense and controllable temporal response  |
 
 ## 69. Choose an effect by the transformation you need
 
-| Need | Try first | Then consider |
-| --- | --- | --- |
-| Remove low rumble | High-pass filter | Dynamic EQ or multiband processing |
-| Add tonal character to noise | Resonant band-pass | Modal or spectral resonator |
-| Increase harmonic density | Saturation | Waveshaping or FM |
-| Preserve attack but add body | Parallel processing | Transient shaping and multiband design |
-| Create metallic motion | Frequency shifter / flanger | Ring modulation or spectral delay |
-| Make a tail evolve | Filtered feedback delay | Spectral or granular feedback |
-| Stretch without simple pitch change | Time-stretch algorithm | Granular or phase-vocoder processing |
-| Turn a click into a tone | Resonator or convolution | Modal synthesis |
-| Turn a voice into a carrier-like object | Vocoder / cross-synthesis | Formant and spectral resynthesis |
-| Create impossible space | Algorithmic reverb / FDN | Convolution with designed IR |
-| Create microscopic fragments | Granular processing | Buffer slicing and spectral segmentation |
-| Create unstable digital texture | Sample-rate reduction / buffer manipulation | Controlled aliasing and clock variation |
+| Need                                    | Try first                                   | Then consider                            |
+| --------------------------------------- | ------------------------------------------- | ---------------------------------------- |
+| Remove low rumble                       | High-pass filter                            | Dynamic EQ or multiband processing       |
+| Add tonal character to noise            | Resonant band-pass                          | Modal or spectral resonator              |
+| Increase harmonic density               | Saturation                                  | Waveshaping or FM                        |
+| Preserve attack but add body            | Parallel processing                         | Transient shaping and multiband design   |
+| Create metallic motion                  | Frequency shifter / flanger                 | Ring modulation or spectral delay        |
+| Make a tail evolve                      | Filtered feedback delay                     | Spectral or granular feedback            |
+| Stretch without simple pitch change     | Time-stretch algorithm                      | Granular or phase-vocoder processing     |
+| Turn a click into a tone                | Resonator or convolution                    | Modal synthesis                          |
+| Turn a voice into a carrier-like object | Vocoder / cross-synthesis                   | Formant and spectral resynthesis         |
+| Create impossible space                 | Algorithmic reverb / FDN                    | Convolution with designed IR             |
+| Create microscopic fragments            | Granular processing                         | Buffer slicing and spectral segmentation |
+| Create unstable digital texture         | Sample-rate reduction / buffer manipulation | Controlled aliasing and clock variation  |
 
 ## 70. A quick decision tree for a new sound
 
@@ -2286,21 +2286,21 @@ A successful sound can be simple or complex, synthetic or recorded, clean or deg
 
 The following references are chosen for technical depth and practical value. This manual paraphrases general concepts; consult the original sources for mathematical derivations, implementation details, and software-specific behaviour.
 
-1. **Curtis Roads, *The Computer Music Tutorial*, 2nd edition, MIT Press (2023).** A broad reference covering digital audio, sampling, additive, subtractive, granular, FM, physical modelling, pulsar, concatenative synthesis, nonlinear processing, convolution, time effects, spatialisation, reverberation, and spectrum analysis.  
+1. **Curtis Roads, _The Computer Music Tutorial_, 2nd edition, MIT Press (2023).** A broad reference covering digital audio, sampling, additive, subtractive, granular, FM, physical modelling, pulsar, concatenative synthesis, nonlinear processing, convolution, time effects, spatialisation, reverberation, and spectrum analysis.  
    <https://mitpress.ublish.com/book/the-computer-music-tutorial>  
    <https://mitpress.mit.edu/9780262044912/the-computer-music-tutorial/>
 
-2. **Curtis Roads, *Microsound*, MIT Press (2001).** A foundational study of sound at granular and microtemporal scales, useful for understanding grains, sonic particles, and the boundary between texture and event.  
+2. **Curtis Roads, _Microsound_, MIT Press (2001).** A foundational study of sound at granular and microtemporal scales, useful for understanding grains, sonic particles, and the boundary between texture and event.  
    <https://mitpress.mit.edu/9780262681544/microsound/>
 
-3. **Udo Zölzer (ed.), *DAFX: Digital Audio Effects*, 2nd edition, Wiley (2011).** A technical reference on filters, delays, modulators, nonlinear processing, spatial effects, time-segment processing, spectral processing, and related algorithms.  
+3. **Udo Zölzer (ed.), _DAFX: Digital Audio Effects_, 2nd edition, Wiley (2011).** A technical reference on filters, delays, modulators, nonlinear processing, spatial effects, time-segment processing, spectral processing, and related algorithms.  
    <https://onlinelibrary.wiley.com/book/10.1002/9781119991298>  
    <https://www.wiley.com/en-us/DAFX%3A+Digital+Audio+Effects%2C+2nd+Edition-p-9780470979679>
 
-4. **Julius O. Smith III, *Spectral Audio Signal Processing*, online book.** A detailed resource on Fourier analysis, the short-time Fourier transform, spectral displays, phase-vocoder methods, and time-frequency processing.  
+4. **Julius O. Smith III, _Spectral Audio Signal Processing_, online book.** A detailed resource on Fourier analysis, the short-time Fourier transform, spectral displays, phase-vocoder methods, and time-frequency processing.  
    <https://www.dsprelated.com/freebooks/sasp/>
 
-5. **Julius O. Smith III, *Physical Audio Signal Processing*, online book.** A technical resource on digital waveguides, physical models, resonators, and acoustic instrument synthesis.  
+5. **Julius O. Smith III, _Physical Audio Signal Processing_, online book.** A technical resource on digital waveguides, physical models, resonators, and acoustic instrument synthesis.  
    <https://www.dsprelated.com/freebooks/pasp/>
 
 6. **The Csound Reference Manual.** A practical opcode reference with categories for additive, FM, granular, scanned, wave-terrain, physical modelling, convolution, delay, spatialisation, reverberation, filtering, and waveshaping.  
@@ -2316,13 +2316,13 @@ The following references are chosen for technical depth and practical value. Thi
 9. **Cycling '74 — MSP Delay Tutorial.** A concise explanation of how delayed signals combine with dry signals to create comb filtering, slapback, and distinct echoes.  
    <https://docs.cycling74.com/learn/articles/15_delaychapter01/>
 
-10. **Andy Farnell, *Designing Sound*, MIT Press (2010).** A practitioner-oriented guide to analysing, modelling, and synthesising sound effects from first principles, with examples using Pure Data. Useful for thinking of sounds as processes rather than fixed recordings.  
+10. **Andy Farnell, _Designing Sound_, MIT Press (2010).** A practitioner-oriented guide to analysing, modelling, and synthesising sound effects from first principles, with examples using Pure Data. Useful for thinking of sounds as processes rather than fixed recordings.  
     <https://mitpress.mit.edu/9780262288835/designing-sound/>
 
 11. **SuperCollider — Official Documentation.** A practical reference for unit generators, synthesis graphs, real-time sources and processors, FFT processing, buffers, resonators, and signal-flow structures.  
     <https://doc.sccode.org/>
 
-12. **MIT Press — *The Computer Music Tutorial*, first edition information.** Useful as a historical reference to the breadth of computer-music synthesis and processing.  
+12. **MIT Press — _The Computer Music Tutorial_, first edition information.** Useful as a historical reference to the breadth of computer-music synthesis and processing.  
     <https://mitpress.mit.edu/9780262680820/the-computer-music-tutorial/>
 
 ### How to use the references

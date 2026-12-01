@@ -12,6 +12,7 @@ The six variations span different registers, durations, brightness and source-fe
 Every WAV is deterministic from its recorded seed and source features.
 
 ## Entities
+
 - spectral_bloom_01.wav — 0.747s; f0≈268.16 Hz; source row 37
 - spectral_bloom_02.wav — 0.910s; f0≈194.96 Hz; source row 54
 - spectral_bloom_03.wav — 1.097s; f0≈88.14 Hz; source row 71

@@ -77,11 +77,7 @@
       "base_frequency_hz": 55.0,
       "equation": "f_inst=f0*(1+p*exp(-kt)); y=E*(sin(phi)+a*sin(phi/2))+transient_noise; phase=integral(2*pi*f_inst)",
       "identity": "Sub oscillator + descending pitch/FM + transient noise + soft clipping",
-      "source_families": [
-        "kick",
-        "sub_impact",
-        "fracture_click"
-      ],
+      "source_families": ["kick", "sub_impact", "fracture_click"],
       "articulations": [
         {
           "name": "kick_01_core",
@@ -452,11 +448,7 @@
       "base_frequency_hz": 39.0,
       "equation": "y=E*sin(integral(2*pi*f0*(1+p*exp(-kt))))+0.24*sin(phi/2)+boundary_impulse",
       "identity": "Long sub body + two-stage pitch dive + boundary click",
-      "source_families": [
-        "hybrid_bass",
-        "sub_impact",
-        "coordinate_slip"
-      ],
+      "source_families": ["hybrid_bass", "sub_impact", "coordinate_slip"],
       "articulations": [
         {
           "name": "sub_kick_01_core",
@@ -1203,11 +1195,7 @@
       "base_frequency_hz": 870.0,
       "equation": "y=E*(impulse_train+sum(a_j*sin(2*pi*f*r_j*t)); r_j={1,2.73,4.11,6.27}",
       "identity": "Impulse burst + high inharmonic partials + sample-rate reduction",
-      "source_families": [
-        "rim",
-        "fracture_click",
-        "residue_snap"
-      ],
+      "source_families": ["rim", "fracture_click", "residue_snap"],
       "articulations": [
         {
           "name": "rim_click_01_core",
@@ -1578,11 +1566,7 @@
       "base_frequency_hz": 7200.0,
       "equation": "y=E*(highpass(noise)*brightness+sum(sin(2*pi*f*r_j*t))/j); E=exp(-decay*t)",
       "identity": "Spectrally tilted noise + inharmonic partial spray + short gated envelope",
-      "source_families": [
-        "hat",
-        "irregular_hat",
-        "granular_shiver"
-      ],
+      "source_families": ["hat", "irregular_hat", "granular_shiver"],
       "articulations": [
         {
           "name": "closed_hat_01_core",
@@ -1953,11 +1937,7 @@
       "base_frequency_hz": 5100.0,
       "equation": "y=E_long*(noise*brightness+partial_cloud+phase_modulation); E_long=exp(-decay*t)",
       "identity": "Open noise wash + metallic sidebands + evolving spectral tilt",
-      "source_families": [
-        "open_hat",
-        "irregular_hat",
-        "metallic_spray"
-      ],
+      "source_families": ["open_hat", "irregular_hat", "metallic_spray"],
       "articulations": [
         {
           "name": "open_hat_01_core",
@@ -2328,11 +2308,7 @@
       "base_frequency_hz": 1150.0,
       "equation": "y=E*sum_j(a_j*sin(2*pi*f*r_j*t+phi_j)); r_j={1,1.31,1.87,2.73,3.91,5.23}",
       "identity": "Stiff-string ratios + beating partials + noisy excitation",
-      "source_families": [
-        "metal",
-        "metallic_spray",
-        "spectral_clang"
-      ],
+      "source_families": ["metal", "metallic_spray", "spectral_clang"],
       "articulations": [
         {
           "name": "metallic_ping_01_core",
@@ -2703,11 +2679,7 @@
       "base_frequency_hz": 132.0,
       "equation": "phi[n+1]=phi[n]+omega*(1+I*sin(omega_m*t)); thresholded phase reset; y=E*sin(phi)",
       "identity": "FM tom body + phase resets + fractional sub partial",
-      "source_families": [
-        "laser",
-        "phase_burst",
-        "sub_impact"
-      ],
+      "source_families": ["laser", "phase_burst", "sub_impact"],
       "articulations": [
         {
           "name": "glitch_tom_01_core",
@@ -3078,11 +3050,7 @@
       "base_frequency_hz": 1450.0,
       "equation": "y=E*(sin(phi+fracture*sign(phase_field))+a*(Q(sin(phi))-sin(phi)))",
       "identity": "Phase discontinuity + short carrier burst + quantization residue",
-      "source_families": [
-        "laser",
-        "fracture_click",
-        "phase_burst"
-      ],
+      "source_families": ["laser", "fracture_click", "phase_burst"],
       "articulations": [
         {
           "name": "phase_click_01_core",
@@ -3453,11 +3421,7 @@
       "base_frequency_hz": 3600.0,
       "equation": "y(t)=sum_k a_k*g_k(t-t_k); t_k=T*fract(k*sqrt(2)+coordinate)",
       "identity": "Source-derived micrograins + stochastic envelope + fine noise",
-      "source_families": [
-        "texture",
-        "granular_shiver",
-        "irregular_hat"
-      ],
+      "source_families": ["texture", "granular_shiver", "irregular_hat"],
       "articulations": [
         {
           "name": "granular_shaker_01_core",
@@ -3828,11 +3792,7 @@
       "base_frequency_hz": 1650.0,
       "equation": "Q(x)=round(x*N)/N; y=E*(Q(sin(phi))-sin(phi))+phase_edge_impulses",
       "identity": "Quantization-error impulse + sample-and-hold bursts",
-      "source_families": [
-        "rim",
-        "residue_snap",
-        "fracture_click"
-      ],
+      "source_families": ["rim", "residue_snap", "fracture_click"],
       "articulations": [
         {
           "name": "residue_snap_01_core",

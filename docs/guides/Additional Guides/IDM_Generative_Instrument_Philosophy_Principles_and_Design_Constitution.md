@@ -1,4 +1,5 @@
 # IDM Generative Instrument
+
 ## Philosophy, Principles & Design Constitution
 
 **A governing document for developers of algorithmic, procedural, and intelligent electronic-music composition systems**
@@ -22,7 +23,7 @@ This document defines that philosophy.
 
 An **IDM Generative Instrument** is not simply a random pattern generator, an automatic sequencer, a preset browser, a MIDI exporter, or a machine that imitates a catalogue of stylistic surface features. It is a compositional environment that proposes, develops, organises, evaluates, revises, and realises musical material under an explicit artistic intention.
 
-The term *instrument* is deliberate. An instrument gives a human being expressive control, exposes meaningful possibilities, responds to gestures, preserves performance and material, and invites exploration. A generative instrument adds the ability to propose musical relationships and develop material, but it does not eliminate the composer’s authorship or judgement.
+The term _instrument_ is deliberate. An instrument gives a human being expressive control, exposes meaningful possibilities, responds to gestures, preserves performance and material, and invites exploration. A generative instrument adds the ability to propose musical relationships and develop material, but it does not eliminate the composer’s authorship or judgement.
 
 The system must therefore combine two forms of discipline:
 
@@ -80,13 +81,13 @@ It also does not claim to define the one correct form of IDM. IDM is historicall
 
 The existing guides form the domain-specific knowledge base. This constitution governs how that knowledge is translated into software behaviour.
 
-| Reference volume | Primary responsibility | Relationship to this constitution |
-|---|---|---|
-| **IDM: A Field Guide for Composers, Producers, and Programmers** | Historical context, core musical grammar, mathematics, programming orientation, production, and listening | Establishes the broad domain vocabulary and working context |
-| **IDM: Advanced Composition and Generative Systems** | Perception, phrase syntax, counterpoint, long-form development, orchestration, generative approaches, scheduling, and software models | Provides advanced compositional and generative methods |
-| **IDM Composition Atlas** | Pattern families, pattern relationships, bass and melodic cells, phrase functions, track forms, and complete blueprints | Provides practical compositional material and formal options |
-| **IDM Sound Design Manual** | Timbre, synthesis, modulation, effects, hybrid sound structures, spatial design, and sound-object construction | Provides the sound-realisation vocabulary |
-| **This constitution** | Philosophy, principles, system responsibilities, decision rights, contracts, and governance | Defines what the software is allowed and expected to do with the domain knowledge |
+| Reference volume                                                 | Primary responsibility                                                                                                                | Relationship to this constitution                                                 |
+| ---------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| **IDM: A Field Guide for Composers, Producers, and Programmers** | Historical context, core musical grammar, mathematics, programming orientation, production, and listening                             | Establishes the broad domain vocabulary and working context                       |
+| **IDM: Advanced Composition and Generative Systems**             | Perception, phrase syntax, counterpoint, long-form development, orchestration, generative approaches, scheduling, and software models | Provides advanced compositional and generative methods                            |
+| **IDM Composition Atlas**                                        | Pattern families, pattern relationships, bass and melodic cells, phrase functions, track forms, and complete blueprints               | Provides practical compositional material and formal options                      |
+| **IDM Sound Design Manual**                                      | Timbre, synthesis, modulation, effects, hybrid sound structures, spatial design, and sound-object construction                        | Provides the sound-realisation vocabulary                                         |
+| **This constitution**                                            | Philosophy, principles, system responsibilities, decision rights, contracts, and governance                                           | Defines what the software is allowed and expected to do with the domain knowledge |
 
 When a detailed musical technique is needed, consult the relevant domain manual. When deciding how a subsystem should behave, how its decisions should be constrained, or how a feature should be validated, consult this constitution.
 
@@ -137,7 +138,7 @@ The system MAY support all four modes, but it MUST make the active mode clear. I
 
 ## 3. The central distinction: generation is not composition
 
-Generation answers: *What material could occur?*
+Generation answers: _What material could occur?_
 
 Composition answers additional questions:
 
@@ -505,15 +506,15 @@ Not every relationship needs a complex object model. The important requirement i
 
 A material should not be identified only by a MIDI event hash or sample filename. Its identity may depend on multiple dimensions.
 
-| Dimension | Example identity feature | Possible transformation |
-|---|---|---|
-| Rhythm | Accent sequence, duration ratios, onset contour | Displacement, augmentation, fragmentation |
-| Pitch | Interval sequence, pitch classes, contour | Transposition, inversion, modal reinterpretation |
-| Register | Centre, range, movement profile | Octave transfer, expansion, compression |
-| Timbre | Spectral envelope, attack, noise character | Resynthesis, filtering, source substitution |
-| Articulation | Staccato, legato, decay, gate behaviour | Lengthening, shortening, accent change |
-| Space | Position, width, depth, movement | Rotation, narrowing, distance change |
-| Process | Repetition, accumulation, erosion, phase | Acceleration, reversal, interruption |
+| Dimension    | Example identity feature                        | Possible transformation                          |
+| ------------ | ----------------------------------------------- | ------------------------------------------------ |
+| Rhythm       | Accent sequence, duration ratios, onset contour | Displacement, augmentation, fragmentation        |
+| Pitch        | Interval sequence, pitch classes, contour       | Transposition, inversion, modal reinterpretation |
+| Register     | Centre, range, movement profile                 | Octave transfer, expansion, compression          |
+| Timbre       | Spectral envelope, attack, noise character      | Resynthesis, filtering, source substitution      |
+| Articulation | Staccato, legato, decay, gate behaviour         | Lengthening, shortening, accent change           |
+| Space        | Position, width, depth, movement                | Rotation, narrowing, distance change             |
+| Process      | Repetition, accumulation, erosion, phase        | Acceleration, reversal, interruption             |
 
 The system SHOULD allow identity to be weighted by context. For one motif, rhythm may be essential while pitch is flexible. For another, a spectral gesture may be the defining feature.
 
@@ -543,21 +544,21 @@ A sound-realisation decision may reveal that a symbolic plan is impractical or s
 
 Every subsystem must have a defined decision domain.
 
-| Subsystem | Owns | Must not silently own |
-|---|---|---|
-| Brief interpreter | Mapping stated intent to structured goals and constraints | Final composition decisions not authorised by the brief |
-| Composition director | Global direction, section states, long-range pacing | Note-level details except where needed for a global decision |
-| Form planner | Section order, duration proposals, transition goals | Rewriting accepted motifs without permission |
-| Phrase planner | Phrase function and local development | Global identity changes |
-| Material manager | Material registry, identity, lineage, versioning | Artistic selection without policy or user authority |
-| Pattern generators | Candidate patterns within declared constraints | Accepting candidates or changing unrelated layers |
-| Pitch/harmony planner | Pitch organisation and voice-leading proposals | Overriding protected rhythmic or structural commitments |
-| Orchestrator | Voice roles, register, density, interaction, attention | Changing source material beyond its contract |
-| Sound designer / realiser | Mapping roles and events to sound and processing | Rewriting symbolic musical intent without an approved proposal |
-| Evaluator | Diagnostics, evidence, warnings, scores where justified | Automatically rejecting or rewriting material unless authorised |
-| Mutation engine | Applying bounded transformations | Mutating material outside the declared scope |
-| Renderer | Executing the accepted project state as audio | Changing composition state during rendering |
-| User interface | Exposing controls, choices, history, and status | Becoming the hidden source of musical truth |
+| Subsystem                 | Owns                                                      | Must not silently own                                           |
+| ------------------------- | --------------------------------------------------------- | --------------------------------------------------------------- |
+| Brief interpreter         | Mapping stated intent to structured goals and constraints | Final composition decisions not authorised by the brief         |
+| Composition director      | Global direction, section states, long-range pacing       | Note-level details except where needed for a global decision    |
+| Form planner              | Section order, duration proposals, transition goals       | Rewriting accepted motifs without permission                    |
+| Phrase planner            | Phrase function and local development                     | Global identity changes                                         |
+| Material manager          | Material registry, identity, lineage, versioning          | Artistic selection without policy or user authority             |
+| Pattern generators        | Candidate patterns within declared constraints            | Accepting candidates or changing unrelated layers               |
+| Pitch/harmony planner     | Pitch organisation and voice-leading proposals            | Overriding protected rhythmic or structural commitments         |
+| Orchestrator              | Voice roles, register, density, interaction, attention    | Changing source material beyond its contract                    |
+| Sound designer / realiser | Mapping roles and events to sound and processing          | Rewriting symbolic musical intent without an approved proposal  |
+| Evaluator                 | Diagnostics, evidence, warnings, scores where justified   | Automatically rejecting or rewriting material unless authorised |
+| Mutation engine           | Applying bounded transformations                          | Mutating material outside the declared scope                    |
+| Renderer                  | Executing the accepted project state as audio             | Changing composition state during rendering                     |
+| User interface            | Exposing controls, choices, history, and status           | Becoming the hidden source of musical truth                     |
 
 The architecture MAY combine several responsibilities in one class or service, but their contracts must remain separable.
 
@@ -1089,7 +1090,7 @@ These domains overlap, but they are not interchangeable.
 
 ## 36. Evaluation must be plural
 
-There is no single reliable number that measures musical quality in all cases. Recent reviews of music-generation evaluation describe a range of objective, subjective, qualitative, quantitative, output-focused, and interaction-focused methods, and note the lack of universally standardised evaluation protocols. See Lerch et al., *Survey on the Evaluation of Generative Models in Music* (2025/2026), and the later review by related researchers and contributors listed in the references.
+There is no single reliable number that measures musical quality in all cases. Recent reviews of music-generation evaluation describe a range of objective, subjective, qualitative, quantitative, output-focused, and interaction-focused methods, and note the lack of universally standardised evaluation protocols. See Lerch et al., _Survey on the Evaluation of Generative Models in Music_ (2025/2026), and the later review by related researchers and contributors listed in the references.
 
 **Constitutional requirement:** the system SHOULD combine diagnostics suited to each question and MUST document what each metric can and cannot establish.
 
@@ -2094,21 +2095,21 @@ candidate_comparison:
 
 A mature implementation should maintain reference projects that exercise the constitution rather than only showcase its best outputs.
 
-| Reference project | What it tests |
-|---|---|
-| Sparse pulse study | Restraint, repetition, omission, and negative space |
-| Rotating-cycle study | Independent rhythmic layers and phase relationships |
-| Fragment collage | Nonlinear form, material lineage, and transition logic |
-| Motif-development study | Recognition, transformation, return, and variation budgets |
-| Tonal-friction study | Pitch hierarchy, dissonance, and voice interaction |
-| Noise/process study | Non-pitched material, long-form process, and perceptual attention |
-| Hybrid sound-object study | Separation of musical identity from sound implementation |
-| Multi-section composition | Long-range direction, contrast, and ending behaviour |
-| Frozen-material study | Mutation contracts, local regeneration, and dependency protection |
-| Candidate-selection study | Candidate management, comparison, commit, and rollback |
-| Deterministic replay study | Seeds, versions, assets, and project reproducibility |
-| Render-parity study | Preview/final semantics, stems, timing, and automation |
-| Failure-recovery study | Invalid inputs, missing assets, failed rendering, and project safety |
+| Reference project          | What it tests                                                        |
+| -------------------------- | -------------------------------------------------------------------- |
+| Sparse pulse study         | Restraint, repetition, omission, and negative space                  |
+| Rotating-cycle study       | Independent rhythmic layers and phase relationships                  |
+| Fragment collage           | Nonlinear form, material lineage, and transition logic               |
+| Motif-development study    | Recognition, transformation, return, and variation budgets           |
+| Tonal-friction study       | Pitch hierarchy, dissonance, and voice interaction                   |
+| Noise/process study        | Non-pitched material, long-form process, and perceptual attention    |
+| Hybrid sound-object study  | Separation of musical identity from sound implementation             |
+| Multi-section composition  | Long-range direction, contrast, and ending behaviour                 |
+| Frozen-material study      | Mutation contracts, local regeneration, and dependency protection    |
+| Candidate-selection study  | Candidate management, comparison, commit, and rollback               |
+| Deterministic replay study | Seeds, versions, assets, and project reproducibility                 |
+| Render-parity study        | Preview/final semantics, stems, timing, and automation               |
+| Failure-recovery study     | Invalid inputs, missing assets, failed rendering, and project safety |
 
 Each reference project should include:
 
@@ -2174,30 +2175,30 @@ Before accepting a major generative feature, ask:
 
 # Appendix E — Glossary of constitutional terms
 
-| Term | Definition |
-|---|---|
-| Artistic intent | The creative direction and desired listening experience of a work |
-| Candidate | A generated possibility not yet committed to the authoritative project |
-| Commit | An authorised transition that accepts a candidate into project state |
-| Composition identity | The recognisable characteristics and commitments of a work |
-| Constraint | A rule limiting or guiding possible decisions |
-| Decision record | A record of context, alternatives, constraints, selection, and provenance |
-| Deterministic replay | Reproducing a result from the same relevant state and dependencies |
-| Evaluation | The process of testing technical, musical, perceptual, or artistic properties |
-| Hard constraint | A requirement that must be satisfied for an operation to be valid |
-| Intent alignment | The degree to which a result reflects the declared brief |
-| Lineage | The recorded origin and transformation history of material |
-| Material | A reusable musical idea or substance |
-| Mutation | A scoped transformation of existing material |
-| Mutation budget | A limit on how much an operation may change selected properties |
-| Musical role | The function a voice or material performs in context |
-| Ontology | The shared conceptual model of entities and relationships |
-| Perceptual density | The experienced density of musical information, not reducible to event count |
-| Provenance | Information describing the origin and processing history of an object or decision |
-| Reconciliation | The explicit resolution of conflicting constraints or subsystem proposals |
-| Reproducibility | The ability to reconstruct or meaningfully compare a prior result |
-| Soft preference | A desirable quality that may be traded off |
-| Transaction | An operation that either commits a validated change as a unit or leaves prior state intact |
+| Term                 | Definition                                                                                 |
+| -------------------- | ------------------------------------------------------------------------------------------ |
+| Artistic intent      | The creative direction and desired listening experience of a work                          |
+| Candidate            | A generated possibility not yet committed to the authoritative project                     |
+| Commit               | An authorised transition that accepts a candidate into project state                       |
+| Composition identity | The recognisable characteristics and commitments of a work                                 |
+| Constraint           | A rule limiting or guiding possible decisions                                              |
+| Decision record      | A record of context, alternatives, constraints, selection, and provenance                  |
+| Deterministic replay | Reproducing a result from the same relevant state and dependencies                         |
+| Evaluation           | The process of testing technical, musical, perceptual, or artistic properties              |
+| Hard constraint      | A requirement that must be satisfied for an operation to be valid                          |
+| Intent alignment     | The degree to which a result reflects the declared brief                                   |
+| Lineage              | The recorded origin and transformation history of material                                 |
+| Material             | A reusable musical idea or substance                                                       |
+| Mutation             | A scoped transformation of existing material                                               |
+| Mutation budget      | A limit on how much an operation may change selected properties                            |
+| Musical role         | The function a voice or material performs in context                                       |
+| Ontology             | The shared conceptual model of entities and relationships                                  |
+| Perceptual density   | The experienced density of musical information, not reducible to event count               |
+| Provenance           | Information describing the origin and processing history of an object or decision          |
+| Reconciliation       | The explicit resolution of conflicting constraints or subsystem proposals                  |
+| Reproducibility      | The ability to reconstruct or meaningfully compare a prior result                          |
+| Soft preference      | A desirable quality that may be traded off                                                 |
+| Transaction          | An operation that either commits a validated change as a unit or leaves prior state intact |
 
 ---
 
@@ -2205,16 +2206,16 @@ Before accepting a major generative feature, ask:
 
 These sources inform the constitution's treatment of generative evaluation, human interaction, musical representation, and controllability. They do not prescribe one architecture or settle artistic questions.
 
-1. **Lerch, Alexander; Arthur, Claire; Bryan-Kinns, Nick; Ford, Corey; Sun, Qianyi; Vinay, Ashvala.** “Survey on the Evaluation of Generative Models in Music.” *ACM Computing Surveys*, 2025/2026. DOI: [10.1145/3769106](https://doi.org/10.1145/3769106). A broad review of subjective and objective evaluation, output quality, usability, and methodological limitations.
+1. **Lerch, Alexander; Arthur, Claire; Bryan-Kinns, Nick; Ford, Corey; Sun, Qianyi; Vinay, Ashvala.** “Survey on the Evaluation of Generative Models in Music.” _ACM Computing Surveys_, 2025/2026. DOI: [10.1145/3769106](https://doi.org/10.1145/3769106). A broad review of subjective and objective evaluation, output quality, usability, and methodological limitations.
 2. **Agchar, Ismael; Baumann, Ilja; Braun, Franziska; Perez-Toro, Paula Andrea; Riedhammer, Korbinian; Trump, Sebastian; Ullrich, Martin.** “A Survey of Music Generation in the Context of Interaction.” arXiv:2402.15294, 2024. [https://arxiv.org/abs/2402.15294](https://arxiv.org/abs/2402.15294). Reviews music representation, generative models, interaction, and human-machine co-creation.
-3. **Le, Dinh-Viet-Toan; Bigo, Louis; Herremans, Dorien; Keller, Mikaela.** “Natural Language Processing Methods for Symbolic Music Generation and Information Retrieval: A Survey.” *ACM Computing Surveys*, 2025. DOI: [10.1145/3714457](https://doi.org/10.1145/3714457). Useful for understanding symbolic music as structured representation and the limits of direct language-model analogies.
-4. **Yang, Li-Chia; Lerch, Alexander.** “On the Evaluation of Generative Models in Music.” *Neural Computing and Applications*, 32, 4773–4784, 2020. DOI: [10.1007/s00521-018-3849-7](https://doi.org/10.1007/s00521-018-3849-7). Discusses the challenges of evaluating creative output and proposes musically informed objective measures.
+3. **Le, Dinh-Viet-Toan; Bigo, Louis; Herremans, Dorien; Keller, Mikaela.** “Natural Language Processing Methods for Symbolic Music Generation and Information Retrieval: A Survey.” _ACM Computing Surveys_, 2025. DOI: [10.1145/3714457](https://doi.org/10.1145/3714457). Useful for understanding symbolic music as structured representation and the limits of direct language-model analogies.
+4. **Yang, Li-Chia; Lerch, Alexander.** “On the Evaluation of Generative Models in Music.” _Neural Computing and Applications_, 32, 4773–4784, 2020. DOI: [10.1007/s00521-018-3849-7](https://doi.org/10.1007/s00521-018-3849-7). Discusses the challenges of evaluating creative output and proposes musically informed objective measures.
 5. **Fiebrink, Rebecca; Cook, Perry R.** “The Wekinator: A System for Real-Time, Interactive Machine Learning in Music.” Proceedings of the NIME community and related publications. The Wekinator project is a useful case study for interactive, user-shaped machine-learning instruments: [https://wekinator.org/](https://wekinator.org/).
-6. **Roads, Curtis.** *The Computer Music Tutorial*. MIT Press, 1996. A foundational technical reference for computer music, synthesis, signal processing, and algorithmic practice.
-7. **Zölzer, Udo (ed.).** *DAFX: Digital Audio Effects*, 2nd ed. Wiley, 2011. A technical foundation for sound processing and effect-system design.
-8. **Smith, Julius O.** *Physical Audio Signal Processing*. Online book: [https://ccrma.stanford.edu/~jos/pasp/](https://ccrma.stanford.edu/~jos/pasp/). A detailed reference for physical modelling and audio signal processing.
-9. **Farnell, Andy.** *Designing Sound*. MIT Press, 2010. A practical reference for procedural sound design and modelling.
-10. **Cope, David.** *Computer Models of Musical Creativity*. MIT Press, 2005. A useful historical and conceptual reference for rule-based and algorithmic composition; its claims should be read critically rather than treated as a universal theory of creativity.
+6. **Roads, Curtis.** _The Computer Music Tutorial_. MIT Press, 1996. A foundational technical reference for computer music, synthesis, signal processing, and algorithmic practice.
+7. **Zölzer, Udo (ed.).** _DAFX: Digital Audio Effects_, 2nd ed. Wiley, 2011. A technical foundation for sound processing and effect-system design.
+8. **Smith, Julius O.** _Physical Audio Signal Processing_. Online book: [https://ccrma.stanford.edu/~jos/pasp/](https://ccrma.stanford.edu/~jos/pasp/). A detailed reference for physical modelling and audio signal processing.
+9. **Farnell, Andy.** _Designing Sound_. MIT Press, 2010. A practical reference for procedural sound design and modelling.
+10. **Cope, David.** _Computer Models of Musical Creativity_. MIT Press, 2005. A useful historical and conceptual reference for rule-based and algorithmic composition; its claims should be read critically rather than treated as a universal theory of creativity.
 
 ---
 

@@ -6,7 +6,7 @@
 **Volume:** 10 — Creative Interaction & Composer Agency  
 **Primary audience:** Product architects, interaction designers, music-software developers, generative-system researchers, composers, audio engineers and QA teams  
 **Document role:** Human-facing interaction specification and creative-workflow constitution  
-**Status:** Reference manual; implementation-neutral  
+**Status:** Reference manual; implementation-neutral
 
 ---
 
@@ -308,6 +308,7 @@ A different task—such as generating exploratory percussion candidates—might 
 The user edits an object directly. The system updates the canonical model and provides immediate feedback.
 
 Use for:
+
 - note and event editing;
 - automation edits;
 - sound parameter edits;
@@ -316,6 +317,7 @@ Use for:
 - phrase and section boundaries.
 
 Requirements:
+
 - visible selection and edit target;
 - precise snap and timing options;
 - clear value feedback;
@@ -328,6 +330,7 @@ Requirements:
 The system produces multiple candidates without replacing the current committed material.
 
 Use for:
+
 - motif alternatives;
 - rhythmic variations;
 - phrase completions;
@@ -337,6 +340,7 @@ Use for:
 - section transitions.
 
 Requirements:
+
 - explicit scope;
 - candidate identity;
 - seed/configuration provenance;
@@ -349,12 +353,14 @@ Requirements:
 The user and system iteratively modify the same material.
 
 Use for:
+
 - developing a motif through several transformations;
 - constructing a phrase through proposals and edits;
 - orchestrating a pattern across instruments;
 - adapting a section while preserving its identity.
 
 Requirements:
+
 - current authoritative version is explicit;
 - every proposal references its parent version;
 - conflicts are surfaced;
@@ -384,6 +390,7 @@ A delegated task must define:
 The user manipulates a composition or generative process in real time.
 
 Requirements differ from offline editing:
+
 - predictable response time;
 - safe parameter ranges;
 - no blocking generation in the audio callback;
@@ -401,24 +408,24 @@ Requirements differ from offline editing:
 
 The interaction model should reuse the musical ontology from Volume 6 and the decision records from Volume 7. It adds user-facing entities that describe intent, proposals, choices and actions.
 
-| Entity | Purpose |
-|---|---|
-| `InteractionIntent` | What the composer wants to accomplish |
-| `InteractionCommand` | A concrete requested operation |
-| `AgencyProfile` | Who initiates and approves the task |
-| `GenerationRequest` | Request sent to the generation subsystem |
-| `CandidateSet` | Group of alternative results |
-| `Candidate` | One proposed musical result |
-| `CandidateEvaluation` | Analysis and comparison data |
-| `AuditionSession` | Playback context for inspecting alternatives |
-| `SelectionDecision` | User or policy selection of a candidate |
-| `CommitOperation` | Applies a selected candidate to the project |
-| `EditTransaction` | A reversible set of user-visible edits |
-| `HistoryEntry` | Human-readable record of a change |
-| `ProjectBranch` | Alternative composition history |
-| `PreferenceSignal` | Contextual feedback about a result |
-| `Explanation` | Summary of change, constraints and rationale |
-| `InteractionSession` | A bounded working context |
+| Entity                | Purpose                                      |
+| --------------------- | -------------------------------------------- |
+| `InteractionIntent`   | What the composer wants to accomplish        |
+| `InteractionCommand`  | A concrete requested operation               |
+| `AgencyProfile`       | Who initiates and approves the task          |
+| `GenerationRequest`   | Request sent to the generation subsystem     |
+| `CandidateSet`        | Group of alternative results                 |
+| `Candidate`           | One proposed musical result                  |
+| `CandidateEvaluation` | Analysis and comparison data                 |
+| `AuditionSession`     | Playback context for inspecting alternatives |
+| `SelectionDecision`   | User or policy selection of a candidate      |
+| `CommitOperation`     | Applies a selected candidate to the project  |
+| `EditTransaction`     | A reversible set of user-visible edits       |
+| `HistoryEntry`        | Human-readable record of a change            |
+| `ProjectBranch`       | Alternative composition history              |
+| `PreferenceSignal`    | Contextual feedback about a result           |
+| `Explanation`         | Summary of change, constraints and rationale |
+| `InteractionSession`  | A bounded working context                    |
 
 ### 6.1 Identity and referential integrity
 
@@ -521,6 +528,7 @@ A good generative interface offers controls that map to meaningful creative inte
 **Layer A — Intent controls**
 
 Examples:
+
 - more fragmented;
 - less predictable;
 - more restrained;
@@ -534,6 +542,7 @@ Examples:
 **Layer B — Musical controls**
 
 Examples:
+
 - motif transformation amount;
 - syncopation range;
 - event-density target;
@@ -548,6 +557,7 @@ Examples:
 **Layer C — Technical controls**
 
 Examples:
+
 - probability thresholds;
 - Markov temperature;
 - search depth;
@@ -700,6 +710,7 @@ Recommended interaction:
 7. Commit only when the idea has a meaningful role in the composition.
 
 Useful interface elements:
+
 - brief editor;
 - candidate gallery;
 - compact waveform or piano-roll preview;
@@ -744,6 +755,7 @@ A local replacement should preserve all unaffected event IDs and content hashes 
 **Goal:** ask the system to propose a section-level development while the composer retains formal control.
 
 The composer defines:
+
 - section role;
 - duration or boundary constraints;
 - motifs to introduce or preserve;
@@ -762,6 +774,7 @@ The composer should be able to accept individual decisions rather than only the 
 **Goal:** explore alternative sound identities for a musical object without breaking its musical role.
 
 The user selects a sound object or instrument role and chooses whether to preserve:
+
 - pitch behaviour;
 - articulation;
 - duration envelope;
@@ -831,6 +844,7 @@ Candidate audition must not alter the main mix, automation, plug-in state or pro
 ### 18.6 Candidate audition status
 
 A candidate may be:
+
 - not auditioned;
 - auditioning;
 - auditioned in isolation;
@@ -849,6 +863,7 @@ Comparison should show both the musical result and the difference from the sourc
 ### 19.1 Difference dimensions
 
 Depending on the target, show:
+
 - event additions and removals;
 - timing changes;
 - pitch changes;
@@ -877,6 +892,7 @@ A numerical measure can be displayed if it has a defined method and interpretati
 ### 19.3 Candidate gallery design
 
 Each candidate card or row should communicate:
+
 - stable candidate ID or short label;
 - source object;
 - transformation requested;
@@ -1042,6 +1058,7 @@ The interface and internal API should not use these terms interchangeably.
 History should not be treated only as a technical debugging log. It is part of the composer's working memory.
 
 A useful history record explains:
+
 - what object changed;
 - what operation occurred;
 - what the composer requested;
@@ -1091,6 +1108,7 @@ Redo should reapply the exact prior operation and result, not run generation aga
 Creative exploration often requires non-linear history.
 
 Support:
+
 - named snapshots;
 - temporary candidate branches;
 - composition branches;
@@ -1106,6 +1124,7 @@ A branch is not necessarily a complete duplicate of all audio assets. It can ref
 Merging should operate at meaningful musical scopes. The user may import a phrase, motif, sound object or section from another branch without replacing the entire project.
 
 Before merging, show conflicts such as:
+
 - source motif version differs;
 - tempo map changed;
 - section duration changed;
@@ -1115,6 +1134,7 @@ Before merging, show conflicts such as:
 ### 26.2 Autosave and crash recovery
 
 Autosave should preserve both committed project state and important user decisions. Candidate caches may be recoverable separately. On restart, the app should distinguish:
+
 - latest saved project;
 - recovered unsaved project state;
 - incomplete generation tasks;
@@ -1167,6 +1187,7 @@ Most composers need Levels 1–3. Developers and expert users may require Levels
 ### 27.2 Do not overstate causal explanations
 
 A system may know which operators it used without knowing why a result is artistically compelling. Explanations should distinguish:
+
 - recorded facts about the operation;
 - computed measurements;
 - inferred interpretations;
@@ -1181,6 +1202,7 @@ A statement such as “the rhythm is more fragmented” should link to the affec
 ### 27.4 Explainable failure
 
 When generation fails, explain the actual blocking condition:
+
 - no valid candidate found within the search budget;
 - hard constraints conflict;
 - target object changed during generation;
@@ -1195,6 +1217,7 @@ Avoid generic “Something went wrong” when a more specific safe explanation i
 Trust comes from a consistent relationship between request and consequence.
 
 A composer should learn:
+
 - what a control affects;
 - how much variation to expect;
 - whether the result is deterministic;
@@ -1206,6 +1229,7 @@ A composer should learn:
 ### 28.1 Controlled surprise
 
 Use bounded exploration:
+
 - define the target and constraints;
 - generate alternatives with diverse but valid strategies;
 - display why candidates differ;
@@ -1229,6 +1253,7 @@ Do not make destructive or broad generation the most visually prominent default 
 The instrument may learn from explicit choices, but preferences must be contextual.
 
 A preference signal should include:
+
 - user action (accept, reject, pin, edit, compare);
 - target type;
 - musical context;
@@ -1260,6 +1285,7 @@ Default learning scope should be narrow. Broader adaptation should require clear
 ### 29.3 Learning controls
 
 Provide:
+
 - inspect learned preferences;
 - edit a preference;
 - remove a preference;
@@ -1296,6 +1322,7 @@ This is a logical decomposition, not a requirement for seven separate windows. T
 A composer should not lose the current musical target when moving between workspaces.
 
 The application should preserve:
+
 - selected object;
 - selected time range;
 - current candidate set;
@@ -1323,6 +1350,7 @@ Do not hide essential safety or preservation information inside an advanced pane
 Visuals should make musical relationships inspectable.
 
 Useful representations include:
+
 - timeline and section map;
 - piano roll or event lane;
 - rhythmic grid and cycle view;
@@ -1371,6 +1399,7 @@ Output: a new candidate linked to its parent. Do not mutate the original candida
 Input: candidate ID, target version, commit mode and dependency policy.
 
 Preconditions:
+
 - candidate is valid and selectable;
 - target object exists;
 - target version matches or a conflict policy is explicitly applied;
@@ -1423,7 +1452,7 @@ Example command schema:
 {
   "command_id": "cmd_01J9PHRASEVAR",
   "type": "generation.request",
-  "actor": {"type": "human", "id": "local_user"},
+  "actor": { "type": "human", "id": "local_user" },
   "project_id": "project_001",
   "expected_project_revision": 42,
   "target": {
@@ -1488,6 +1517,7 @@ Generation, UI layout, file access, model inference, disk I/O, plug-in discovery
 ### 36.3 Progress feedback
 
 A useful progress message includes:
+
 - task name;
 - target scope;
 - current stage;
@@ -1519,6 +1549,7 @@ Use WCAG 2.2 as an applicable web-interface reference where relevant, and transl
 ### 37.1 Keyboard access
 
 All essential functionality should have keyboard access:
+
 - navigation between workspaces;
 - selection of tracks, phrases and candidates;
 - audition and transport;
@@ -1567,6 +1598,7 @@ The interface should make failure visible, localised and recoverable.
 ### 38.1 Generation failure
 
 Possible causes:
+
 - conflicting hard constraints;
 - no candidates within the search budget;
 - model or generator unavailable;
@@ -1575,6 +1607,7 @@ Possible causes:
 - target changed while generation was running.
 
 Required behaviour:
+
 - preserve the original composition;
 - retain any valid candidates already created;
 - report the blocking condition;
@@ -1609,20 +1642,20 @@ On restart, recover the last valid composition revision and explain whether inco
 
 The application should be evaluated on more than feature completeness.
 
-| Dimension | Evaluation question |
-|---|---|
-| Intent expression | Can the composer communicate the desired musical change? |
-| Scope clarity | Can the composer predict what will be affected? |
-| Controllability | Can the composer steer results toward a desired outcome? |
-| Predictability | Do controls behave consistently? |
-| Surprise quality | Are unexpected results useful and recoverable? |
-| Audition efficiency | Can candidates be compared without friction? |
-| Preservation | Does accepted material remain safe? |
-| Reversibility | Can mistakes be undone or recovered? |
-| Explainability | Can the composer understand changes and limitations? |
-| Workflow continuity | Can the composer move between workspaces without losing context? |
-| Accessibility | Can different users operate essential functions? |
-| Completion | Can users finish and export a composition without workaround-heavy processes? |
+| Dimension           | Evaluation question                                                           |
+| ------------------- | ----------------------------------------------------------------------------- |
+| Intent expression   | Can the composer communicate the desired musical change?                      |
+| Scope clarity       | Can the composer predict what will be affected?                               |
+| Controllability     | Can the composer steer results toward a desired outcome?                      |
+| Predictability      | Do controls behave consistently?                                              |
+| Surprise quality    | Are unexpected results useful and recoverable?                                |
+| Audition efficiency | Can candidates be compared without friction?                                  |
+| Preservation        | Does accepted material remain safe?                                           |
+| Reversibility       | Can mistakes be undone or recovered?                                          |
+| Explainability      | Can the composer understand changes and limitations?                          |
+| Workflow continuity | Can the composer move between workspaces without losing context?              |
+| Accessibility       | Can different users operate essential functions?                              |
+| Completion          | Can users finish and export a composition without workaround-heavy processes? |
 
 Research on music co-creation systems has reported that novelty and ease of use can coexist with limitations in controllability and predictability. These should therefore be evaluated independently, not inferred from general satisfaction alone.[^2]
 
@@ -1657,6 +1690,7 @@ Example evaluation tasks:
 ### 40.2 Quantitative measures
 
 Possible measures include:
+
 - task completion rate;
 - time to complete task;
 - number of unintended edits;
@@ -1673,6 +1707,7 @@ These metrics must be interpreted in context. More accepted candidates do not ne
 ### 40.3 Qualitative measures
 
 Ask composers:
+
 - Did you feel in control of the process?
 - Did the system surprise you productively?
 - Could you understand what changed?
@@ -1751,6 +1786,7 @@ Events should carry stable entity IDs, project revision, task ID, actor, timesta
 ### Phase A — Safe interaction foundation
 
 Implement:
+
 - explicit target scope;
 - generation request panel;
 - candidate lifecycle;
@@ -1765,6 +1801,7 @@ Acceptance: no generation action can silently overwrite committed material.
 ### Phase B — Comparison and local editing
 
 Implement:
+
 - A/B audition;
 - common context playback;
 - candidate difference view;
@@ -1778,6 +1815,7 @@ Acceptance: a selected local edit preserves unrelated musical entities and can b
 ### Phase C — History and creative continuity
 
 Implement:
+
 - named snapshots;
 - candidate persistence;
 - project branches;
@@ -1790,6 +1828,7 @@ Acceptance: a composer can recover a previously pinned idea and compare it with 
 ### Phase D — Mixed-initiative collaboration
 
 Implement:
+
 - contextual suggestions;
 - bounded delegated tasks;
 - explainable task reports;
@@ -1802,6 +1841,7 @@ Acceptance: automatic actions remain within explicit scopes and approval policie
 ### Phase E — Professional creative UX
 
 Implement:
+
 - accessibility pass;
 - remappable controls;
 - advanced diagnostics;
@@ -1828,6 +1868,7 @@ The interaction controller resolves the selected phrase and reads its current re
 ### Candidate creation
 
 The system creates five candidates. Each candidate has:
+
 - unique ID;
 - source phrase ID and revision;
 - generator configuration and seed;
@@ -1857,6 +1898,7 @@ The system has not merely produced five patterns. It has supported a complete cr
 **User request:** “Create three transition proposals from the sparse middle section into the final movement. Preserve the lead motif and tempo map. You may change percussion, texture and bass orchestration, but do not move section boundaries.”
 
 The task contract should specify:
+
 - target: transition region;
 - context: end of middle section and beginning of final movement;
 - protected: lead motif, tempo map, section boundaries;
@@ -1948,6 +1990,7 @@ feature:
 A feature is not complete until developers can answer yes to the applicable items.
 
 ### Intent and scope
+
 - [ ] The user can tell what action will occur.
 - [ ] The target scope is visible.
 - [ ] Protected objects are visible.
@@ -1955,6 +1998,7 @@ A feature is not complete until developers can answer yes to the applicable item
 - [ ] The control has a documented semantic contract.
 
 ### Generation and audition
+
 - [ ] Candidate generation does not overwrite committed material.
 - [ ] Candidate states are explicit.
 - [ ] Candidates have provenance.
@@ -1963,6 +2007,7 @@ A feature is not complete until developers can answer yes to the applicable item
 - [ ] Preview limitations are disclosed.
 
 ### Selection and commitment
+
 - [ ] Selection is distinct from audition.
 - [ ] Commit validates target versions.
 - [ ] Dependency policy is explicit.
@@ -1970,6 +2015,7 @@ A feature is not complete until developers can answer yes to the applicable item
 - [ ] Successful commit creates a history entry.
 
 ### Editing and recovery
+
 - [ ] Manual edits after generation are tracked.
 - [ ] Undo and redo restore exact states.
 - [ ] Redo does not rerun stochastic generation.
@@ -1978,12 +2024,14 @@ A feature is not complete until developers can answer yes to the applicable item
 - [ ] Recovery after restart is tested.
 
 ### Explainability and learning
+
 - [ ] The system shows what changed and what was preserved.
 - [ ] Uncertainty is not represented as certainty.
 - [ ] Inferred preferences are distinguishable from explicit preferences.
 - [ ] Preference scopes are editable and resettable.
 
 ### Accessibility and responsiveness
+
 - [ ] Essential functionality is keyboard accessible.
 - [ ] Focus is visible and predictable.
 - [ ] Status is not communicated by colour alone.
@@ -2083,13 +2131,13 @@ A feature is not complete until developers can answer yes to the applicable item
 
 The following sources provide useful foundations for this manual. They are not implementation mandates; they should inform design decisions and be interpreted in the context of music-making.
 
-1. **Bougueng Tchemeube, R. et al. (2023).** “Evaluating Human-AI Interaction via Usability, User Experience and Acceptance Measures for MMM-C: A Creative AI System for Music Composition.” *Proceedings of IJCAI 2023*, pp. 5769–5778. DOI: `10.24963/ijcai.2023/640`. The study is useful for separating usability, experience, acceptance, controllability and predictability in music co-creation systems. https://www.ijcai.org/proceedings/2023/640
-2. **Thelle, N. J. W. (2022).** *Mixed-initiative music making: Collective agency in interactive music systems.* Norwegian Academy of Music doctoral research. Useful for thinking about interaction as a reciprocal creative process rather than one-way command execution. https://nmh.no/en/research/projects/notto-thelle-completed-phd
-3. **Hutchins, E. L., Hollan, J. D. & Norman, D. A. (1985).** “Direct Manipulation Interfaces.” *Human–Computer Interaction*, 1, 311–338. Foundational discussion of directness, the relationship between intention and available action, and representations that behave like the objects they represent. https://hci.ucsd.edu/hollan/direct-manip.pdf
-4. **Shneiderman, B. and later HCI literature on direct manipulation.** The practical principles of visible objects, rapid incremental operations, immediate feedback and reversibility are useful for composition interfaces. See the discussion in the *Oxford Handbook of Human-Computer Interaction* chapter on graphical user interfaces: https://academic.oup.com/book/60808/chapter/529002273
-5. **W3C (2024).** *Web Content Accessibility Guidelines (WCAG) 2.2.* W3C Recommendation, 12 December 2024. Use as a reference for perceivability, operability, understandable interaction and robust content in web-facing UI components; adapt carefully to desktop application contexts. https://www.w3.org/TR/wcag/
-6. **W3C Web Accessibility Initiative.** *Accessibility Principles.* Practical guidance on keyboard operation, input flexibility and adequate time. https://www.w3.org/WAI/fundamentals/accessibility-principles/
-7. **Interaction Design Foundation.** *Interaction Design Patterns — Undo and History.* A secondary reference for history models, object-based undo and the complexity of selective undo. Verify design decisions against primary HCI research and the application's own data model. https://ixdf.org/literature/book/the-glossary-of-human-computer-interaction/interaction-design-patterns
+1. **Bougueng Tchemeube, R. et al. (2023).** “Evaluating Human-AI Interaction via Usability, User Experience and Acceptance Measures for MMM-C: A Creative AI System for Music Composition.” _Proceedings of IJCAI 2023_, pp. 5769–5778. DOI: `10.24963/ijcai.2023/640`. The study is useful for separating usability, experience, acceptance, controllability and predictability in music co-creation systems. https://www.ijcai.org/proceedings/2023/640
+2. **Thelle, N. J. W. (2022).** _Mixed-initiative music making: Collective agency in interactive music systems._ Norwegian Academy of Music doctoral research. Useful for thinking about interaction as a reciprocal creative process rather than one-way command execution. https://nmh.no/en/research/projects/notto-thelle-completed-phd
+3. **Hutchins, E. L., Hollan, J. D. & Norman, D. A. (1985).** “Direct Manipulation Interfaces.” _Human–Computer Interaction_, 1, 311–338. Foundational discussion of directness, the relationship between intention and available action, and representations that behave like the objects they represent. https://hci.ucsd.edu/hollan/direct-manip.pdf
+4. **Shneiderman, B. and later HCI literature on direct manipulation.** The practical principles of visible objects, rapid incremental operations, immediate feedback and reversibility are useful for composition interfaces. See the discussion in the _Oxford Handbook of Human-Computer Interaction_ chapter on graphical user interfaces: https://academic.oup.com/book/60808/chapter/529002273
+5. **W3C (2024).** _Web Content Accessibility Guidelines (WCAG) 2.2._ W3C Recommendation, 12 December 2024. Use as a reference for perceivability, operability, understandable interaction and robust content in web-facing UI components; adapt carefully to desktop application contexts. https://www.w3.org/TR/wcag/
+6. **W3C Web Accessibility Initiative.** _Accessibility Principles._ Practical guidance on keyboard operation, input flexibility and adequate time. https://www.w3.org/WAI/fundamentals/accessibility-principles/
+7. **Interaction Design Foundation.** _Interaction Design Patterns — Undo and History._ A secondary reference for history models, object-based undo and the complexity of selective undo. Verify design decisions against primary HCI research and the application's own data model. https://ixdf.org/literature/book/the-glossary-of-human-computer-interaction/interaction-design-patterns
 8. **Research on authorship and creative AI interaction.** “Negotiating Authorship: Sound, Gesture and Generative AI.” Useful as a current example of research into how control and authorship are negotiated in generative audio systems. https://vcdrc.aut.ac.nz/our-research/negotiating-authorship-sound%2C-gesture-and-generative-ai
 
 ---
@@ -2113,14 +2161,8 @@ The examples below are illustrative JSON contracts. They should be adapted to th
   "goal": "increase_fragmentation",
   "description": "Create a more interrupted phrase without losing its motif identity.",
   "scope": "phrase",
-  "hard_constraints": [
-    "preserve_duration",
-    "preserve_pitch_contour"
-  ],
-  "soft_preferences": [
-    "moderate_density",
-    "retain_original_opening_gesture"
-  ],
+  "hard_constraints": ["preserve_duration", "preserve_pitch_contour"],
+  "soft_preferences": ["moderate_density", "retain_original_opening_gesture"],
   "protected_entities": ["phrase_003", "bass_motif_01"],
   "agency_profile_id": "agency_manual_approval"
 }
@@ -2313,18 +2355,18 @@ The examples below are illustrative JSON contracts. They should be adapted to th
 
 The language of the interface shapes the composer's mental model. Use consistent terms.
 
-| Prefer | Avoid when possible | Reason |
-|---|---|---|
-| Generate candidates | Apply AI | Describes the action without hype |
-| Commit candidate | Accept AI | Makes state transition explicit |
-| Preserve motif identity | Keep similarity | Explains musical purpose |
-| Regenerate phrase | Randomise | Makes target scope clear |
-| Protected material | Locked stuff | Precise and consistent |
-| Pinned candidate | Favourite output | Distinguishes retention from commitment |
-| Stale candidate | Broken result | Explains that the source changed |
-| Compare versions | Show AI differences | Works for manual and generated edits |
-| Delegated task | Autonomous mode | Clarifies that the task has a bounded contract |
-| Inferred preference | Learned taste | Makes uncertainty visible |
+| Prefer                  | Avoid when possible | Reason                                         |
+| ----------------------- | ------------------- | ---------------------------------------------- |
+| Generate candidates     | Apply AI            | Describes the action without hype              |
+| Commit candidate        | Accept AI           | Makes state transition explicit                |
+| Preserve motif identity | Keep similarity     | Explains musical purpose                       |
+| Regenerate phrase       | Randomise           | Makes target scope clear                       |
+| Protected material      | Locked stuff        | Precise and consistent                         |
+| Pinned candidate        | Favourite output    | Distinguishes retention from commitment        |
+| Stale candidate         | Broken result       | Explains that the source changed               |
+| Compare versions        | Show AI differences | Works for manual and generated edits           |
+| Delegated task          | Autonomous mode     | Clarifies that the task has a bounded contract |
+| Inferred preference     | Learned taste       | Makes uncertainty visible                      |
 
 Avoid anthropomorphic explanations that claim the software has feelings, taste or intention. It is acceptable to use accessible metaphors in the interface, but technical reports should describe the actual operation.
 
@@ -2384,6 +2426,7 @@ The final measure is not how autonomous the software appears. It is whether the 
 This manual should be reviewed whenever the interaction model, candidate lifecycle, agency policy, history system, preference-learning behaviour or creative workflow changes materially.
 
 A change to a core interaction contract should include:
+
 - an updated schema or API contract;
 - migration considerations where persisted state is affected;
 - acceptance tests for the affected invariants;

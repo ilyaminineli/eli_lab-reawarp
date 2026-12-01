@@ -12,6 +12,7 @@ The six variations span different registers, durations, brightness and source-fe
 Every WAV is deterministic from its recorded seed and source features.
 
 ## Entities
+
 - recurrence_ghost_01.wav — 1.432s; f0≈296.05 Hz; source row 161
 - recurrence_ghost_02.wav — 1.476s; f0≈225.92 Hz; source row 178
 - recurrence_ghost_03.wav — 1.471s; f0≈115.89 Hz; source row 195

@@ -12,6 +12,7 @@ The six variations span different registers, durations, brightness and source-fe
 Every WAV is deterministic from its recorded seed and source features.
 
 ## Entities
+
 - phase_fracture_01.wav — 1.026s; f0≈232.42 Hz; source row 231
 - phase_fracture_02.wav — 0.984s; f0≈156.23 Hz; source row 248
 - phase_fracture_03.wav — 0.899s; f0≈366.70 Hz; source row 9

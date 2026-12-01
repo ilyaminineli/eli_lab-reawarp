@@ -13,7 +13,7 @@ This volume is devoted to the act of composing an IDM track: choosing material, 
 
 It is deliberately distinct from a general IDM introduction, a sound-design manual, a DSP textbook, or a programming guide. Those subjects matter, but this document assumes that the reader can already create or obtain sounds and can arrange events in a DAW, sequencer, tracker, or generative environment. The central question here is: **what should happen musically, why should it happen, and how should one event make the next event meaningful?**
 
-The word *IDM* is used as a broad historical and stylistic umbrella, not as a checklist. No single rhythm, time signature, instrument, tempo, or formal design makes a track IDM. A composition can be sparse, melodic, noisy, repetitive, fractured, dance-oriented, ambient, highly controlled, or partly indeterminate. The useful common ground is a willingness to treat electronic rhythm, timbre, repetition, and structure as compositional material rather than as fixed accompaniment.
+The word _IDM_ is used as a broad historical and stylistic umbrella, not as a checklist. No single rhythm, time signature, instrument, tempo, or formal design makes a track IDM. A composition can be sparse, melodic, noisy, repetitive, fractured, dance-oriented, ambient, highly controlled, or partly indeterminate. The useful common ground is a willingness to treat electronic rhythm, timbre, repetition, and structure as compositional material rather than as fixed accompaniment.
 
 The guide is arranged in five layers:
 
@@ -110,12 +110,12 @@ These questions move composition away from “add another layer” and toward pu
 
 A useful composition has at least four interacting time-scales.
 
-| Scale | Approximate span | Typical decisions | Listener's question |
-| --- | ---: | --- | --- |
-| Event | milliseconds to a few seconds | accent, ornament, note length, silence | What just happened? |
-| Pattern | one beat to several bars | groove, motif, ostinato, cycle relationship | What is repeating? |
-| Phrase / section | several bars to a minute or more | development, contrast, return, interruption | Where is this going? |
-| Whole track | minutes | trajectory, identity, proportion, ending | Why did this journey take this shape? |
+| Scale            |                 Approximate span | Typical decisions                           | Listener's question                   |
+| ---------------- | -------------------------------: | ------------------------------------------- | ------------------------------------- |
+| Event            |    milliseconds to a few seconds | accent, ornament, note length, silence      | What just happened?                   |
+| Pattern          |         one beat to several bars | groove, motif, ostinato, cycle relationship | What is repeating?                    |
+| Phrase / section | several bars to a minute or more | development, contrast, return, interruption | Where is this going?                  |
+| Whole track      |                          minutes | trajectory, identity, proportion, ending    | Why did this journey take this shape? |
 
 A frequent compositional failure is to overwork the first two scales and neglect the latter two. The result may contain excellent details without a convincing trajectory. The opposite failure is to draw a large arrangement map but fill it with patterns that have no local identity. The goal is to make each scale inform the others.
 
@@ -204,15 +204,15 @@ This method encourages development from limited material rather than constant in
 
 There is no single correct starting point. Different starting materials lead to different compositional strengths.
 
-| Starting point | What it naturally foregrounds | Common risk | Useful next step |
-| --- | --- | --- | --- |
-| Drum or rhythmic loop | movement, syncopation, physical energy | track becomes a loop with decorations | create a melodic or textural identity that changes the meaning of the beat |
-| Melody or pitch cell | memory, contour, emotional direction | rhythm becomes an afterthought | let the rhythm reinterpret the melody |
-| Bass figure | weight, harmonic implication, propulsion | bass dominates all other layers | write an independent upper line or contrasting drum cycle |
-| Sound gesture | timbre, articulation, physical character | sound design overwhelms form | turn the gesture into a repeatable motif |
-| Harmonic field | atmosphere, pitch hierarchy, colour | static harmony with no development | create phrase-level changes in register, rhythm, or voice-leading |
-| Formal rule | process, transformation, inevitability | process becomes audible as a gimmick | attach a recognisable motif to the process |
-| Found sound or sample | memory, specificity, rhythmic identity | sample remains an isolated novelty | derive new patterns or intervals from its internal accents |
+| Starting point        | What it naturally foregrounds            | Common risk                           | Useful next step                                                           |
+| --------------------- | ---------------------------------------- | ------------------------------------- | -------------------------------------------------------------------------- |
+| Drum or rhythmic loop | movement, syncopation, physical energy   | track becomes a loop with decorations | create a melodic or textural identity that changes the meaning of the beat |
+| Melody or pitch cell  | memory, contour, emotional direction     | rhythm becomes an afterthought        | let the rhythm reinterpret the melody                                      |
+| Bass figure           | weight, harmonic implication, propulsion | bass dominates all other layers       | write an independent upper line or contrasting drum cycle                  |
+| Sound gesture         | timbre, articulation, physical character | sound design overwhelms form          | turn the gesture into a repeatable motif                                   |
+| Harmonic field        | atmosphere, pitch hierarchy, colour      | static harmony with no development    | create phrase-level changes in register, rhythm, or voice-leading          |
+| Formal rule           | process, transformation, inevitability   | process becomes audible as a gimmick  | attach a recognisable motif to the process                                 |
+| Found sound or sample | memory, specificity, rhythmic identity   | sample remains an isolated novelty    | derive new patterns or intervals from its internal accents                 |
 
 The starting point is not the whole method. A rhythm-first piece still needs a reason for its pitch material; a melody-first piece still needs an evolving temporal world.
 
@@ -254,7 +254,7 @@ A process can create:
 
 A process should not be retained simply because it is clever. Listen to the musical result and decide whether it contributes to the track's identity.
 
-Autechre's discussions of generative sequencing are especially instructive because they distinguish rule-governed generation and real-time performance decisions from undirected randomness. In one account of *Confield*, some patterns were generated by defined systems and then shaped by listening and parameter manipulation. The compositional lesson is not “use algorithms”; it is “make a process whose behaviour you understand well enough to direct.” [2]
+Autechre's discussions of generative sequencing are especially instructive because they distinguish rule-governed generation and real-time performance decisions from undirected randomness. In one account of _Confield_, some patterns were generated by defined systems and then shaped by listening and parameter manipulation. The compositional lesson is not “use algorithms”; it is “make a process whose behaviour you understand well enough to direct.” [2]
 
 ---
 
@@ -592,12 +592,12 @@ Move up the ladder only when the composition needs a more noticeable change. Sma
 
 ### 7.2 Four levels of variation
 
-| Level | Span | Examples | Best use |
-| --- | --- | --- | --- |
-| Micro-variation | each event or bar | velocity, ghost note, articulation | keep repetition alive |
-| Phrase variation | every 2–8 bars | fill, omission, displaced accent | articulate phrases |
-| Section variation | tens of bars | new pattern family, altered cycle, density shift | make a new section |
-| Formal transformation | whole track | anchor disappears, pulse changes, motif returns in a new role | create large-scale meaning |
+| Level                 | Span              | Examples                                                      | Best use                   |
+| --------------------- | ----------------- | ------------------------------------------------------------- | -------------------------- |
+| Micro-variation       | each event or bar | velocity, ghost note, articulation                            | keep repetition alive      |
+| Phrase variation      | every 2–8 bars    | fill, omission, displaced accent                              | articulate phrases         |
+| Section variation     | tens of bars      | new pattern family, altered cycle, density shift              | make a new section         |
+| Formal transformation | whole track       | anchor disappears, pulse changes, motif returns in a new role | create large-scale meaning |
 
 ### 7.3 The rule of one principal change
 
@@ -681,18 +681,18 @@ Rather than playing continuously, the bass appears at phrase beginnings, endings
 
 ### 8.8 Bass-pattern design matrix
 
-| Pattern type | Rhythm | Pitch behaviour | Structural function |
-| --- | --- | --- | --- |
-| Pedal | regular / sparse | one pitch | stability |
-| Ostinato | repeating syncopation | 2–5 pitches | identity and propulsion |
-| Walking fragments | irregular note entries | stepwise or scalar | motion and transition |
-| Call-response | phrase-based | question/answer contours | dialogue |
-| Drone pulses | long / interrupted | fixed or slowly shifting | atmosphere |
-| Rotating cycle | independent loop | fixed pitch or short sequence | drift |
-| Descending line | regular or broken | gradual descent | release or darkening |
-| Ascending line | regular or broken | gradual ascent | lift or accumulation |
-| Fragmented bass | sparse, incomplete | motif fragments | breakdown / suspense |
-| Counter-rhythm | independent from kick | stable or modal | rhythmic tension |
+| Pattern type      | Rhythm                 | Pitch behaviour               | Structural function     |
+| ----------------- | ---------------------- | ----------------------------- | ----------------------- |
+| Pedal             | regular / sparse       | one pitch                     | stability               |
+| Ostinato          | repeating syncopation  | 2–5 pitches                   | identity and propulsion |
+| Walking fragments | irregular note entries | stepwise or scalar            | motion and transition   |
+| Call-response     | phrase-based           | question/answer contours      | dialogue                |
+| Drone pulses      | long / interrupted     | fixed or slowly shifting      | atmosphere              |
+| Rotating cycle    | independent loop       | fixed pitch or short sequence | drift                   |
+| Descending line   | regular or broken      | gradual descent               | release or darkening    |
+| Ascending line    | regular or broken      | gradual ascent                | lift or accumulation    |
+| Fragmented bass   | sparse, incomplete     | motif fragments               | breakdown / suspense    |
+| Counter-rhythm    | independent from kick  | stable or modal               | rhythmic tension        |
 
 ---
 
@@ -748,28 +748,28 @@ An anti-hook is a small figure that is memorable because it resists complete mel
 
 Use the following transformations to create related material rather than unrelated new melodies.
 
-| Operation | What changes | What remains recognisable |
-| --- | --- | --- |
-| Transposition | entire pitch level | intervals and rhythm |
-| Inversion | direction of intervals | interval sizes / contour relation |
-| Retrograde | note order | pitch collection and duration sequence |
-| Rhythmic augmentation | durations lengthen | pitch order |
-| Rhythmic diminution | durations shorten | pitch order |
-| Fragmentation | only part of motif remains | a distinctive sub-cell |
-| Extension | new ending or continuation | opening identity |
-| Truncation | remove the ending | opening identity and expectation |
-| Reharmonisation | supporting pitches change | melody contour and rhythm |
-| Register shift | move one or more octaves | pitch classes and contour |
-| Ornamentation | add approach or passing notes | main structural notes |
-| Re-accentuation | accents move | note order and duration profile |
-| Metric displacement | motif starts elsewhere | internal rhythm |
-| Pitch compression | intervals become smaller | contour or direction |
-| Pitch expansion | intervals become larger | contour or direction |
-| Note replacement | one or two notes change | remaining motif identity |
-| Call-and-response | motif divided between voices | shared contour or rhythm |
-| Timbre transfer | sound source changes | phrase identity |
-| Omission | selected notes disappear | remaining fragments |
-| Superposition | motif overlaps itself | source motif remains audible |
+| Operation             | What changes                  | What remains recognisable              |
+| --------------------- | ----------------------------- | -------------------------------------- |
+| Transposition         | entire pitch level            | intervals and rhythm                   |
+| Inversion             | direction of intervals        | interval sizes / contour relation      |
+| Retrograde            | note order                    | pitch collection and duration sequence |
+| Rhythmic augmentation | durations lengthen            | pitch order                            |
+| Rhythmic diminution   | durations shorten             | pitch order                            |
+| Fragmentation         | only part of motif remains    | a distinctive sub-cell                 |
+| Extension             | new ending or continuation    | opening identity                       |
+| Truncation            | remove the ending             | opening identity and expectation       |
+| Reharmonisation       | supporting pitches change     | melody contour and rhythm              |
+| Register shift        | move one or more octaves      | pitch classes and contour              |
+| Ornamentation         | add approach or passing notes | main structural notes                  |
+| Re-accentuation       | accents move                  | note order and duration profile        |
+| Metric displacement   | motif starts elsewhere        | internal rhythm                        |
+| Pitch compression     | intervals become smaller      | contour or direction                   |
+| Pitch expansion       | intervals become larger       | contour or direction                   |
+| Note replacement      | one or two notes change       | remaining motif identity               |
+| Call-and-response     | motif divided between voices  | shared contour or rhythm               |
+| Timbre transfer       | sound source changes          | phrase identity                        |
+| Omission              | selected notes disappear      | remaining fragments                    |
+| Superposition         | motif overlaps itself         | source motif remains audible           |
 
 ### 10.1 Transform one dimension at a time
 
@@ -894,22 +894,22 @@ A phrase does not need all four functions. A track can deliberately avoid closur
 
 ### 12.2 Phrase types for IDM
 
-| Phrase type | Character | Example use |
-| --- | --- | --- |
-| Loop phrase | repeats nearly unchanged | establish groove identity |
-| Additive phrase | gains one event or layer at a time | accumulation |
-| Subtractive phrase | loses events or layers | erosion / breakdown |
-| Question phrase | ends with an open or unstable gesture | prepare response |
-| Answer phrase | responds to prior material | call and response |
-| Fragment phrase | presents only a piece of a motif | tension or transition |
-| Accelerating phrase | events become denser or closer | pressure / anticipation |
-| Decelerating phrase | events become more spacious | release / suspension |
-| Rotating phrase | accent or cycle shifts each repetition | metric instability |
-| Interrupted phrase | stops before expected completion | surprise / rupture |
-| Expanded phrase | extends beyond its expected span | delay arrival |
-| Compressed phrase | condenses material into less time | urgency |
-| Dissolving phrase | gradually loses identity | fade, breakdown, ending |
-| Reframed phrase | same material in a new context | return with new meaning |
+| Phrase type         | Character                              | Example use               |
+| ------------------- | -------------------------------------- | ------------------------- |
+| Loop phrase         | repeats nearly unchanged               | establish groove identity |
+| Additive phrase     | gains one event or layer at a time     | accumulation              |
+| Subtractive phrase  | loses events or layers                 | erosion / breakdown       |
+| Question phrase     | ends with an open or unstable gesture  | prepare response          |
+| Answer phrase       | responds to prior material             | call and response         |
+| Fragment phrase     | presents only a piece of a motif       | tension or transition     |
+| Accelerating phrase | events become denser or closer         | pressure / anticipation   |
+| Decelerating phrase | events become more spacious            | release / suspension      |
+| Rotating phrase     | accent or cycle shifts each repetition | metric instability        |
+| Interrupted phrase  | stops before expected completion       | surprise / rupture        |
+| Expanded phrase     | extends beyond its expected span       | delay arrival             |
+| Compressed phrase   | condenses material into less time      | urgency                   |
+| Dissolving phrase   | gradually loses identity               | fade, breakdown, ending   |
+| Reframed phrase     | same material in a new context         | return with new meaning   |
 
 ### 12.3 Asymmetry and odd phrase lengths
 
@@ -1023,24 +1023,24 @@ Transitions are not empty spaces between sections. They are compositional events
 
 ### 14.1 Transition types
 
-| Transition | Mechanism | Perceptual effect |
-| --- | --- | --- |
-| Additive | new layer enters | expansion / arrival |
-| Subtractive | layer disappears | exposure / release |
-| Filtered or registral | material moves in register or spectral emphasis | narrowing / widening |
-| Rhythmic displacement | accents shift | instability |
-| Metric reinterpretation | same events regroup | new pulse perception |
-| Fragmentation | motif breaks into pieces | tension / dissolution |
-| Accumulation | events become more frequent | pressure |
-| Dissipation | events become sparse or long | release / distance |
-| Timbral substitution | same role, new sound | continuity with new identity |
-| Crossfade | one musical state gradually replaces another | transformation |
-| Overlap | two sections coexist temporarily | ambiguity / continuity |
-| Hard cut | immediate contrast | shock / rupture |
-| Silence | all or selected roles stop | suspension / reorientation |
-| False arrival | expected section seems to begin, then is withheld | deferred expectation |
-| Cycle completion | separate patterns align | arrival / closure |
-| Cycle interruption | alignment is prevented | unresolved motion |
+| Transition              | Mechanism                                         | Perceptual effect            |
+| ----------------------- | ------------------------------------------------- | ---------------------------- |
+| Additive                | new layer enters                                  | expansion / arrival          |
+| Subtractive             | layer disappears                                  | exposure / release           |
+| Filtered or registral   | material moves in register or spectral emphasis   | narrowing / widening         |
+| Rhythmic displacement   | accents shift                                     | instability                  |
+| Metric reinterpretation | same events regroup                               | new pulse perception         |
+| Fragmentation           | motif breaks into pieces                          | tension / dissolution        |
+| Accumulation            | events become more frequent                       | pressure                     |
+| Dissipation             | events become sparse or long                      | release / distance           |
+| Timbral substitution    | same role, new sound                              | continuity with new identity |
+| Crossfade               | one musical state gradually replaces another      | transformation               |
+| Overlap                 | two sections coexist temporarily                  | ambiguity / continuity       |
+| Hard cut                | immediate contrast                                | shock / rupture              |
+| Silence                 | all or selected roles stop                        | suspension / reorientation   |
+| False arrival           | expected section seems to begin, then is withheld | deferred expectation         |
+| Cycle completion        | separate patterns align                           | arrival / closure            |
+| Cycle interruption      | alignment is prevented                            | unresolved motion            |
 
 ### 14.2 Design a transition in three stages
 
@@ -1687,23 +1687,23 @@ O       bars 97–104  final interval and silence
 
 ## 21. Composition diagnostics: recognise the actual problem
 
-| Symptom | Likely compositional cause | Better intervention than “add more” |
-| --- | --- | --- |
-| Track is interesting for 30 seconds but not 4 minutes | no long-range trajectory | define section functions and a formal consequence |
-| Every section sounds like the same loop | variation is too local | change the relationship between layers or the phrase function |
-| Track sounds like unrelated sketches | no recurring identity | retain a motif, sound-role, interval, or transition gesture |
-| Rhythm is complicated but not compelling | accents and pulse are unclear | simplify one layer and clarify the main reference |
-| Beat is strong but track is static | no phrase-level change | alter motif, bass behaviour, or section function |
-| Melody feels pasted on | no rhythmic or harmonic relationship | derive melody rhythm from the groove or make it answer the beat |
-| Bass and drums fight unintentionally | unclear hierarchy | decide whether the bass reinforces, complements, or contradicts the kick |
-| Breakdown does not create anticipation | nothing meaningful has been removed | remove a structural anchor or reveal a hidden pattern |
-| Climax arrives too early | insufficient contrast or delayed development | reserve a transformation for later; reduce the earlier peak |
-| Ending feels like the track simply stops | no ending function | return, fragment, resolve, dissipate, or deliberately cut off the anchor |
-| Too many fills | fills are being used instead of formal decisions | give each fill a phrase-level purpose |
-| Generative output feels incoherent | every layer is mutating independently | preserve invariants and limit simultaneous changes |
-| Repetition becomes annoying | no change in context or listener focus | alter accent, role, phase, or foreground/background relationship |
-| Arrangement is dense but flat | energy and density are treated as identical | create dynamic contrast and negative space |
-| Track feels too predictable | every phrase has the same length and closure | alter phrase length, omit an expected event, or delay a return |
+| Symptom                                               | Likely compositional cause                       | Better intervention than “add more”                                      |
+| ----------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------ |
+| Track is interesting for 30 seconds but not 4 minutes | no long-range trajectory                         | define section functions and a formal consequence                        |
+| Every section sounds like the same loop               | variation is too local                           | change the relationship between layers or the phrase function            |
+| Track sounds like unrelated sketches                  | no recurring identity                            | retain a motif, sound-role, interval, or transition gesture              |
+| Rhythm is complicated but not compelling              | accents and pulse are unclear                    | simplify one layer and clarify the main reference                        |
+| Beat is strong but track is static                    | no phrase-level change                           | alter motif, bass behaviour, or section function                         |
+| Melody feels pasted on                                | no rhythmic or harmonic relationship             | derive melody rhythm from the groove or make it answer the beat          |
+| Bass and drums fight unintentionally                  | unclear hierarchy                                | decide whether the bass reinforces, complements, or contradicts the kick |
+| Breakdown does not create anticipation                | nothing meaningful has been removed              | remove a structural anchor or reveal a hidden pattern                    |
+| Climax arrives too early                              | insufficient contrast or delayed development     | reserve a transformation for later; reduce the earlier peak              |
+| Ending feels like the track simply stops              | no ending function                               | return, fragment, resolve, dissipate, or deliberately cut off the anchor |
+| Too many fills                                        | fills are being used instead of formal decisions | give each fill a phrase-level purpose                                    |
+| Generative output feels incoherent                    | every layer is mutating independently            | preserve invariants and limit simultaneous changes                       |
+| Repetition becomes annoying                           | no change in context or listener focus           | alter accent, role, phase, or foreground/background relationship         |
+| Arrangement is dense but flat                         | energy and density are treated as identical      | create dynamic contrast and negative space                               |
+| Track feels too predictable                           | every phrase has the same length and closure     | alter phrase length, omit an expected event, or delay a return           |
 
 ---
 
@@ -1733,50 +1733,50 @@ Use these prompts to generate starting material or to escape a stalled arrangeme
 
 ### Bass prompts
 
- 1. Let the bass play only at the end of each four-bar phrase.
- 2. Keep one pedal note while the drums change their accent structure.
- 3. Give the bass a different cycle length from the kick.
- 4. Make the bass answer the snare rather than reinforce the kick.
- 5. Start with a two-note bass motif and gradually expose its missing notes.
- 6. Use an ascending bass line while the upper melody descends.
- 7. Let the bass disappear at the point of maximum rhythmic density.
- 8. Make a bass phrase from the pitches of the main melody, but use a different rhythm.
- 9. Return the opening bass line in a different register and articulation.
+1.  Let the bass play only at the end of each four-bar phrase.
+2.  Keep one pedal note while the drums change their accent structure.
+3.  Give the bass a different cycle length from the kick.
+4.  Make the bass answer the snare rather than reinforce the kick.
+5.  Start with a two-note bass motif and gradually expose its missing notes.
+6.  Use an ascending bass line while the upper melody descends.
+7.  Let the bass disappear at the point of maximum rhythmic density.
+8.  Make a bass phrase from the pitches of the main melody, but use a different rhythm.
+9.  Return the opening bass line in a different register and articulation.
 10. End with one bass note that has been present but understated throughout the track.
 
 ### Melodic and harmonic prompts
 
- 1. Write a four-note motif with a distinctive interval and three possible endings.
- 2. Keep the pitches fixed while moving the motif's accents.
- 3. Keep the rhythm fixed while altering only the final pitch.
- 4. Present the melody in fragments before revealing the complete phrase.
- 5. Let percussion imitate the melody's rhythm while the melody disappears.
- 6. Use one pitch as a recurring point of return and make other pitches orbit around it.
- 7. Compose a melody that avoids its expected final note until the last section.
- 8. Hold a static harmony while changing the bass line's implied tonal centre.
- 9. Let two melodic voices use the same notes but different phrase lengths.
+1.  Write a four-note motif with a distinctive interval and three possible endings.
+2.  Keep the pitches fixed while moving the motif's accents.
+3.  Keep the rhythm fixed while altering only the final pitch.
+4.  Present the melody in fragments before revealing the complete phrase.
+5.  Let percussion imitate the melody's rhythm while the melody disappears.
+6.  Use one pitch as a recurring point of return and make other pitches orbit around it.
+7.  Compose a melody that avoids its expected final note until the last section.
+8.  Hold a static harmony while changing the bass line's implied tonal centre.
+9.  Let two melodic voices use the same notes but different phrase lengths.
 10. Use a descending motif that gradually loses its first note.
 
 ### Formal prompts
 
- 1. Make the second section shorter than the first and the third longer than both.
- 2. Let the first half of the track build and the second half dismantle the same materials.
- 3. Introduce a motif only as a rhythm, then reveal its pitches near the end.
- 4. Make a breakdown where the most important layer becomes more prominent.
- 5. Return to the opening section but remove the sound that originally defined it.
- 6. Use a central section that changes the perceived pulse without changing tempo.
- 7. Make the climax a moment of alignment between two previously conflicting cycles.
- 8. Make the ending happen before the listener expects the final phrase to complete.
- 9. Repeat one section three times, but change its formal function each time.
+1.  Make the second section shorter than the first and the third longer than both.
+2.  Let the first half of the track build and the second half dismantle the same materials.
+3.  Introduce a motif only as a rhythm, then reveal its pitches near the end.
+4.  Make a breakdown where the most important layer becomes more prominent.
+5.  Return to the opening section but remove the sound that originally defined it.
+6.  Use a central section that changes the perceived pulse without changing tempo.
+7.  Make the climax a moment of alignment between two previously conflicting cycles.
+8.  Make the ending happen before the listener expects the final phrase to complete.
+9.  Repeat one section three times, but change its formal function each time.
 10. Build a track from four episodes connected by one recurring interval.
 
 ### Generative / procedural prompts
 
- 1. Allow one layer to vary freely while all other layers retain fixed phrase boundaries.
- 2. Generate several possible fills but choose only one for each section.
- 3. Keep the form fixed while selecting different phrase variations for each pass.
- 4. Let a process gradually remove events, but manually decide where the process stops.
- 5. Make the system generate alternatives for the same phrase, then choose the version that best supports the full arrangement.
+1.  Allow one layer to vary freely while all other layers retain fixed phrase boundaries.
+2.  Generate several possible fills but choose only one for each section.
+3.  Keep the form fixed while selecting different phrase variations for each pass.
+4.  Let a process gradually remove events, but manually decide where the process stops.
+5.  Make the system generate alternatives for the same phrase, then choose the version that best supports the full arrangement.
 
 ---
 
@@ -1798,12 +1798,12 @@ What should be absent at the end:
 ### Worksheet B — Material inventory
 
 | Material ID | Type | Identity feature | Main role | Allowed transformations |
-| --- | --- | --- | --- | --- |
-| A | | | | |
-| B | | | | |
-| C | | | | |
-| D | | | | |
-| E | | | | |
+| ----------- | ---- | ---------------- | --------- | ----------------------- |
+| A           |      |                  |           |                         |
+| B           |      |                  |           |                         |
+| C           |      |                  |           |                         |
+| D           |      |                  |           |                         |
+| E           |      |                  |           |                         |
 
 ### Worksheet C — Pattern relationship map
 
@@ -1819,24 +1819,24 @@ Main source of rhythmic stability:
 ### Worksheet D — Motif transformation plan
 
 | Version | Retained identity | Changed dimension | Section / purpose |
-| --- | --- | --- | --- |
-| M0 | | | |
-| M1 | | | |
-| M2 | | | |
-| M3 | | | |
-| M4 | | | |
+| ------- | ----------------- | ----------------- | ----------------- |
+| M0      |                   |                   |                   |
+| M1      |                   |                   |                   |
+| M2      |                   |                   |                   |
+| M3      |                   |                   |                   |
+| M4      |                   |                   |                   |
 
 ### Worksheet E — Section map
 
 | Section | Formal function | Material used | What changes? | What does it prepare? |
-| --- | --- | --- | --- | --- |
-| I | | | | |
-| A | | | | |
-| A' | | | | |
-| B | | | | |
-| D | | | | |
-| C | | | | |
-| O | | | | |
+| ------- | --------------- | ------------- | ------------- | --------------------- |
+| I       |                 |               |               |                       |
+| A       |                 |               |               |                       |
+| A'      |                 |               |               |                       |
+| B       |                 |               |               |                       |
+| D       |                 |               |               |                       |
+| C       |                 |               |               |                       |
+| O       |                 |               |               |                       |
 
 ### Worksheet F — Transition design
 
@@ -1852,14 +1852,14 @@ What the next section reveals:
 ### Worksheet G — Energy and density map
 
 | Section | Energy (1–5) | Density (1–5) | Tension (1–5) | Main perceptual focus |
-| --- | ---: | ---: | ---: | --- |
-| I | | | | |
-| A | | | | |
-| A' | | | | |
-| B | | | | |
-| D | | | | |
-| C | | | | |
-| O | | | | |
+| ------- | -----------: | ------------: | ------------: | --------------------- |
+| I       |              |               |               |                       |
+| A       |              |               |               |                       |
+| A'      |              |               |               |                       |
+| B       |              |               |               |                       |
+| D       |              |               |               |                       |
+| C       |              |               |               |                       |
+| O       |              |               |               |                       |
 
 ### Worksheet H — Final listening notes
 
@@ -1929,7 +1929,7 @@ Imagine removing one layer. Would the track still make sense? Imagine extending 
 
 The following works are useful as different compositional study cases. The notes are analytical prompts, not claims that each piece has one definitive interpretation.
 
-### Aphex Twin — “Xtal” (*Selected Ambient Works 85–92*)
+### Aphex Twin — “Xtal” (_Selected Ambient Works 85–92_)
 
 **Study:** how a recognisable rhythmic foundation can coexist with melodic and atmospheric development. Listen for the balance between repeated beat material and changes in surrounding texture. A contemporary retrospective describes the album's general method as introducing and repeating an element while adding further layers, and notes the way ambient texture can alter the meaning of a dance-derived pulse. [6]
 
@@ -1941,7 +1941,7 @@ The following works are useful as different compositional study cases. The notes
 
 **Exercise:** write ten short melodic cells. Do not arrange them immediately. Return later, select the two most memorable, and build different rhythmic worlds around each.
 
-### Autechre — “VI Scose Poise,” “Uviol,” and selected tracks from *Confield*
+### Autechre — “VI Scose Poise,” “Uviol,” and selected tracks from _Confield_
 
 **Study:** rule-governed rhythmic generation, the distinction between random events and controlled systems, and the role of human listening in shaping process-based material. Interviews describe systems built to generate and manipulate rhythmic data, including processes that were then controlled or edited by ear. [2]
 
@@ -1959,31 +1959,31 @@ The following works are useful as different compositional study cases. The notes
 
 **Exercise:** write a highly subdivided phrase, then create a second version with half as many events but the same accent hierarchy. Compare which version communicates the phrase more clearly.
 
-### µ-Ziq — *Lunatic Harness*
+### µ-Ziq — _Lunatic Harness_
 
 **Study:** contrasting beat identities, melodic fragments, and the use of abrupt or playful changes in material. Analyse how the track maintains identity when the surface shifts.
 
 **Exercise:** create a track from three contrasting beat families linked by one recurring pitch motif.
 
-### Plaid — *Not for Threes* or *Double Figure*
+### Plaid — _Not for Threes_ or _Double Figure_
 
 **Study:** the interaction of melodic motifs, repeating rhythmic structures, and clear sectional design. Listen for the way small recurring ideas can provide unity across changing arrangements.
 
 **Exercise:** write a two-voice motif. Let the voices exchange roles in later sections without introducing entirely new material.
 
-### Venetian Snares — selected tracks from *Rossz Csillag Alatt Született*
+### Venetian Snares — selected tracks from _Rossz Csillag Alatt Született_
 
 **Study:** rapid rhythmic subdivision, phrase contrast, and the relationship between breakbeat-derived material and longer melodic or harmonic arcs.
 
 **Exercise:** create a dense rhythmic passage, then design a slower phrase-level structure that makes the density feel purposeful rather than constant.
 
-### Oneohtrix Point Never — *R Plus Seven*
+### Oneohtrix Point Never — _R Plus Seven_
 
 **Study:** episodic form, abrupt juxtaposition, recurring timbral identities, and the use of short modules as formal objects.
 
 **Exercise:** compose six short modules. Give each one a unique identity, then create continuity by reusing one sound, interval, or rhythmic gesture across all six.
 
-### Clark — *Body Riddle* or *Totems Flare*
+### Clark — _Body Riddle_ or _Totems Flare_
 
 **Study:** the tension between rhythmic continuity and unstable or evolving surface material. Listen to how changes in sound and pattern influence the perceived intensity of a section.
 
@@ -2275,31 +2275,31 @@ The sources below provide theoretical, historical, and practitioner context. The
 
 ## 33. Music theory and formal analysis
 
-1. **William E. Caplin — *Classical Form: A Theory of Formal Functions for the Instrumental Music of Haydn, Mozart, and Beethoven*.** Oxford University Press, 1998. Useful for phrase functions, presentation, continuation, cadential function, transitions, development, and coda. Apply the analytical concepts flexibly rather than treating classical forms as rules for electronic tracks. [Oxford Academic](https://academic.oup.com/book/49159)
+1. **William E. Caplin — _Classical Form: A Theory of Formal Functions for the Instrumental Music of Haydn, Mozart, and Beethoven_.** Oxford University Press, 1998. Useful for phrase functions, presentation, continuation, cadential function, transitions, development, and coda. Apply the analytical concepts flexibly rather than treating classical forms as rules for electronic tracks. [Oxford Academic](https://academic.oup.com/book/49159)
 
-2. **Fred Lerdahl and Ray Jackendoff — *A Generative Theory of Tonal Music*.** MIT Press, 1983 / 1996 reissue. Useful for thinking about grouping, metrical hierarchy, and the relationship between musical surface and perceived structure. Its theory is grounded in tonal music, so adaptation to non-tonal electronic work should be thoughtful. [MIT Press](https://mitpress.mit.edu/9780262621076/a-generative-theory-of-tonal-music/)
+2. **Fred Lerdahl and Ray Jackendoff — _A Generative Theory of Tonal Music_.** MIT Press, 1983 / 1996 reissue. Useful for thinking about grouping, metrical hierarchy, and the relationship between musical surface and perceived structure. Its theory is grounded in tonal music, so adaptation to non-tonal electronic work should be thoughtful. [MIT Press](https://mitpress.mit.edu/9780262621076/a-generative-theory-of-tonal-music/)
 
-3. **Jonathan D. Kramer — *The Time of Music: New Meanings, New Temporalities, New Listening Strategies*.** Schirmer Books, 1988. Particularly useful for linear and nonlinear musical time, recurring states, and the relationship between temporal process and form. [Google Books](https://books.google.com/books?id=TYDuAAAAMAAJ)
+3. **Jonathan D. Kramer — _The Time of Music: New Meanings, New Temporalities, New Listening Strategies_.** Schirmer Books, 1988. Particularly useful for linear and nonlinear musical time, recurring states, and the relationship between temporal process and form. [Google Books](https://books.google.com/books?id=TYDuAAAAMAAJ)
 
-4. **Arnold Schoenberg — *Fundamentals of Musical Composition*.** Edited by Gerald Strang and Leonard Stein. A broad source for motive, phrase, sentence, period, variation, and development. Its examples come from tonal practice, but the idea of deriving larger forms from small motives is widely transferable.
+4. **Arnold Schoenberg — _Fundamentals of Musical Composition_.** Edited by Gerald Strang and Leonard Stein. A broad source for motive, phrase, sentence, period, variation, and development. Its examples come from tonal practice, but the idea of deriving larger forms from small motives is widely transferable.
 
 ## 34. Electronic rhythm and dance-music analysis
 
-1. **Mark J. Butler — *Unlocking the Groove: Rhythm, Meter, and Musical Design in Electronic Dance Music*.** Indiana University Press, 2006. Essential for understanding groove, metrical ambiguity, multimeasure patterns, and large-scale design in electronic dance music. [WorldCat](https://search.worldcat.org/title/Unlocking-the-groove-%3A-rhythm-meter-and-musical-design-in-electronic-dance-music/oclc/61162077)
+1. **Mark J. Butler — _Unlocking the Groove: Rhythm, Meter, and Musical Design in Electronic Dance Music_.** Indiana University Press, 2006. Essential for understanding groove, metrical ambiguity, multimeasure patterns, and large-scale design in electronic dance music. [WorldCat](https://search.worldcat.org/title/Unlocking-the-groove-%3A-rhythm-meter-and-musical-design-in-electronic-dance-music/oclc/61162077)
 
-2. **Simon Reynolds — *Energy Flash: A Journey Through Rave Music and Dance Culture*.** A cultural history rather than a pattern manual; useful for understanding the musical and cultural contexts from which many electronic listening practices developed.
+2. **Simon Reynolds — _Energy Flash: A Journey Through Rave Music and Dance Culture_.** A cultural history rather than a pattern manual; useful for understanding the musical and cultural contexts from which many electronic listening practices developed.
 
-3. **Peter Shapiro (ed.) — *Modulations: A History of Electronic Music: Throbbing Words on Sound*.** A collection of perspectives on electronic music histories, scenes, and production cultures.
+3. **Peter Shapiro (ed.) — _Modulations: A History of Electronic Music: Throbbing Words on Sound_.** A collection of perspectives on electronic music histories, scenes, and production cultures.
 
 ## 35. Practitioner interviews and listening references
 
-1. **Autechre — interview with *Sound On Sound*, “Talking 'Bout Our Generation.”** Discusses generative sequences, rule-based rhythm systems, Max-based tools, and the difference between controlled processes and randomness. [Sound On Sound](https://www.soundonsound.com/people/autechre)
+1. **Autechre — interview with _Sound On Sound_, “Talking 'Bout Our Generation.”** Discusses generative sequences, rule-based rhythm systems, Max-based tools, and the difference between controlled processes and randomness. [Sound On Sound](https://www.soundonsound.com/people/autechre)
 
 2. **Autechre — interviews collected by the Autechre interview archive.** Useful for first-person discussion of process-based composition and the conversion of experimental actions into repeatable musical systems. As with any archive, check original interview provenance when quoting. [Interview archive](https://autechre.neocities.org/en/interviews/interview49)
 
 3. **Boards of Canada — interview archive.** Includes discussion of melody-first writing, selecting memorable melodic sketches, and allowing a track to metamorphose. The archive is a secondary repository of interview transcripts, so use it as a route to the original interview rather than as a substitute for provenance. [Interview collection](https://bocpages.org/wiki/Interviews-all)
 
-4. **Aphex Twin — *Selected Ambient Works 85–92*.** A useful listening case for the relationship between repeated rhythmic foundations, melodic material, and atmospheric layers. For a critical overview, see [Pitchfork's retrospective review](https://pitchfork.com/reviews/albums/223-selected-ambient-works-85-92/).
+4. **Aphex Twin — _Selected Ambient Works 85–92_.** A useful listening case for the relationship between repeated rhythmic foundations, melodic material, and atmospheric layers. For a critical overview, see [Pitchfork's retrospective review](https://pitchfork.com/reviews/albums/223-selected-ambient-works-85-92/).
 
 5. **Aphex Twin — “Xtal.”** A useful focused study of a recognisable groove, melodic texture, and gradual changes in arrangement. A track-level discussion of the album's production and arrangement is available at [MusicRadar](https://www.musicradar.com/news/how-aphex-twin-made-saw-85-92).
 

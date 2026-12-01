@@ -48,15 +48,15 @@ Those subjects are defined in the earlier volumes. This manual specifies how to 
 
 ## 2. Relationship to the other volumes
 
-| Volume | Responsibility | Relationship to this manual |
-|---|---|---|
-| Philosophy, Principles & Design Constitution | Governing principles and creative agency | Establishes why accepted decisions, editability, and reproducibility must be protected |
-| Musical Ontology, Representation & Composition Data Architecture | Canonical entities, relationships, time, provenance | Supplies the musical and project data consumed by realisation and execution |
-| Generative Intelligence, Algorithms & Decision-Making | Candidate generation, planning, selection, mutation | Supplies committed musical decisions and generation provenance |
-| Perceptual Orchestration, Attention & Musical Scene Architecture | Listener-centred grouping, attention, density, scene roles | Supplies perceptual intent that may inform gain, spatial, routing, and arrangement decisions |
-| Sound Design, Synthesis & Hybrid Sound Architecture | Sound sources, synthesis, sampling, DSP, effects as sound design | Supplies instrument definitions and sound-processing intentions |
-| Composition Atlas | Track forms, patterns, phrases, development | Supplies the compositional structure to be realised |
-| IDM Field Guide and Advanced Appendix | Broad musical and mathematical background | Supply domain knowledge, not engine implementation authority |
+| Volume                                                           | Responsibility                                                   | Relationship to this manual                                                                  |
+| ---------------------------------------------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
+| Philosophy, Principles & Design Constitution                     | Governing principles and creative agency                         | Establishes why accepted decisions, editability, and reproducibility must be protected       |
+| Musical Ontology, Representation & Composition Data Architecture | Canonical entities, relationships, time, provenance              | Supplies the musical and project data consumed by realisation and execution                  |
+| Generative Intelligence, Algorithms & Decision-Making            | Candidate generation, planning, selection, mutation              | Supplies committed musical decisions and generation provenance                               |
+| Perceptual Orchestration, Attention & Musical Scene Architecture | Listener-centred grouping, attention, density, scene roles       | Supplies perceptual intent that may inform gain, spatial, routing, and arrangement decisions |
+| Sound Design, Synthesis & Hybrid Sound Architecture              | Sound sources, synthesis, sampling, DSP, effects as sound design | Supplies instrument definitions and sound-processing intentions                              |
+| Composition Atlas                                                | Track forms, patterns, phrases, development                      | Supplies the compositional structure to be realised                                          |
+| IDM Field Guide and Advanced Appendix                            | Broad musical and mathematical background                        | Supply domain knowledge, not engine implementation authority                                 |
 
 ## 3. Normative language
 
@@ -270,21 +270,21 @@ A linear chain can be represented as a graph, but a graph cannot always be repre
 
 A useful minimum vocabulary is:
 
-| Node category | Responsibility |
-|---|---|
-| Instrument source | Produces audio from musical events or internal state |
-| Audio asset source | Plays a recorded or previously rendered asset |
-| MIDI/event processor | Transforms event data before an instrument receives it |
-| Audio processor | Transforms audio samples |
-| Utility processor | Gain, pan, polarity, channel mapping, trim, delay |
-| Mixer bus | Sums compatible input streams and applies bus-level processing |
-| Send node | Creates a controlled branch of a signal |
-| Return node | Receives one or more send paths |
-| Sidechain input | Supplies a control signal to a processor |
-| Meter/analyser | Observes audio without changing it, unless explicitly designed as a processor |
-| Capture/tap node | Records or routes a defined graph point for stems or diagnostics |
-| Output node | Sends audio to a device, file writer, or another engine |
-| Feedback node | Creates an explicitly delayed feedback relationship |
+| Node category        | Responsibility                                                                |
+| -------------------- | ----------------------------------------------------------------------------- |
+| Instrument source    | Produces audio from musical events or internal state                          |
+| Audio asset source   | Plays a recorded or previously rendered asset                                 |
+| MIDI/event processor | Transforms event data before an instrument receives it                        |
+| Audio processor      | Transforms audio samples                                                      |
+| Utility processor    | Gain, pan, polarity, channel mapping, trim, delay                             |
+| Mixer bus            | Sums compatible input streams and applies bus-level processing                |
+| Send node            | Creates a controlled branch of a signal                                       |
+| Return node          | Receives one or more send paths                                               |
+| Sidechain input      | Supplies a control signal to a processor                                      |
+| Meter/analyser       | Observes audio without changing it, unless explicitly designed as a processor |
+| Capture/tap node     | Records or routes a defined graph point for stems or diagnostics              |
+| Output node          | Sends audio to a device, file writer, or another engine                       |
+| Feedback node        | Creates an explicitly delayed feedback relationship                           |
 
 Node type should not be inferred from a display name. A node must have a declared processing contract.
 
@@ -330,8 +330,8 @@ A connection must identify both endpoints, both ports, and the signal type.
 ```json
 {
   "id": "connection-041",
-  "source": {"node_id": "node-bass-synth-01", "port_id": "main-out"},
-  "destination": {"node_id": "node-bass-eq-01", "port_id": "main-in"},
+  "source": { "node_id": "node-bass-synth-01", "port_id": "main-out" },
+  "destination": { "node_id": "node-bass-eq-01", "port_id": "main-in" },
   "signal_type": "audio",
   "channel_mapping": [0, 1],
   "gain_db": 0.0,
@@ -715,13 +715,13 @@ PortAudio's callback documentation explicitly warns against memory allocation, f
 
 A practical division is:
 
-| Thread or execution domain | Responsibilities |
-|---|---|
-| UI/main thread | Controls, visualisation, editing, user interaction |
-| Project/background worker | Loading assets, parsing, indexing, migrations, graph preparation |
-| Audio thread | Bounded real-time DSP and scheduled event execution |
-| Render worker | Offline rendering, file writing, analysis, progress reporting |
-| Analysis worker | Non-real-time spectral analysis, waveform generation, diagnostics |
+| Thread or execution domain     | Responsibilities                                                      |
+| ------------------------------ | --------------------------------------------------------------------- |
+| UI/main thread                 | Controls, visualisation, editing, user interaction                    |
+| Project/background worker      | Loading assets, parsing, indexing, migrations, graph preparation      |
+| Audio thread                   | Bounded real-time DSP and scheduled event execution                   |
+| Render worker                  | Offline rendering, file writing, analysis, progress reporting         |
+| Analysis worker                | Non-real-time spectral analysis, waveform generation, diagnostics     |
 | Plug-in worker or host context | Plug-in lifecycle operations and any work required by the plug-in API |
 
 The exact number of threads is implementation-dependent. The ownership boundaries are not.
@@ -1122,13 +1122,13 @@ A preview is allowed to be approximate only where the approximation is explicit 
 
 A useful application can offer different fidelity profiles:
 
-| Profile | Goal | Typical compromise |
-|---|---|---|
-| Interactive | Fast editing and audition | Reduced oversampling or lower-cost quality settings |
-| Full-chain preview | Hear the actual routing and effects | May render slower or use larger buffers |
-| Section preview | Inspect one region with pre-roll and tails | May reuse cached upstream material |
-| Final-quality audition | Match delivery render as closely as possible | High CPU and longer preparation |
-| Offline final | Produce the authoritative deliverable | No real-time deadline; complete quality and validation |
+| Profile                | Goal                                         | Typical compromise                                     |
+| ---------------------- | -------------------------------------------- | ------------------------------------------------------ |
+| Interactive            | Fast editing and audition                    | Reduced oversampling or lower-cost quality settings    |
+| Full-chain preview     | Hear the actual routing and effects          | May render slower or use larger buffers                |
+| Section preview        | Inspect one region with pre-roll and tails   | May reuse cached upstream material                     |
+| Final-quality audition | Match delivery render as closely as possible | High CPU and longer preparation                        |
+| Offline final          | Produce the authoritative deliverable        | No real-time deadline; complete quality and validation |
 
 Each profile should state whether it is bit-identical, parameter-equivalent, or merely perceptually representative of the final render.
 
@@ -1387,7 +1387,7 @@ If the application crashes during rendering, it should be able to report:
 
 ## 69. Reproducibility is multidimensional
 
-A system should not use the word *reproducible* without defining what is reproduced.
+A system should not use the word _reproducible_ without defining what is reproduced.
 
 Distinguish:
 
@@ -1405,13 +1405,13 @@ A project may achieve musical reproducibility while failing bit-identical sample
 
 Each processor and render mode should declare a determinism category:
 
-| Category | Meaning |
-|---|---|
-| D0 — Deterministic | Same input and state produce identical output under the declared environment and execution conditions |
-| D1 — Seeded stochastic | Random behaviour is controlled by stored seeds and stable stream ownership |
-| D2 — Environment-dependent | Results depend on plug-in version, hardware, platform, or external resource state |
-| D3 — External or live | Output depends on hardware, network, performance, or uncontrolled external conditions |
-| D4 — Unknown | The processor's determinism cannot be established |
+| Category                   | Meaning                                                                                               |
+| -------------------------- | ----------------------------------------------------------------------------------------------------- |
+| D0 — Deterministic         | Same input and state produce identical output under the declared environment and execution conditions |
+| D1 — Seeded stochastic     | Random behaviour is controlled by stored seeds and stable stream ownership                            |
+| D2 — Environment-dependent | Results depend on plug-in version, hardware, platform, or external resource state                     |
+| D3 — External or live      | Output depends on hardware, network, performance, or uncontrolled external conditions                 |
+| D4 — Unknown               | The processor's determinism cannot be established                                                     |
 
 The category is not a quality ranking. Stochastic and hardware-dependent sound may be artistically desirable. The requirement is to document what can and cannot be reproduced.
 
@@ -1706,15 +1706,15 @@ The project format remains the authoritative representation when an interchange 
 
 Useful delivery formats include:
 
-| Format | Typical purpose | Important considerations |
-|---|---|---|
-| WAV/RIFF PCM | Broad uncompressed interchange | Metadata and large-file limitations depend on variant and tooling |
-| RF64 | Large WAV-compatible PCM files | Designed to exceed the classic RIFF size limit |
-| Broadcast Wave Format (BWF) | Audio exchange with production metadata | Extends WAVE with broadcast metadata chunks |
-| AIFF | Uncompressed interchange in compatible environments | Confirm metadata and workflow support |
-| FLAC | Lossless compressed archive/delivery | Lossless, but not suitable where a recipient requires PCM WAV |
-| Float WAV | Internal or high-headroom intermediate | Ensure downstream software supports the chosen subtype |
-| MP3/AAC/Opus | Listening copies or distribution-specific encodes | Lossy; not a substitute for the high-quality archive master |
+| Format                      | Typical purpose                                     | Important considerations                                          |
+| --------------------------- | --------------------------------------------------- | ----------------------------------------------------------------- |
+| WAV/RIFF PCM                | Broad uncompressed interchange                      | Metadata and large-file limitations depend on variant and tooling |
+| RF64                        | Large WAV-compatible PCM files                      | Designed to exceed the classic RIFF size limit                    |
+| Broadcast Wave Format (BWF) | Audio exchange with production metadata             | Extends WAVE with broadcast metadata chunks                       |
+| AIFF                        | Uncompressed interchange in compatible environments | Confirm metadata and workflow support                             |
+| FLAC                        | Lossless compressed archive/delivery                | Lossless, but not suitable where a recipient requires PCM WAV     |
+| Float WAV                   | Internal or high-headroom intermediate              | Ensure downstream software supports the chosen subtype            |
+| MP3/AAC/Opus                | Listening copies or distribution-specific encodes   | Lossy; not a substitute for the high-quality archive master       |
 
 EBU Tech 3285 defines Broadcast Wave Format as a WAVE-based format extended with metadata for audio exchange, and its version 2 includes loudness metadata provisions.[^13][^14]
 
@@ -2343,14 +2343,14 @@ Provide a mix, dry stems, processed stems, effect-return stems, and MIDI.
 
 ### Export definitions
 
-| Output | Capture point | Includes master processing? |
-|---|---|---|
-| Master | Project master output | Yes, according to selected master profile |
-| Dry bass | Bass instrument output before inserts | No |
-| Wet bass | Bass path after inserts, before shared returns | No |
-| Bass reverb return | Dedicated reverb return bus | No |
-| Percussion stem | Percussion subgroup post-fader | No |
-| Texture stem | Texture subgroup post-fader | No |
+| Output             | Capture point                                  | Includes master processing?               |
+| ------------------ | ---------------------------------------------- | ----------------------------------------- |
+| Master             | Project master output                          | Yes, according to selected master profile |
+| Dry bass           | Bass instrument output before inserts          | No                                        |
+| Wet bass           | Bass path after inserts, before shared returns | No                                        |
+| Bass reverb return | Dedicated reverb return bus                    | No                                        |
+| Percussion stem    | Percussion subgroup post-fader                 | No                                        |
+| Texture stem       | Texture subgroup post-fader                    | No                                        |
 
 The package README must state that the wet bass and reverb return are separate and should be summed according to the original bus balance. The stem reconciliation report should verify the declared pre-master reconstruction if the selected graph makes that possible.
 
@@ -2773,8 +2773,8 @@ A strong audio engine protects creative agency by making the consequences of pro
   "processor_type": "audio_effect",
   "version": "1.2.0",
   "ports": {
-    "inputs": [{"id": "main-in", "media": "audio", "layout": "stereo"}],
-    "outputs": [{"id": "main-out", "media": "audio", "layout": "stereo"}]
+    "inputs": [{ "id": "main-in", "media": "audio", "layout": "stereo" }],
+    "outputs": [{ "id": "main-out", "media": "audio", "layout": "stereo" }]
   },
   "capabilities": {
     "realtime": true,
@@ -2786,7 +2786,7 @@ A strong audio engine protects creative agency by making the consequences of pro
   },
   "processing": {
     "latency_frames": 2048,
-    "tail": {"kind": "unbounded_until_reset", "maximum_seconds": 30.0},
+    "tail": { "kind": "unbounded_until_reset", "maximum_seconds": 30.0 },
     "supported_sample_rates": [44100, 48000, 88200, 96000]
   },
   "parameters": [
@@ -2989,22 +2989,22 @@ This pseudocode illustrates the separation between event scheduling, graph proce
 
 # Appendix D — Production diagnostic examples
 
-| Code | Meaning | Suggested response |
-|---|---|---|
-| `GRAPH_CYCLE_INVALID` | A cycle has no explicit feedback delay | Inspect routing and insert an intentional feedback primitive |
-| `CHANNEL_LAYOUT_MISMATCH` | Source and destination layouts are incompatible | Add a declared channel mapper |
-| `PLUGIN_MISSING` | Required plug-in cannot be found | Locate, freeze, substitute with approval, or cancel |
-| `PLUGIN_STATE_RESTORE_FAILED` | Stored state could not be loaded | Report processor and version mismatch |
-| `LATENCY_UNKNOWN` | A processor's latency is not known | Measure, configure, or report uncompensated path |
-| `TAIL_UNBOUNDED` | Processor cannot declare a finite tail | Require a configured maximum or manual render endpoint |
-| `AUDIO_UNDERRUN` | Real-time engine missed an audio deadline | Inspect callback load, graph cost, buffer size, and background tasks |
-| `CACHE_STALE` | Cached audio does not match current dependencies | Invalidate and re-render affected nodes |
-| `STEM_ALIGNMENT_FAILED` | Stem origins or durations differ unexpectedly | Re-render from common range and snapshot |
-| `STEM_RECONCILIATION_FAILED` | Stems do not match declared reconstruction | Inspect capture points, sends, returns, and nonlinear processing |
-| `OUTPUT_CLIPPING` | Output exceeds selected peak policy | Inspect gain structure or apply an explicit mastering process |
-| `OUTPUT_SILENT` | Output contains unexpected silence | Inspect routing, instrument activation, event scheduling, and asset loading |
-| `MANIFEST_INCOMPLETE` | Required provenance is missing | Complete dependency or environment capture |
-| `PACKAGE_INCOMPLETE` | Requested deliverables are missing | Rebuild or repair package before marking complete |
+| Code                          | Meaning                                          | Suggested response                                                          |
+| ----------------------------- | ------------------------------------------------ | --------------------------------------------------------------------------- |
+| `GRAPH_CYCLE_INVALID`         | A cycle has no explicit feedback delay           | Inspect routing and insert an intentional feedback primitive                |
+| `CHANNEL_LAYOUT_MISMATCH`     | Source and destination layouts are incompatible  | Add a declared channel mapper                                               |
+| `PLUGIN_MISSING`              | Required plug-in cannot be found                 | Locate, freeze, substitute with approval, or cancel                         |
+| `PLUGIN_STATE_RESTORE_FAILED` | Stored state could not be loaded                 | Report processor and version mismatch                                       |
+| `LATENCY_UNKNOWN`             | A processor's latency is not known               | Measure, configure, or report uncompensated path                            |
+| `TAIL_UNBOUNDED`              | Processor cannot declare a finite tail           | Require a configured maximum or manual render endpoint                      |
+| `AUDIO_UNDERRUN`              | Real-time engine missed an audio deadline        | Inspect callback load, graph cost, buffer size, and background tasks        |
+| `CACHE_STALE`                 | Cached audio does not match current dependencies | Invalidate and re-render affected nodes                                     |
+| `STEM_ALIGNMENT_FAILED`       | Stem origins or durations differ unexpectedly    | Re-render from common range and snapshot                                    |
+| `STEM_RECONCILIATION_FAILED`  | Stems do not match declared reconstruction       | Inspect capture points, sends, returns, and nonlinear processing            |
+| `OUTPUT_CLIPPING`             | Output exceeds selected peak policy              | Inspect gain structure or apply an explicit mastering process               |
+| `OUTPUT_SILENT`               | Output contains unexpected silence               | Inspect routing, instrument activation, event scheduling, and asset loading |
+| `MANIFEST_INCOMPLETE`         | Required provenance is missing                   | Complete dependency or environment capture                                  |
+| `PACKAGE_INCOMPLETE`          | Requested deliverables are missing               | Rebuild or repair package before marking complete                           |
 
 ---
 

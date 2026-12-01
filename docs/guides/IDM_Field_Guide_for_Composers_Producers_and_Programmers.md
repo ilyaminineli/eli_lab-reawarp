@@ -1,6 +1,6 @@
 # IDM: A Field Guide for Composers, Producers, and Programmers
 
-*A practical and theoretical manual for understanding, composing, programming, and listening to Intelligent Dance Music*
+_A practical and theoretical manual for understanding, composing, programming, and listening to Intelligent Dance Music_
 
 **Version:** 1.0  
 **Prepared:** 23 November 2026  
@@ -63,7 +63,7 @@ The music did not appear from nowhere in 1992. Its background includes several o
 
 These are influences and points of contact, not a single linear family tree. The historical picture is plural.
 
-### 2.2 Warp Records and *Artificial Intelligence* (1992)
+### 2.2 Warp Records and _Artificial Intelligence_ (1992)
 
 A major public reference point was Warp Records' compilation **Artificial Intelligence**, released in 1992. It brought together music associated with artists including Autechre, B12, The Black Dog, Richie Hawtin, Speedy J, and Aphex Twin under the Dice Man alias. Warp described the music as **“electronic listening music”**: electronic music that could be approached as an album or a focused listening experience rather than only as a tool for a DJ set.
 
@@ -73,7 +73,7 @@ The record's cover concept—a humanoid listening to records in a domestic room�
 
 ### 2.3 The IDM mailing list (1993)
 
-The phrase **Intelligent Dance Music** became associated with an electronic mailing list formed in 1993 around discussion of Warp's *Artificial Intelligence* orbit and related electronic listening music. The list helped turn a loose musical tendency into a searchable community and category. The Quietus oral history includes accounts from co-founder Brian Behlendorf and musician Mike Paradinas: Paradinas recalled encountering the label in the United States in 1995, after the music itself had already been circulating without a stable genre boundary. [The Quietus: “Are You Sitting Comfortably? An Oral History of Warp’s Artificial Intelligence”](https://thequietus.com/interviews/artificial-intelligence-warp-oral-history-anniversary)
+The phrase **Intelligent Dance Music** became associated with an electronic mailing list formed in 1993 around discussion of Warp's _Artificial Intelligence_ orbit and related electronic listening music. The list helped turn a loose musical tendency into a searchable community and category. The Quietus oral history includes accounts from co-founder Brian Behlendorf and musician Mike Paradinas: Paradinas recalled encountering the label in the United States in 1995, after the music itself had already been circulating without a stable genre boundary. [The Quietus: “Are You Sitting Comfortably? An Oral History of Warp’s Artificial Intelligence”](https://thequietus.com/interviews/artificial-intelligence-warp-oral-history-anniversary)
 
 This distinction matters: **the music came first; the label and online community subsequently organised how people talked about it.**
 
@@ -87,15 +87,15 @@ For a producer, the useful approach is to treat IDM as a **historical shorthand*
 
 There is no official taxonomy. The following are useful listening and production poles, not rigid subgenres.
 
-| Pole | Typical emphasis | Useful reference points |
-| --- | --- | --- |
-| Ambient / melodic electronic listening | Spacious harmony, slow development, atmosphere, subtle rhythm | The Orb, early Aphex Twin, The Future Sound of London, B12, Biosphere |
-| Rhythmic / machine-funk | Precise loops, interlocking patterns, syncopation, groove | Autechre's earlier work, Plaid, The Black Dog, B12 |
-| Breakbeat / drill'n'bass-adjacent | Dense chopped breaks, rapid subdivisions, edits, bass movement | Squarepusher, µ-Ziq, Aphex Twin's faster material |
-| Abstract / system-driven electronics | Unusual sound objects, algorithmic structure, non-standard rhythm | Later Autechre, Oval, SND, Alva Noto (adjacent) |
-| Nostalgic / sample-memory electronics | Worn textures, pitch instability, hazy harmony, fragments of memory | Boards of Canada, early The Future Sound of London |
+| Pole                                   | Typical emphasis                                                        | Useful reference points                                                  |
+| -------------------------------------- | ----------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| Ambient / melodic electronic listening | Spacious harmony, slow development, atmosphere, subtle rhythm           | The Orb, early Aphex Twin, The Future Sound of London, B12, Biosphere    |
+| Rhythmic / machine-funk                | Precise loops, interlocking patterns, syncopation, groove               | Autechre's earlier work, Plaid, The Black Dog, B12                       |
+| Breakbeat / drill'n'bass-adjacent      | Dense chopped breaks, rapid subdivisions, edits, bass movement          | Squarepusher, µ-Ziq, Aphex Twin's faster material                        |
+| Abstract / system-driven electronics   | Unusual sound objects, algorithmic structure, non-standard rhythm       | Later Autechre, Oval, SND, Alva Noto (adjacent)                          |
+| Nostalgic / sample-memory electronics  | Worn textures, pitch instability, hazy harmony, fragments of memory     | Boards of Canada, early The Future Sound of London                       |
 | Experimental bass / post-IDM adjacency | Heavy low end, fractured rhythm, sound design, club-derived abstraction | Clark, Skee Mask, Objekt, Lanark Artefax, selected work by Loraine James |
-| Breakcore / extreme rhythmic adjacency | Very high event density, abrupt cuts, distortion, rhythmic overload | Venetian Snares, some Planet Mu catalogue |
+| Breakcore / extreme rhythmic adjacency | Very high event density, abrupt cuts, distortion, rhythmic overload     | Venetian Snares, some Planet Mu catalogue                                |
 
 **Do not flatten these poles into one sound.** A warm, slow, melody-led track and a severe, algorithmic rhythmic construction may share a scene history while having very different musical priorities.
 
@@ -327,15 +327,15 @@ IDM arrangements often avoid the predictable sequence of intro → build → dro
 
 Think of a track as a sequence of **states**, each with a different relationship between musical layers:
 
-| State | Function | Possible material |
-| --- | --- | --- |
-| Introduction | Establish the sound world and a clue to the pulse | Noise, field recording, filtered fragment, one motif |
-| Foundation | Give the listener a temporal anchor | Kick, bass, loop, repeated chord, low drone |
-| Expansion | Reveal a second system | Counter-rhythm, melodic response, new texture |
-| Mutation | Alter the rules | Displacement, new subdivision, harmonic shift, sound transformation |
-| Suspension | Remove or weaken expectation | Sparse events, silence, long tails, unstable harmony |
-| Reassembly | Return familiar material in a changed form | Same motif with altered rhythm, register, or timbre |
-| Resolution / exit | Finish the argument, not necessarily the energy | Decay, abrupt cut, harmonic settling, unresolved fade |
+| State             | Function                                          | Possible material                                                   |
+| ----------------- | ------------------------------------------------- | ------------------------------------------------------------------- |
+| Introduction      | Establish the sound world and a clue to the pulse | Noise, field recording, filtered fragment, one motif                |
+| Foundation        | Give the listener a temporal anchor               | Kick, bass, loop, repeated chord, low drone                         |
+| Expansion         | Reveal a second system                            | Counter-rhythm, melodic response, new texture                       |
+| Mutation          | Alter the rules                                   | Displacement, new subdivision, harmonic shift, sound transformation |
+| Suspension        | Remove or weaken expectation                      | Sparse events, silence, long tails, unstable harmony                |
+| Reassembly        | Return familiar material in a changed form        | Same motif with altered rhythm, register, or timbre                 |
+| Resolution / exit | Finish the argument, not necessarily the energy   | Decay, abrupt cut, harmonic settling, unresolved fade               |
 
 A track need not use all these states or use them in this order.
 
@@ -474,7 +474,7 @@ Examples:
 - `E(5, 8)` — five onsets over eight steps;
 - `E(7, 16)` — seven onsets over sixteen steps.
 
-Godfried Toussaint's paper, *The Euclidean Algorithm Generates Traditional Musical Rhythms* (2005), explains the mathematical relationship and discusses the appearance of evenly distributed patterns in musical traditions. [Paper and abstract](https://archive.bridgesmathart.org/2005/bridges2005-47.html)
+Godfried Toussaint's paper, _The Euclidean Algorithm Generates Traditional Musical Rhythms_ (2005), explains the mathematical relationship and discusses the appearance of evenly distributed patterns in musical traditions. [Paper and abstract](https://archive.bridgesmathart.org/2005/bridges2005-47.html)
 
 A crucial cultural note: a Euclidean generator is a mathematical abstraction. It does not replace the history, phrasing, swing, instrumentation, or social context of any musical tradition whose rhythms may share a similar onset distribution.
 
@@ -814,22 +814,22 @@ The useful model is not “press a button and let the computer compose the track
 4. The system is adjusted according to what the composer learns.
 5. The selected material becomes part of a deliberate arrangement.
 
-A Pitchfork review of Autechre's *NTS Sessions* describes their use of Max/MSP and a workflow in which generative processes produce material that is then edited into a composition. Treat that article as a description of a particular reported practice, not as a universal statement about how the duo works on every record. [Pitchfork: Autechre, *NTS Sessions 1–4*](https://pitchfork.com/reviews/albums/autechre-nts-sessions-1-4/)
+A Pitchfork review of Autechre's _NTS Sessions_ describes their use of Max/MSP and a workflow in which generative processes produce material that is then edited into a composition. Treat that article as a description of a particular reported practice, not as a universal statement about how the duo works on every record. [Pitchfork: Autechre, _NTS Sessions 1–4_](https://pitchfork.com/reviews/albums/autechre-nts-sessions-1-4/)
 
 The general principle is powerful: **generate more material than you use, then compose with the results.**
 
 ## 18. Useful programming environments
 
-| Tool | Best suited to | Why it is relevant |
-| --- | --- | --- |
-| **Max/MSP** | Visual patching, MIDI/OSC systems, interactive instruments, real-time DSP | Excellent for building systems as networks of connected objects. The Gen environment can compile patch descriptions into efficient processing code. [Gen overview](https://docs.cycling74.com/userguide/gen/_gen_overview/) |
-| **Pure Data (Pd)** | Open visual programming and modular audio systems | Useful for understanding signal flow, event messaging, and patch-based composition. |
-| **SuperCollider** | Code-based synthesis, pattern systems, algorithmic composition | Strong separation between language-side composition and server-side sound generation. Its pattern system is particularly useful for event streams. |
-| **TidalCycles** | Live coding, nested patterns, polymeter, transformations | Its mini-notation supports grouping, repetition, rests, random choices, Euclidean sequences, superposition, and polymetric patterns. [Official docs](https://tidalcycles.org/docs/reference/mini_notation/) |
-| **Sonic Pi** | Live coding, accessible pattern generation, performance | Good for fast experimentation with loops, cues, timing, and algorithmic changes. |
-| **Python** | Offline generation, analysis, dataset tools, custom sequencers, orchestration | Useful for building pattern generators, sample analysis, MIDI tools, and automated workflows. |
-| **C++ / Rust** | Low-latency audio engines and plugins | Suitable when precise scheduling, performance, and deployable audio software matter. |
-| **Csound** | Sound synthesis and algorithmic composition | A powerful text-based environment for synthesis and control. |
+| Tool               | Best suited to                                                                | Why it is relevant                                                                                                                                                                                                          |
+| ------------------ | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Max/MSP**        | Visual patching, MIDI/OSC systems, interactive instruments, real-time DSP     | Excellent for building systems as networks of connected objects. The Gen environment can compile patch descriptions into efficient processing code. [Gen overview](https://docs.cycling74.com/userguide/gen/_gen_overview/) |
+| **Pure Data (Pd)** | Open visual programming and modular audio systems                             | Useful for understanding signal flow, event messaging, and patch-based composition.                                                                                                                                         |
+| **SuperCollider**  | Code-based synthesis, pattern systems, algorithmic composition                | Strong separation between language-side composition and server-side sound generation. Its pattern system is particularly useful for event streams.                                                                          |
+| **TidalCycles**    | Live coding, nested patterns, polymeter, transformations                      | Its mini-notation supports grouping, repetition, rests, random choices, Euclidean sequences, superposition, and polymetric patterns. [Official docs](https://tidalcycles.org/docs/reference/mini_notation/)                 |
+| **Sonic Pi**       | Live coding, accessible pattern generation, performance                       | Good for fast experimentation with loops, cues, timing, and algorithmic changes.                                                                                                                                            |
+| **Python**         | Offline generation, analysis, dataset tools, custom sequencers, orchestration | Useful for building pattern generators, sample analysis, MIDI tools, and automated workflows.                                                                                                                               |
+| **C++ / Rust**     | Low-latency audio engines and plugins                                         | Suitable when precise scheduling, performance, and deployable audio software matter.                                                                                                                                        |
+| **Csound**         | Sound synthesis and algorithmic composition                                   | A powerful text-based environment for synthesis and control.                                                                                                                                                                |
 
 The right environment is the one that lets you express the musical idea without making implementation details the centre of the project.
 
@@ -1079,46 +1079,46 @@ The following is a study list, not a claim that every record fits one fixed genr
 
 ### 25.1 Early foundations and electronic listening
 
-- **Warp Records — *Artificial Intelligence* (1992):** a foundational historical frame for electronic music as an album/listening experience. Listen for the mixture of techno pulse, atmosphere, and futuristic studio sound.
-- **Aphex Twin — *Selected Ambient Works 85–92* (1992):** melodic atmosphere, memorable motifs, drum-machine intimacy, and emotional ambiguity.
-- **B12 — *Electro-Soma* (1993):** Detroit-influenced machine funk, warm pads, and precise rhythmic design.
-- **The Black Dog — *Bytes* (1993):** detailed loop construction, shifting textures, and the relationship between techno repetition and abstract arrangement.
-- **The Future Sound of London — *Lifeforms* (1994):** long-form sound collage, environmental material, and evolving electronic atmosphere.
+- **Warp Records — _Artificial Intelligence_ (1992):** a foundational historical frame for electronic music as an album/listening experience. Listen for the mixture of techno pulse, atmosphere, and futuristic studio sound.
+- **Aphex Twin — _Selected Ambient Works 85–92_ (1992):** melodic atmosphere, memorable motifs, drum-machine intimacy, and emotional ambiguity.
+- **B12 — _Electro-Soma_ (1993):** Detroit-influenced machine funk, warm pads, and precise rhythmic design.
+- **The Black Dog — _Bytes_ (1993):** detailed loop construction, shifting textures, and the relationship between techno repetition and abstract arrangement.
+- **The Future Sound of London — _Lifeforms_ (1994):** long-form sound collage, environmental material, and evolving electronic atmosphere.
 
 ### 25.2 Rhythm, break editing, and machine precision
 
-- **Aphex Twin — *Richard D. James Album* (1996):** fast, intricate percussion alongside fragile melody and unusual sound sources.
-- **Squarepusher — *Hard Normal Daddy* (1997):** breakbeat complexity, bass performance, jazz-derived energy, and rapid compositional shifts. [Official artist Bandcamp page](https://squarepusher.bandcamp.com/album/hard-normal-daddy)
-- **µ-Ziq — *Lunatic Harness* (1997):** intricate break programming balanced by melody and atmosphere. [Planet Mu edition information](https://planet.mu/releases/lunatic-harness-25th-anniversary-edition/)
-- **Plaid — *Not for Threes* (1997):** melodic architecture, syncopation, and clarity within detailed arrangement.
-- **Squarepusher — *Go Plastic* (2001):** extreme digital editing, sudden contrast, and dense rhythmic design.
+- **Aphex Twin — _Richard D. James Album_ (1996):** fast, intricate percussion alongside fragile melody and unusual sound sources.
+- **Squarepusher — _Hard Normal Daddy_ (1997):** breakbeat complexity, bass performance, jazz-derived energy, and rapid compositional shifts. [Official artist Bandcamp page](https://squarepusher.bandcamp.com/album/hard-normal-daddy)
+- **µ-Ziq — _Lunatic Harness_ (1997):** intricate break programming balanced by melody and atmosphere. [Planet Mu edition information](https://planet.mu/releases/lunatic-harness-25th-anniversary-edition/)
+- **Plaid — _Not for Threes_ (1997):** melodic architecture, syncopation, and clarity within detailed arrangement.
+- **Squarepusher — _Go Plastic_ (2001):** extreme digital editing, sudden contrast, and dense rhythmic design.
 
 ### 25.3 Melody, memory, and atmosphere
 
-- **Boards of Canada — *Music Has the Right to Children* (1998):** sample memory, detuning, evocative motif writing, tape-like texture, and slow harmonic change.
-- **Boards of Canada — *Geogaddi* (2002):** darker repetition, hidden detail, and carefully controlled density.
-- **Aphex Twin — *Selected Ambient Works Volume II* (1994):** ambiguity, long-form texture, and mood built from restrained material.
-- **Aphex Twin — *Drukqs* (2001):** juxtaposition of prepared-piano-like intimacy, intricate digital rhythms, and abrupt formal changes.
+- **Boards of Canada — _Music Has the Right to Children_ (1998):** sample memory, detuning, evocative motif writing, tape-like texture, and slow harmonic change.
+- **Boards of Canada — _Geogaddi_ (2002):** darker repetition, hidden detail, and carefully controlled density.
+- **Aphex Twin — _Selected Ambient Works Volume II_ (1994):** ambiguity, long-form texture, and mood built from restrained material.
+- **Aphex Twin — _Drukqs_ (2001):** juxtaposition of prepared-piano-like intimacy, intricate digital rhythms, and abrupt formal changes.
 
 ### 25.4 Abstract systems and later experiments
 
-- **Autechre — *Incunabula* (1993):** early melodic and rhythmic language.
-- **Autechre — *Tri Repetae* (1995):** modular repetition, metallic timbre, and machine-funk abstraction.
-- **Autechre — *Confield* (2001):** unstable rhythm, process-driven structure, and unusual sound relationships.
-- **Autechre — *Untilted* (2005):** severe rhythmic construction and percussive architecture.
-- **Autechre — *NTS Sessions 1–4* (2018):** extended form, generative process, dense sound worlds, and large-scale continuity. The [Pitchfork review](https://pitchfork.com/reviews/albums/autechre-nts-sessions-1-4/) discusses the reported role of Max/MSP in the duo's practice.
-- **Oval — *94diskont.* (1995):** glitch as source material and digital imperfection as musical structure.
+- **Autechre — _Incunabula_ (1993):** early melodic and rhythmic language.
+- **Autechre — _Tri Repetae_ (1995):** modular repetition, metallic timbre, and machine-funk abstraction.
+- **Autechre — _Confield_ (2001):** unstable rhythm, process-driven structure, and unusual sound relationships.
+- **Autechre — _Untilted_ (2005):** severe rhythmic construction and percussive architecture.
+- **Autechre — _NTS Sessions 1–4_ (2018):** extended form, generative process, dense sound worlds, and large-scale continuity. The [Pitchfork review](https://pitchfork.com/reviews/albums/autechre-nts-sessions-1-4/) discusses the reported role of Max/MSP in the duo's practice.
+- **Oval — _94diskont._ (1995):** glitch as source material and digital imperfection as musical structure.
 
 ### 25.5 Adjacent and contemporary listening
 
 These artists and records are useful for understanding how related ideas continue in different scenes. They are not all “IDM artists” in a strict sense:
 
-- **Jlin — *Black Origami* (2017):** rhythmic invention grounded in footwork and a distinct bodily tradition.
-- **Skee Mask — *Compro* (2018):** club-derived breakbeat, atmosphere, and detailed sample work.
-- **Loraine James — *For You and I* (2019):** fractured electronics, vulnerability, and experimental song form.
-- **Lanark Artefax — *Whities 013* (2017):** abstract rhythmic architecture and detailed spatial production.
-- **Objekt — *Cocoon Crush* (2018):** intricate sound design, unusual groove, and strong formal control.
-- **Clark — *Body Riddle* (2006):** physical rhythm, unstable timbre, and dramatic compositional contrast.
+- **Jlin — _Black Origami_ (2017):** rhythmic invention grounded in footwork and a distinct bodily tradition.
+- **Skee Mask — _Compro_ (2018):** club-derived breakbeat, atmosphere, and detailed sample work.
+- **Loraine James — _For You and I_ (2019):** fractured electronics, vulnerability, and experimental song form.
+- **Lanark Artefax — _Whities 013_ (2017):** abstract rhythmic architecture and detailed spatial production.
+- **Objekt — _Cocoon Crush_ (2018):** intricate sound design, unusual groove, and strong formal control.
+- **Clark — _Body Riddle_ (2006):** physical rhythm, unstable timbre, and dramatic compositional contrast.
 
 ### 25.6 How to listen analytically
 
@@ -1182,13 +1182,13 @@ Finish a two-minute composition. Mute one third of the tracks. If the piece beco
 
 A practical first project can be built in 16 bars, then expanded:
 
-| Bars | Task | Keep constant | Change |
-| --- | --- | --- | --- |
-| 1–4 | Establish an anchor | Pulse and one bass motif | Introduce one texture |
-| 5–8 | Add a counter-pattern | Anchor remains | Add a 3-step or 5-step layer |
-| 9–12 | Mutate the surface | Main pulse or motif remains | Break edits, density, filter, or harmony |
-| 13–14 | Suspend | A residual motif or tail | Remove most percussion |
-| 15–16 | Reassemble | A recognisable motif | Return it in altered timbre or rhythm |
+| Bars  | Task                  | Keep constant               | Change                                   |
+| ----- | --------------------- | --------------------------- | ---------------------------------------- |
+| 1–4   | Establish an anchor   | Pulse and one bass motif    | Introduce one texture                    |
+| 5–8   | Add a counter-pattern | Anchor remains              | Add a 3-step or 5-step layer             |
+| 9–12  | Mutate the surface    | Main pulse or motif remains | Break edits, density, filter, or harmony |
+| 13–14 | Suspend               | A residual motif or tail    | Remove most percussion                   |
+| 15–16 | Reassemble            | A recognisable motif        | Return it in altered timbre or rhythm    |
 
 Use this as a laboratory, not a formula. If the track needs 24 bars to unfold, let it take 24 bars.
 
@@ -1198,29 +1198,29 @@ Use this as a laboratory, not a formula. If the track needs 24 bars to unfold, l
 
 ## 28. Glossary
 
-| Term | Practical meaning |
-| --- | --- |
-| **Algorithmic composition** | Using explicit rules or computational processes to generate or transform musical material. |
-| **Backbeat** | A recurring accent commonly placed on beats two and four in 4/4, though the idea varies across styles. |
-| **Breakbeat** | A rhythm built from a break or broken percussion pattern rather than a continuous straight kick pattern. |
-| **Cycle** | A repeating temporal unit; it may not correspond to a conventional bar. |
-| **Density** | Number of events per unit of time, often considered separately by layer or frequency range. |
-| **Euclidean rhythm** | A rhythm with a selected number of onsets distributed as evenly as possible across a fixed number of steps. |
-| **Glitch** | A sound or event that foregrounds digital, mechanical, or editing artefacts; it can be used as material rather than an error. |
-| **Granular synthesis** | Sound synthesis or processing based on small audio fragments called grains. |
-| **Humanisation** | Deliberate variation in timing, velocity, duration, or other parameters; should not be confused with indiscriminate randomisation. |
-| **Markov chain** | A state model in which the next state is selected based on the current state and transition probabilities. |
-| **Microtiming** | Small timing differences relative to a reference grid or pulse. |
-| **Modulation** | Time-varying control of a parameter such as pitch, filter, amplitude, pan, or effect depth. |
-| **Motif** | A recognisable short musical idea, which may be melodic, rhythmic, timbral, or gestural. |
-| **Polymeter** | Concurrent repeating patterns with different cycle lengths or meter groupings. |
-| **Polyrhythm** | Concurrent rhythmic divisions or groupings that create more than one pulse relationship. |
-| **Resampling** | Rendering audio and using the rendered result as a new source. |
-| **Spectral centroid** | A magnitude-weighted mean frequency of a spectrum; often used as a brightness-related descriptor. |
-| **Spectral flux** | A measure of spectral change between successive analysis frames. |
-| **Stochastic process** | A process whose outcomes are governed by probability distributions. |
-| **Syncopation** | Accent or event placement that creates emphasis away from expected strong metric positions. |
-| **Transient** | The short initial portion of a sound, often important for rhythmic definition. |
+| Term                        | Practical meaning                                                                                                                  |
+| --------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **Algorithmic composition** | Using explicit rules or computational processes to generate or transform musical material.                                         |
+| **Backbeat**                | A recurring accent commonly placed on beats two and four in 4/4, though the idea varies across styles.                             |
+| **Breakbeat**               | A rhythm built from a break or broken percussion pattern rather than a continuous straight kick pattern.                           |
+| **Cycle**                   | A repeating temporal unit; it may not correspond to a conventional bar.                                                            |
+| **Density**                 | Number of events per unit of time, often considered separately by layer or frequency range.                                        |
+| **Euclidean rhythm**        | A rhythm with a selected number of onsets distributed as evenly as possible across a fixed number of steps.                        |
+| **Glitch**                  | A sound or event that foregrounds digital, mechanical, or editing artefacts; it can be used as material rather than an error.      |
+| **Granular synthesis**      | Sound synthesis or processing based on small audio fragments called grains.                                                        |
+| **Humanisation**            | Deliberate variation in timing, velocity, duration, or other parameters; should not be confused with indiscriminate randomisation. |
+| **Markov chain**            | A state model in which the next state is selected based on the current state and transition probabilities.                         |
+| **Microtiming**             | Small timing differences relative to a reference grid or pulse.                                                                    |
+| **Modulation**              | Time-varying control of a parameter such as pitch, filter, amplitude, pan, or effect depth.                                        |
+| **Motif**                   | A recognisable short musical idea, which may be melodic, rhythmic, timbral, or gestural.                                           |
+| **Polymeter**               | Concurrent repeating patterns with different cycle lengths or meter groupings.                                                     |
+| **Polyrhythm**              | Concurrent rhythmic divisions or groupings that create more than one pulse relationship.                                           |
+| **Resampling**              | Rendering audio and using the rendered result as a new source.                                                                     |
+| **Spectral centroid**       | A magnitude-weighted mean frequency of a spectrum; often used as a brightness-related descriptor.                                  |
+| **Spectral flux**           | A measure of spectral change between successive analysis frames.                                                                   |
+| **Stochastic process**      | A process whose outcomes are governed by probability distributions.                                                                |
+| **Syncopation**             | Accent or event placement that creates emphasis away from expected strong metric positions.                                        |
+| **Transient**               | The short initial portion of a sound, often important for rhythmic definition.                                                     |
 
 ---
 
@@ -1228,35 +1228,35 @@ Use this as a laboratory, not a formula. If the track needs 24 bars to unfold, l
 
 ## 29. Historical and critical sources
 
-1. Joe Muggs, [“‘It was a gateway for people to get into electronic music’: 30 years of Warp Records’ Artificial Intelligence”](https://www.theguardian.com/music/2022/dec/14/warp-records-artificial-intelligence-aphex-twin-autechre), *The Guardian*, 14 December 2022. Useful for the 1992 compilation, its listening context, and the contested meaning of IDM.
-2. Daniel Dylan Wray, [“Are You Sitting Comfortably? An Oral History Of Warp’s Artificial Intelligence”](https://thequietus.com/interviews/artificial-intelligence-warp-oral-history-anniversary), *The Quietus*, 6 December 2022. Especially useful for first-person accounts of the compilation, the mailing list, and the history of the term.
+1. Joe Muggs, [“‘It was a gateway for people to get into electronic music’: 30 years of Warp Records’ Artificial Intelligence”](https://www.theguardian.com/music/2022/dec/14/warp-records-artificial-intelligence-aphex-twin-autechre), _The Guardian_, 14 December 2022. Useful for the 1992 compilation, its listening context, and the contested meaning of IDM.
+2. Daniel Dylan Wray, [“Are You Sitting Comfortably? An Oral History Of Warp’s Artificial Intelligence”](https://thequietus.com/interviews/artificial-intelligence-warp-oral-history-anniversary), _The Quietus_, 6 December 2022. Especially useful for first-person accounts of the compilation, the mailing list, and the history of the term.
 3. [AllMusic: IDM artist overview](https://www.allmusic.com/style/idm-ma0000004477/artists). A broad catalogue-oriented map of the artists and labels commonly associated with IDM.
 4. [AllMusic: Ambient Techno](https://www.allmusic.com/genre/ambient-techno-ma0000012032). Helpful for the overlap between ambient, techno, and early electronic listening music.
 
 ## 30. Mathematics and algorithmic composition
 
-1. Godfried Toussaint, [“The Euclidean Algorithm Generates Traditional Musical Rhythms”](https://archive.bridgesmathart.org/2005/bridges2005-47.html), *Proceedings of BRIDGES*, 2005. A foundational mathematical discussion of Euclidean rhythms.
+1. Godfried Toussaint, [“The Euclidean Algorithm Generates Traditional Musical Rhythms”](https://archive.bridgesmathart.org/2005/bridges2005-47.html), _Proceedings of BRIDGES_, 2005. A foundational mathematical discussion of Euclidean rhythms.
 2. Benoît Gibson, [“Stochastic Music”](https://www.iannis-xenakis.org/en/stochastic-music/), Iannis Xenakis website, 18 October 2023. An accessible account of probability-based composition in Xenakis, including distributions and Markov processes.
-3. Iannis Xenakis, *Formalized Music: Thought and Mathematics in Composition*. A major primary reference for formal, stochastic, and mathematical approaches to composition.
-4. Curtis Roads, *Microsound*. A detailed study of sound at the micro-time scale, granular techniques, and digital sound organisation.
-5. Curtis Roads, *The Computer Music Tutorial*. A broad technical reference for synthesis, signal processing, analysis, and computer music.
+3. Iannis Xenakis, _Formalized Music: Thought and Mathematics in Composition_. A major primary reference for formal, stochastic, and mathematical approaches to composition.
+4. Curtis Roads, _Microsound_. A detailed study of sound at the micro-time scale, granular techniques, and digital sound organisation.
+5. Curtis Roads, _The Computer Music Tutorial_. A broad technical reference for synthesis, signal processing, analysis, and computer music.
 
 ## 31. Programming and technical documentation
 
- 1. [TidalCycles — Documentation Reference](https://tidalcycles.org/docs/). A practical coding environment for rhythmic patterns, transformation, and live-coded music.
- 2. [TidalCycles — Mini Notation](https://tidalcycles.org/docs/reference/mini_notation/). Particularly useful for rests, grouping, superposition, probability, Euclidean patterns, and polymeter.
- 3. [Cycling '74 — Gen Overview](https://docs.cycling74.com/userguide/gen/_gen_overview/). Explains Gen as a visual graph-based environment for compiled audio and visual processing.
- 4. [Cycling '74 — gen~ reference](https://docs.cycling74.com/reference/gen~/). Technical reference for native audio signal processing routines in Max.
- 5. [librosa — Spectral Centroid](https://librosa.org/doc-playground/latest/generated/librosa.feature.spectral_centroid.html). A concise reference for a common spectral descriptor and its mathematical definition.
- 6. Robin Bigwood, [“Granular Synthesis: A Practical Introduction”](https://www.soundonsound.com/techniques/granular-synthesis-practical-introduction), *Sound On Sound*, November 2022. Practical explanation of granular sound processing.
- 7. [Ableton Live Manual — Follow Actions](https://www.ableton.com/en/live-manual/12/launching-clips/). A useful example of probability-based and ordered clip/scene behaviour in a DAW.
+1.  [TidalCycles — Documentation Reference](https://tidalcycles.org/docs/). A practical coding environment for rhythmic patterns, transformation, and live-coded music.
+2.  [TidalCycles — Mini Notation](https://tidalcycles.org/docs/reference/mini_notation/). Particularly useful for rests, grouping, superposition, probability, Euclidean patterns, and polymeter.
+3.  [Cycling '74 — Gen Overview](https://docs.cycling74.com/userguide/gen/_gen_overview/). Explains Gen as a visual graph-based environment for compiled audio and visual processing.
+4.  [Cycling '74 — gen~ reference](https://docs.cycling74.com/reference/gen~/). Technical reference for native audio signal processing routines in Max.
+5.  [librosa — Spectral Centroid](https://librosa.org/doc-playground/latest/generated/librosa.feature.spectral_centroid.html). A concise reference for a common spectral descriptor and its mathematical definition.
+6.  Robin Bigwood, [“Granular Synthesis: A Practical Introduction”](https://www.soundonsound.com/techniques/granular-synthesis-practical-introduction), _Sound On Sound_, November 2022. Practical explanation of granular sound processing.
+7.  [Ableton Live Manual — Follow Actions](https://www.ableton.com/en/live-manual/12/launching-clips/). A useful example of probability-based and ordered clip/scene behaviour in a DAW.
 
 ## 32. Listening references
 
- 1. [Warp Records](https://warp.net/) — a central label catalogue for much of the historical field discussed here.
- 2. [Planet Mu](https://planet.mu/) — important for breakbeat, drill'n'bass, experimental electronic music, and related work.
- 3. [Squarepusher — *Hard Normal Daddy*](https://squarepusher.bandcamp.com/album/hard-normal-daddy) — album page and track list.
- 4. [µ-Ziq — *Lunatic Harness* 25th Anniversary Edition](https://planet.mu/releases/lunatic-harness-25th-anniversary-edition/) — label information and historical context.
+1.  [Warp Records](https://warp.net/) — a central label catalogue for much of the historical field discussed here.
+2.  [Planet Mu](https://planet.mu/) — important for breakbeat, drill'n'bass, experimental electronic music, and related work.
+3.  [Squarepusher — _Hard Normal Daddy_](https://squarepusher.bandcamp.com/album/hard-normal-daddy) — album page and track list.
+4.  [µ-Ziq — _Lunatic Harness_ 25th Anniversary Edition](https://planet.mu/releases/lunatic-harness-25th-anniversary-edition/) — label information and historical context.
 
 ---
 

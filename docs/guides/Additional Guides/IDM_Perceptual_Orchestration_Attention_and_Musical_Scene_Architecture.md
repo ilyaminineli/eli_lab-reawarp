@@ -56,15 +56,15 @@ It does **not** attempt to replace the Composition Atlas, Sound Design Manual, M
 
 ## 2. Relationship to the other volumes
 
-| Existing volume | Responsibility | Contribution to this manual |
-|---|---|---|
-| IDM Field Guide | Broad musical, historical, mathematical, and production foundation | Context for experimental electronic listening and production |
-| Advanced Composition & Generation Appendix | Extended composition and generative methods | Concepts for development, form, perception, and algorithmic design |
-| Composition Atlas | Patterns, phrases, motifs, and track structures | Musical material and formal events whose perception is orchestrated |
-| Sound Design Manual | Synthesis, effects, timbre, and hybrid sound structures | Acoustic properties used as grouping, contrast, and salience cues |
-| Philosophy & Design Constitution | Governing values, hierarchy, mutation, agency, and invariants | Authority for intent, preservation, and human control |
-| Musical Ontology & Data Architecture | Canonical entities, graph relationships, time, provenance, and schemas | Canonical representation for perceptual objects and plans |
-| Generative Intelligence | Planning, candidate generation, selection, uncertainty, and decision-making | Algorithms that propose, test, and revise perceptual arrangements |
+| Existing volume                            | Responsibility                                                              | Contribution to this manual                                         |
+| ------------------------------------------ | --------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| IDM Field Guide                            | Broad musical, historical, mathematical, and production foundation          | Context for experimental electronic listening and production        |
+| Advanced Composition & Generation Appendix | Extended composition and generative methods                                 | Concepts for development, form, perception, and algorithmic design  |
+| Composition Atlas                          | Patterns, phrases, motifs, and track structures                             | Musical material and formal events whose perception is orchestrated |
+| Sound Design Manual                        | Synthesis, effects, timbre, and hybrid sound structures                     | Acoustic properties used as grouping, contrast, and salience cues   |
+| Philosophy & Design Constitution           | Governing values, hierarchy, mutation, agency, and invariants               | Authority for intent, preservation, and human control               |
+| Musical Ontology & Data Architecture       | Canonical entities, graph relationships, time, provenance, and schemas      | Canonical representation for perceptual objects and plans           |
+| Generative Intelligence                    | Planning, candidate generation, selection, uncertainty, and decision-making | Algorithms that propose, test, and revise perceptual arrangements   |
 
 This volume introduces new perceptual entities and interfaces, but they must reference the canonical identifiers and relationships defined by the ontology manual. They must not create a parallel note, motif, phrase, instrument, or section model.
 
@@ -212,12 +212,12 @@ Figure and ground are relational, not permanent instrument labels. A pad can bec
 
 A useful working classification is:
 
-| Scene plane | Typical behaviour | Not a fixed rule |
-|---|---|---|
-| Foreground | High attention priority, distinct gestures, strong identity | May be quiet, sparse, or spatially distant |
-| Middle ground | Supports, answers, contextualises, or connects foreground material | Can temporarily become foreground |
-| Background | Establishes environment, continuity, harmonic or spectral context | Can contain important long-range information |
-| Latent layer | Low-level or intermittent detail that may become noticeable under changed context | Should not automatically be treated as useless or inaudible |
+| Scene plane   | Typical behaviour                                                                 | Not a fixed rule                                            |
+| ------------- | --------------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Foreground    | High attention priority, distinct gestures, strong identity                       | May be quiet, sparse, or spatially distant                  |
+| Middle ground | Supports, answers, contextualises, or connects foreground material                | Can temporarily become foreground                           |
+| Background    | Establishes environment, continuity, harmonic or spectral context                 | Can contain important long-range information                |
+| Latent layer  | Low-level or intermittent detail that may become noticeable under changed context | Should not automatically be treated as useless or inaudible |
 
 A plane is an intended function. It is not equivalent to a fader position.
 
@@ -307,12 +307,12 @@ Similar attacks, decays, spectral envelopes, and articulation can encourage grou
 
 ### 14.6 Concurrent grouping as a design matrix
 
-| Desired result | Useful cues | Potential counter-cues |
-|---|---|---|
-| One composite sound | Common onset, harmonic or coherent spectrum, shared envelope/modulation | Large onset offset, independent motion, contrasting spatial placement |
-| Two distinct simultaneous sounds | Different attacks, register, timbre, modulation, or spatial image | Strong synchrony and similar spectra may fuse them |
-| One object with internal complexity | Common event envelope plus differentiated internal components | Excessive independence can split the object |
-| Ambiguous fusion | Competing grouping cues | Do not force every cue toward the same interpretation |
+| Desired result                      | Useful cues                                                             | Potential counter-cues                                                |
+| ----------------------------------- | ----------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| One composite sound                 | Common onset, harmonic or coherent spectrum, shared envelope/modulation | Large onset offset, independent motion, contrasting spatial placement |
+| Two distinct simultaneous sounds    | Different attacks, register, timbre, modulation, or spatial image       | Strong synchrony and similar spectra may fuse them                    |
+| One object with internal complexity | Common event envelope plus differentiated internal components           | Excessive independence can split the object                           |
+| Ambiguous fusion                    | Competing grouping cues                                                 | Do not force every cue toward the same interpretation                 |
 
 ## 15. Sequential grouping: events heard as a stream
 
@@ -399,19 +399,19 @@ A grouping edge is not a permanent property of two tracks. It may change across 
 
 The ontology distinguishes a musical `Role` from a perceived scene position.
 
-A musical role answers: *What function does this material serve in the composition?*  
-A perceptual role answers: *How should this material be heard at this moment?*
+A musical role answers: _What function does this material serve in the composition?_  
+A perceptual role answers: _How should this material be heard at this moment?_
 
 Examples:
 
-| Musical role | Possible perceptual role |
-|---|---|
-| Bass foundation | Foreground, middle ground, or fused support with kick |
-| Rhythmic ornament | Foreground punctuation or latent detail |
-| Harmonic bed | Background, diffuse field, or emerging figure |
-| Motif carrier | Foreground stream or distributed ensemble figure |
-| Transition texture | Background continuity or dominant interruption |
-| Noise layer | Ground, masking veil, or primary figure |
+| Musical role       | Possible perceptual role                              |
+| ------------------ | ----------------------------------------------------- |
+| Bass foundation    | Foreground, middle ground, or fused support with kick |
+| Rhythmic ornament  | Foreground punctuation or latent detail               |
+| Harmonic bed       | Background, diffuse field, or emerging figure         |
+| Motif carrier      | Foreground stream or distributed ensemble figure      |
+| Transition texture | Background continuity or dominant interruption        |
+| Noise layer        | Ground, masking veil, or primary figure               |
 
 The same musical role can change perceptual function without changing its fundamental identity.
 
@@ -481,13 +481,13 @@ A handoff plan SHOULD specify whether continuity, contrast, or surprise is the p
 
 Attention should be planned at multiple scales.
 
-| Scale | Typical question |
-|---|---|
-| Event | Which transient or gesture should be noticed? |
+| Scale              | Typical question                                 |
+| ------------------ | ------------------------------------------------ |
+| Event              | Which transient or gesture should be noticed?    |
 | Beat / local cycle | Which part defines the immediate rhythmic focus? |
-| Phrase | What carries the phrase's identity? |
-| Section | What is the dominant perceptual proposition? |
-| Whole composition | How does attention evolve and return? |
+| Phrase             | What carries the phrase's identity?              |
+| Section            | What is the dominant perceptual proposition?     |
+| Whole composition  | How does attention evolve and return?            |
 
 A useful trajectory is not necessarily a smooth curve. IDM and related experimental forms may use sudden cuts, interruptions, long plateaus, abrupt reclassifications, or several competing focal paths.
 
@@ -595,16 +595,16 @@ The answer belongs to the composition brief and local scene plan, not to a unive
 
 The architecture MUST distinguish at least the following:
 
-| Density dimension | Meaning |
-|---|---|
-| Event density | Number or rate of discrete events |
-| Rhythmic density | Subdivision and activity of rhythmic information |
-| Spectral density | Occupancy and overlap across frequency regions |
-| Harmonic density | Number and complexity of simultaneous pitch relationships |
-| Timbral density | Variety or complexity of timbral components |
-| Modulation density | Number and speed of changing parameters |
-| Spatial density | Number and distribution of apparent spatial sources |
-| Attention density | Number of elements intentionally competing for focus |
+| Density dimension  | Meaning                                                        |
+| ------------------ | -------------------------------------------------------------- |
+| Event density      | Number or rate of discrete events                              |
+| Rhythmic density   | Subdivision and activity of rhythmic information               |
+| Spectral density   | Occupancy and overlap across frequency regions                 |
+| Harmonic density   | Number and complexity of simultaneous pitch relationships      |
+| Timbral density    | Variety or complexity of timbral components                    |
+| Modulation density | Number and speed of changing parameters                        |
+| Spatial density    | Number and distribution of apparent spatial sources            |
+| Attention density  | Number of elements intentionally competing for focus           |
 | Perceptual density | A human judgement about how crowded or complex the scene feels |
 
 A dense event pattern can be spectrally sparse. A slow drone can be spectrally and modulatorily dense. A composition can have many tracks but a simple perceptual scene.
@@ -718,12 +718,12 @@ A section-level density plan SHOULD describe several dimensions independently.
 
 Example:
 
-| Section | Event | Spectral | Modulation | Attention | Intended experience |
-|---|---:|---:|---:|---:|---|
-| A | Low | Medium | Low | Focused | Open, exposed |
-| B | Medium | Medium | Medium | Focused | Pulse emerges |
-| C | High | High | High | Distributed | Controlled overload |
-| D | Low | Medium | Medium | Re-focused | A single residue becomes audible |
+| Section |  Event | Spectral | Modulation |   Attention | Intended experience              |
+| ------- | -----: | -------: | ---------: | ----------: | -------------------------------- |
+| A       |    Low |   Medium |        Low |     Focused | Open, exposed                    |
+| B       | Medium |   Medium |     Medium |     Focused | Pulse emerges                    |
+| C       |   High |     High |       High | Distributed | Controlled overload              |
+| D       |    Low |   Medium |     Medium |  Re-focused | A single residue becomes audible |
 
 The profile is descriptive. Values should be normalised within a project or model version, not treated as objective cross-song units.
 
@@ -953,20 +953,20 @@ Useful for: climaxes, maximalist passages, dense IDM collages.
 
 A transition should be evaluated for what happens to grouping and attention, not only for which parts enter or exit.
 
-| Transition | Perceptual operation |
-|---|---|
-| Layer addition | New stream joins the scene |
-| Layer removal | Existing hierarchy is exposed or reduced |
-| Fusion | Several objects become one composite object |
-| Fission | One object separates into multiple streams |
-| Foreground handoff | Attention moves to another figure |
-| Spatial migration | Apparent position changes |
-| Spectral migration | Activity moves across frequency regions |
-| Rhythmic reclassification | A texture becomes a pulse or vice versa |
-| Masking veil | A figure becomes partially obscured |
-| Reveal | A previously hidden relation becomes perceptible |
-| Scene reset | Most grouping and attention assumptions are replaced |
-| Residual continuation | A fragment of the previous scene persists into the new one |
+| Transition                | Perceptual operation                                       |
+| ------------------------- | ---------------------------------------------------------- |
+| Layer addition            | New stream joins the scene                                 |
+| Layer removal             | Existing hierarchy is exposed or reduced                   |
+| Fusion                    | Several objects become one composite object                |
+| Fission                   | One object separates into multiple streams                 |
+| Foreground handoff        | Attention moves to another figure                          |
+| Spatial migration         | Apparent position changes                                  |
+| Spectral migration        | Activity moves across frequency regions                    |
+| Rhythmic reclassification | A texture becomes a pulse or vice versa                    |
+| Masking veil              | A figure becomes partially obscured                        |
+| Reveal                    | A previously hidden relation becomes perceptible           |
+| Scene reset               | Most grouping and attention assumptions are replaced       |
+| Residual continuation     | A fragment of the previous scene persists into the new one |
 
 The transition planner SHOULD declare which properties are preserved, transformed, or discarded.
 
@@ -1007,18 +1007,18 @@ Analysis should be performed at multiple window sizes. A single FFT window canno
 
 ## 50. Useful feature families
 
-| Feature family | Possible descriptors | Possible use | Important limitation |
-|---|---|---|---|
-| Level | Peak, RMS, loudness estimate, local contrast | Prominence and dynamic balance | Not equivalent to attention |
-| Onset | Onset strength, transient density, attack time | Event grouping, transient competition | Different detectors disagree |
-| Spectrum | Centroid, bandwidth, flatness, roll-off | Timbre and spectral contrast | Strongly dependent on window and content |
-| Tonality | Harmonicity, pitch confidence, inharmonicity | Fusion and pitch-stream hypotheses | Percussive sounds may have no stable pitch |
-| Change | Spectral flux, waveform difference, feature novelty | Change detection and emergence | High change is not necessarily salient |
-| Modulation | Amplitude/frequency modulation rate and depth | Common fate, texture, roughness proxies | Modulation metrics are model-specific |
-| Rhythm | Inter-onset intervals, periodicity, accent profile | Stream continuity and rhythmic independence | Polyrhythms complicate a single pulse estimate |
-| Space | Pan, interaural cues, width, direct/reverb estimate | Spatial grouping and movement | Depends on playback format and renderer |
-| Masking | Auditory-band energy relations, temporal overlap | Risk screening | Not a guarantee of audibility |
-| Memory | Repetition, recurrence, motif similarity | Top-down relevance proxy | Requires reliable material lineage |
+| Feature family | Possible descriptors                                | Possible use                                | Important limitation                           |
+| -------------- | --------------------------------------------------- | ------------------------------------------- | ---------------------------------------------- |
+| Level          | Peak, RMS, loudness estimate, local contrast        | Prominence and dynamic balance              | Not equivalent to attention                    |
+| Onset          | Onset strength, transient density, attack time      | Event grouping, transient competition       | Different detectors disagree                   |
+| Spectrum       | Centroid, bandwidth, flatness, roll-off             | Timbre and spectral contrast                | Strongly dependent on window and content       |
+| Tonality       | Harmonicity, pitch confidence, inharmonicity        | Fusion and pitch-stream hypotheses          | Percussive sounds may have no stable pitch     |
+| Change         | Spectral flux, waveform difference, feature novelty | Change detection and emergence              | High change is not necessarily salient         |
+| Modulation     | Amplitude/frequency modulation rate and depth       | Common fate, texture, roughness proxies     | Modulation metrics are model-specific          |
+| Rhythm         | Inter-onset intervals, periodicity, accent profile  | Stream continuity and rhythmic independence | Polyrhythms complicate a single pulse estimate |
+| Space          | Pan, interaural cues, width, direct/reverb estimate | Spatial grouping and movement               | Depends on playback format and renderer        |
+| Masking        | Auditory-band energy relations, temporal overlap    | Risk screening                              | Not a guarantee of audibility                  |
+| Memory         | Repetition, recurrence, motif similarity            | Top-down relevance proxy                    | Requires reliable material lineage             |
 
 ## 51. Time-frequency representations
 
@@ -1160,11 +1160,13 @@ A high-risk pair is not necessarily wrong. The evaluator should ask whether the 
 The planner SHOULD avoid treating all dimensions as one weighted sum. It may compare candidates by Pareto dominance or rule-based priorities.
 
 Candidate A may offer:
+
 - stronger foreground clarity;
 - lower timbral novelty;
 - higher continuity.
 
 Candidate B may offer:
+
 - greater ambiguity;
 - stronger contrast;
 - more masking risk.
@@ -1264,9 +1266,13 @@ The numeric targets are project-specific parameters, not perceptual probabilitie
   "schema_version": "1.0.0",
   "event_refs": ["event:click-001", "event:click-002", "event:click-003"],
   "voice_refs": ["voice:upper-percussion"],
-  "time_range_qn": {"start": "32", "end": "48"},
+  "time_range_qn": { "start": "32", "end": "48" },
   "continuity_intent": "stable_with_local_omissions",
-  "identity_cues": ["timbre_similarity", "rhythmic_periodicity", "register_proximity"],
+  "identity_cues": [
+    "timbre_similarity",
+    "rhythmic_periodicity",
+    "register_proximity"
+  ],
   "attention_role": "background_detail",
   "model_hypothesis": {
     "stream_coherence": 0.73,
@@ -1286,7 +1292,7 @@ A stream may reference events from multiple voices or tracks if the composer int
   "from_ref": "percept:sound-object:metal-hit-01",
   "to_ref": "percept:sound-object:noise-tail-03",
   "relation": "fuses_with",
-  "time_range_qn": {"start": "12", "end": "12.5"},
+  "time_range_qn": { "start": "12", "end": "12.5" },
   "cue_evidence": {
     "onset_synchrony": 0.88,
     "envelope_similarity": 0.74,
@@ -1309,7 +1315,7 @@ A stream may reference events from multiple voices or tracks if the composer int
 {
   "id": "percept:attention-plan:section-b",
   "section_ref": "section:B",
-  "time_range_qn": {"start": "64", "end": "96"},
+  "time_range_qn": { "start": "64", "end": "96" },
   "trajectory": "emergent_then_focused",
   "keyframes": [
     {
@@ -1341,7 +1347,7 @@ A stream may reference events from multiple voices or tracks if the composer int
 ```json
 {
   "id": "percept:masking-report:section-b-001",
-  "analysis_range_qn": {"start": "64", "end": "96"},
+  "analysis_range_qn": { "start": "64", "end": "96" },
   "pairs": [
     {
       "source_a_ref": "voice:metal-percussion",
@@ -1367,7 +1373,7 @@ A stream may reference events from multiple voices or tracks if the composer int
 {
   "id": "percept:scene-state:section-b-climax",
   "section_ref": "section:B",
-  "time_range_qn": {"start": "80", "end": "96"},
+  "time_range_qn": { "start": "80", "end": "96" },
   "scene_type": "controlled_overload",
   "figure_refs": ["percept:stream:bass", "percept:stream:upper-clicks"],
   "ground_refs": ["percept:sound-object:noise-bed"],
@@ -1423,16 +1429,16 @@ All interfaces MUST be side-effect free until an explicit commit operation. They
 
 ## 74. Decision ownership
 
-| Decision | Primary owner | Other contributors |
-|---|---|---|
-| Intended foreground | Composition/section planner or composer | Attention planner |
-| Intended fusion or separation | Perceptual scene planner | Sound design and event generators |
-| Acoustic grouping estimate | Analysis layer | DSP and source models |
-| Masking-risk estimate | Perceptual analysis | Audio engine and mixer |
-| Scene density target | Composition director | Perceptual planner |
-| Spatial intention | Composer / scene planner | Renderer capabilities |
-| Repair candidate | Repair planner | Mutation system and material generators |
-| Acceptance | Composer or explicit selection policy | Evaluator |
+| Decision                      | Primary owner                           | Other contributors                      |
+| ----------------------------- | --------------------------------------- | --------------------------------------- |
+| Intended foreground           | Composition/section planner or composer | Attention planner                       |
+| Intended fusion or separation | Perceptual scene planner                | Sound design and event generators       |
+| Acoustic grouping estimate    | Analysis layer                          | DSP and source models                   |
+| Masking-risk estimate         | Perceptual analysis                     | Audio engine and mixer                  |
+| Scene density target          | Composition director                    | Perceptual planner                      |
+| Spatial intention             | Composer / scene planner                | Renderer capabilities                   |
+| Repair candidate              | Repair planner                          | Mutation system and material generators |
+| Acceptance                    | Composer or explicit selection policy   | Evaluator                               |
 
 The analysis layer may report that a declared intention is at risk. It MUST NOT silently rewrite the composition or override a frozen decision.
 
@@ -1462,10 +1468,15 @@ Example:
   "id": "mutation:foreground-clarity-repair-01",
   "target_refs": ["voice:upper-motif", "voice:metal-percussion"],
   "intent": "restore_motif_legibility_without_simplifying_its_rhythm",
-  "allowed_changes": ["transient_timing", "spectral_balance", "automation", "spatial_position"],
+  "allowed_changes": [
+    "transient_timing",
+    "spectral_balance",
+    "automation",
+    "spatial_position"
+  ],
   "protected": ["motif:upper-motif-A", "pattern:metal-accent-pattern"],
   "forbidden_changes": ["pitch_content", "motif_identity", "section_form"],
-  "scope": {"start_qn": "80", "end_qn": "88"},
+  "scope": { "start_qn": "80", "end_qn": "88" },
   "preserve_unrelated_material": true,
   "require_candidate_review": true
 }
@@ -1485,18 +1496,18 @@ The implication for software design is to treat perceptual output as a hypothesi
 
 ## 78. Evaluation dimensions
 
-| Dimension | Evaluation question |
-|---|---|
-| Intended grouping | Are components heard as fused or separate as intended? |
-| Stream continuity | Can a listener follow the intended sequence? |
-| Foreground fidelity | Does the intended figure become perceptually important? |
-| Background stability | Does the ground support rather than accidentally dominate? |
-| Attention transition | Is the focus change recognisable and musically effective? |
-| Masking | Are important events obscured unintentionally? |
-| Density | Does the scene feel as crowded or open as intended? |
-| Spatial robustness | Does the intended distinction survive target playback formats? |
-| Identity | Are recurring objects or motifs recognisable at the intended level? |
-| Ambiguity | Is ambiguity productive and controlled, rather than an accidental failure? |
+| Dimension            | Evaluation question                                                        |
+| -------------------- | -------------------------------------------------------------------------- |
+| Intended grouping    | Are components heard as fused or separate as intended?                     |
+| Stream continuity    | Can a listener follow the intended sequence?                               |
+| Foreground fidelity  | Does the intended figure become perceptually important?                    |
+| Background stability | Does the ground support rather than accidentally dominate?                 |
+| Attention transition | Is the focus change recognisable and musically effective?                  |
+| Masking              | Are important events obscured unintentionally?                             |
+| Density              | Does the scene feel as crowded or open as intended?                        |
+| Spatial robustness   | Does the intended distinction survive target playback formats?             |
+| Identity             | Are recurring objects or motifs recognisable at the intended level?        |
+| Ambiguity            | Is ambiguity productive and controlled, rather than an accidental failure? |
 
 ## 79. Listening-test designs
 
@@ -1953,34 +1964,34 @@ Before a perceptual orchestration feature is merged, ask:
 
 # Appendix A — Glossary
 
-| Term | Definition |
-|---|---|
-| Auditory scene | The organised perceptual interpretation of a complex sound field |
-| Auditory stream | A sequence of events perceived as belonging together over time |
-| Sound object | A perceptual unit that may be formed from one or multiple technical sources |
-| Perceptual group | A set of objects or streams heard as related |
-| Figure | The currently prominent perceptual element or group |
-| Ground | The supporting perceptual field |
-| Salience | Degree of distinctiveness relative to context |
-| Attention | Selective allocation of listening or cognitive processing |
-| Fusion | Components perceived as one object or event |
-| Segregation | Components perceived as distinct objects or streams |
-| Common onset | Similar onset timing that supports grouping |
-| Harmonicity | Frequency relationships that support a common pitched object |
-| Common fate | Shared change or modulation that supports grouping |
-| Co-modulation | Related amplitude or frequency changes across components |
-| Masking | Reduced audibility of one signal due to another signal |
-| Spectral density | Occupancy and overlap across frequency regions |
-| Attention trajectory | Intended change in focal attention over time |
-| Perceptual handoff | Transfer of focal attention from one figure to another |
-| Scene state | Time-bounded description of perceptual organisation |
-| Scene transition | Change from one perceptual organisation to another |
-| Ambiguity | A state with multiple plausible perceptual interpretations |
-| Controlled overload | Intentional high competition or density with defined artistic purpose |
-| Latent layer | A low-priority or partly hidden element that may emerge later |
-| Perceptual proxy | A measurable feature used to estimate a perceptual quality indirectly |
-| Confidence | The system's stated confidence in an estimate, not a guarantee of correctness |
-| Listening context | Playback and task conditions under which a scene is evaluated |
+| Term                 | Definition                                                                    |
+| -------------------- | ----------------------------------------------------------------------------- |
+| Auditory scene       | The organised perceptual interpretation of a complex sound field              |
+| Auditory stream      | A sequence of events perceived as belonging together over time                |
+| Sound object         | A perceptual unit that may be formed from one or multiple technical sources   |
+| Perceptual group     | A set of objects or streams heard as related                                  |
+| Figure               | The currently prominent perceptual element or group                           |
+| Ground               | The supporting perceptual field                                               |
+| Salience             | Degree of distinctiveness relative to context                                 |
+| Attention            | Selective allocation of listening or cognitive processing                     |
+| Fusion               | Components perceived as one object or event                                   |
+| Segregation          | Components perceived as distinct objects or streams                           |
+| Common onset         | Similar onset timing that supports grouping                                   |
+| Harmonicity          | Frequency relationships that support a common pitched object                  |
+| Common fate          | Shared change or modulation that supports grouping                            |
+| Co-modulation        | Related amplitude or frequency changes across components                      |
+| Masking              | Reduced audibility of one signal due to another signal                        |
+| Spectral density     | Occupancy and overlap across frequency regions                                |
+| Attention trajectory | Intended change in focal attention over time                                  |
+| Perceptual handoff   | Transfer of focal attention from one figure to another                        |
+| Scene state          | Time-bounded description of perceptual organisation                           |
+| Scene transition     | Change from one perceptual organisation to another                            |
+| Ambiguity            | A state with multiple plausible perceptual interpretations                    |
+| Controlled overload  | Intentional high competition or density with defined artistic purpose         |
+| Latent layer         | A low-priority or partly hidden element that may emerge later                 |
+| Perceptual proxy     | A measurable feature used to estimate a perceptual quality indirectly         |
+| Confidence           | The system's stated confidence in an estimate, not a guarantee of correctness |
+| Listening context    | Playback and task conditions under which a scene is evaluated                 |
 
 ---
 
@@ -1988,30 +1999,30 @@ Before a perceptual orchestration feature is merged, ask:
 
 Use stable machine-readable reason codes in diagnostics.
 
-| Code | Meaning |
-|---|---|
-| `GROUP_COMMON_ONSET` | Common onset supports fusion |
-| `GROUP_HARMONICITY` | Harmonic relation supports fusion |
-| `GROUP_SHARED_MODULATION` | Common modulation supports fusion |
-| `GROUP_TIMBRE_SIMILARITY` | Timbre similarity supports stream integration |
-| `GROUP_SPATIAL_COHERENCE` | Similar spatial position supports grouping |
-| `SEPARATE_REGISTER_CONTRAST` | Register contrast supports segregation |
-| `SEPARATE_TIMBRE_CONTRAST` | Timbre contrast supports segregation |
-| `SEPARATE_ONSET_OFFSET` | Onset difference may promote separation |
-| `SEPARATE_SPATIAL_DIVERGENCE` | Spatial divergence supports separation |
-| `MASK_SPECTRAL_OVERLAP` | Spectral regions overlap |
-| `MASK_TEMPORAL_OVERLAP` | Events overlap in time |
-| `MASK_TRANSIENT_COMPETITION` | Close transients may compete |
-| `ATTN_COMPETING_FIGURES` | Several high-priority figures coexist |
-| `ATTN_UNINTENDED_DOMINANCE` | A source appears more prominent than intended |
-| `ATTN_HANDOFF_UNCLEAR` | Planned focal transfer may not be perceptible |
-| `DENSITY_EVENT_HIGH` | Event density exceeds the configured profile |
-| `DENSITY_SPECTRAL_HIGH` | Spectral occupancy exceeds the configured profile |
-| `SPACE_MONO_COLLAPSE` | Important distinction weakens in mono |
-| `SPACE_RENDER_UNAVAILABLE` | Requested spatial renderer is unavailable |
-| `MODEL_LOW_CONFIDENCE` | Estimate is weak or uncertain |
-| `INTENT_METRIC_CONFLICT` | Metric suggests risk, but the declared intention may permit it |
-| `HUMAN_REVIEW_REQUIRED` | A perceptual judgement cannot be resolved automatically |
+| Code                          | Meaning                                                        |
+| ----------------------------- | -------------------------------------------------------------- |
+| `GROUP_COMMON_ONSET`          | Common onset supports fusion                                   |
+| `GROUP_HARMONICITY`           | Harmonic relation supports fusion                              |
+| `GROUP_SHARED_MODULATION`     | Common modulation supports fusion                              |
+| `GROUP_TIMBRE_SIMILARITY`     | Timbre similarity supports stream integration                  |
+| `GROUP_SPATIAL_COHERENCE`     | Similar spatial position supports grouping                     |
+| `SEPARATE_REGISTER_CONTRAST`  | Register contrast supports segregation                         |
+| `SEPARATE_TIMBRE_CONTRAST`    | Timbre contrast supports segregation                           |
+| `SEPARATE_ONSET_OFFSET`       | Onset difference may promote separation                        |
+| `SEPARATE_SPATIAL_DIVERGENCE` | Spatial divergence supports separation                         |
+| `MASK_SPECTRAL_OVERLAP`       | Spectral regions overlap                                       |
+| `MASK_TEMPORAL_OVERLAP`       | Events overlap in time                                         |
+| `MASK_TRANSIENT_COMPETITION`  | Close transients may compete                                   |
+| `ATTN_COMPETING_FIGURES`      | Several high-priority figures coexist                          |
+| `ATTN_UNINTENDED_DOMINANCE`   | A source appears more prominent than intended                  |
+| `ATTN_HANDOFF_UNCLEAR`        | Planned focal transfer may not be perceptible                  |
+| `DENSITY_EVENT_HIGH`          | Event density exceeds the configured profile                   |
+| `DENSITY_SPECTRAL_HIGH`       | Spectral occupancy exceeds the configured profile              |
+| `SPACE_MONO_COLLAPSE`         | Important distinction weakens in mono                          |
+| `SPACE_RENDER_UNAVAILABLE`    | Requested spatial renderer is unavailable                      |
+| `MODEL_LOW_CONFIDENCE`        | Estimate is weak or uncertain                                  |
+| `INTENT_METRIC_CONFLICT`      | Metric suggests risk, but the declared intention may permit it |
+| `HUMAN_REVIEW_REQUIRED`       | A perceptual judgement cannot be resolved automatically        |
 
 ---
 
@@ -2043,33 +2054,33 @@ Record the audio, analysis context, listening questions, responses, and interpre
 
 The following references ground the perceptual concepts and provide starting points for deeper study. They do not prescribe one definitive implementation.
 
-1. **Siedenburg, K., Hake, R., Jacobsen, S., & Bürgel, M. (2026).** “Auditory scene analysis in music: A synthetic review.” *Attention, Perception, & Psychophysics*, 88, 171. DOI: [10.3758/s13414-026-03310-y](https://doi.org/10.3758/s13414-026-03310-y). A recent synthesis of musical scene analysis, grouping, blending, segregation, salience, complexity, and individual differences. [Open access](https://pmc.ncbi.nlm.nih.gov/articles/PMC13429554/).
+1. **Siedenburg, K., Hake, R., Jacobsen, S., & Bürgel, M. (2026).** “Auditory scene analysis in music: A synthetic review.” _Attention, Perception, & Psychophysics_, 88, 171. DOI: [10.3758/s13414-026-03310-y](https://doi.org/10.3758/s13414-026-03310-y). A recent synthesis of musical scene analysis, grouping, blending, segregation, salience, complexity, and individual differences. [Open access](https://pmc.ncbi.nlm.nih.gov/articles/PMC13429554/).
 
-2. **McAdams, S. (2024).** “Processes of auditory organization during music listening.” In *Perception and Cognition of Music: The Sorbonne Lectures*. Oxford University Press. DOI: [10.1093/oso/9780198939177.003.0002](https://doi.org/10.1093/oso/9780198939177.003.0002). A contemporary account of concurrent and sequential grouping in music.
+2. **McAdams, S. (2024).** “Processes of auditory organization during music listening.” In _Perception and Cognition of Music: The Sorbonne Lectures_. Oxford University Press. DOI: [10.1093/oso/9780198939177.003.0002](https://doi.org/10.1093/oso/9780198939177.003.0002). A contemporary account of concurrent and sequential grouping in music.
 
-3. **Shinn-Cunningham, B. G. (2017).** “Modelling auditory attention.” *Philosophical Transactions of the Royal Society B*. [Open access](https://pmc.ncbi.nlm.nih.gov/articles/PMC5206269/). Reviews computational approaches to auditory attention and its interaction with scene organisation.
+3. **Shinn-Cunningham, B. G. (2017).** “Modelling auditory attention.” _Philosophical Transactions of the Royal Society B_. [Open access](https://pmc.ncbi.nlm.nih.gov/articles/PMC5206269/). Reviews computational approaches to auditory attention and its interaction with scene organisation.
 
-4. **ITU-R Recommendation BS.1770-5 (2023).** *Algorithms to measure audio programme loudness and true-peak audio level*. [ITU recommendation](https://www.itu.int/rec/R-REC-BS.1770/en). Technical reference for programme loudness and true-peak measurements; not a complete model of musical attention.
+4. **ITU-R Recommendation BS.1770-5 (2023).** _Algorithms to measure audio programme loudness and true-peak audio level_. [ITU recommendation](https://www.itu.int/rec/R-REC-BS.1770/en). Technical reference for programme loudness and true-peak measurements; not a complete model of musical attention.
 
-5. **European Broadcasting Union (2023).** *EBU R 128: Loudness normalisation and permitted maximum level of audio signals*, version 5.0. [EBU publication](https://tech.ebu.ch/publications/r128). Broadcast loudness recommendation; use only when the delivery context calls for it.
+5. **European Broadcasting Union (2023).** _EBU R 128: Loudness normalisation and permitted maximum level of audio signals_, version 5.0. [EBU publication](https://tech.ebu.ch/publications/r128). Broadcast loudness recommendation; use only when the delivery context calls for it.
 
-6. **Blauert, J. (1997).** *Spatial Hearing: The Psychophysics of Human Sound Localization*. Revised edition. MIT Press. Foundational reference on spatial hearing, localisation, and auditory spatial cues. See also: **“Auditory localization: a comprehensive practical review” (2024)**, *Frontiers in Psychology*. [PubMed record](https://pubmed.ncbi.nlm.nih.gov/39049946/).
+6. **Blauert, J. (1997).** _Spatial Hearing: The Psychophysics of Human Sound Localization_. Revised edition. MIT Press. Foundational reference on spatial hearing, localisation, and auditory spatial cues. See also: **“Auditory localization: a comprehensive practical review” (2024)**, _Frontiers in Psychology_. [PubMed record](https://pubmed.ncbi.nlm.nih.gov/39049946/).
 
-7. **Pearce, M. T., & Wiggins, G. A. (2012).** “Auditory expectation: the information dynamics of music perception and cognition.” *Topics in Cognitive Science*, 4(4), 625–652. DOI: [10.1111/j.1756-8765.2012.01214.x](https://doi.org/10.1111/j.1756-8765.2012.01214.x). Computational and cognitive perspectives on musical expectation.
+7. **Pearce, M. T., & Wiggins, G. A. (2012).** “Auditory expectation: the information dynamics of music perception and cognition.” _Topics in Cognitive Science_, 4(4), 625–652. DOI: [10.1111/j.1756-8765.2012.01214.x](https://doi.org/10.1111/j.1756-8765.2012.01214.x). Computational and cognitive perspectives on musical expectation.
 
 8. **Cognitive and sensory expectations independently shape musical expectancy and pleasure (2023).** [PubMed record](https://pubmed.ncbi.nlm.nih.gov/38104601/). Research on distinct contributions of sensory and cognitive expectation.
 
-9. **Fastl, H., & Zwicker, E. (2007).** *Psychoacoustics: Facts and Models*. 3rd edition. Springer. A broad reference for loudness, masking, roughness, sharpness, and auditory perception.
+9. **Fastl, H., & Zwicker, E. (2007).** _Psychoacoustics: Facts and Models_. 3rd edition. Springer. A broad reference for loudness, masking, roughness, sharpness, and auditory perception.
 
-10. **DIN 45692:2009-08.** *Measurement technique for the simulation of the auditory sensation of sharpness*. Standard reference for sharpness calculation; use the applicable licensed standard and implementation details.
+10. **DIN 45692:2009-08.** _Measurement technique for the simulation of the auditory sensation of sharpness_. Standard reference for sharpness calculation; use the applicable licensed standard and implementation details.
 
 11. **Computational Models of Auditory Scene Analysis: A Review (2016).** [Open access](https://pmc.ncbi.nlm.nih.gov/articles/PMC5108797/). Reviews grouping, stream formation, competing interpretations, prediction, and evaluation of computational models.
 
-12. **Bregman, A. S. (1990).** *Auditory Scene Analysis: The Perceptual Organization of Sound*. MIT Press. Foundational work on auditory grouping and stream segregation.
+12. **Bregman, A. S. (1990).** _Auditory Scene Analysis: The Perceptual Organization of Sound_. MIT Press. Foundational work on auditory grouping and stream segregation.
 
-13. **Deutsch, D. (Ed.). (2013).** *The Psychology of Music*. 3rd edition. Academic Press. Broad reference for music perception and cognition.
+13. **Deutsch, D. (Ed.). (2013).** _The Psychology of Music_. 3rd edition. Academic Press. Broad reference for music perception and cognition.
 
-14. **Noble, J. (2019).** “Auditory Scene Analysis.” *Timbre and Orchestration Resource*. [Article](https://timbreandorchestration.org/writings/timbre-lingo/2019/2/12/auditory-scene-analysis). Accessible introduction to grouping cues in orchestration.
+14. **Noble, J. (2019).** “Auditory Scene Analysis.” _Timbre and Orchestration Resource_. [Article](https://timbreandorchestration.org/writings/timbre-lingo/2019/2/12/auditory-scene-analysis). Accessible introduction to grouping cues in orchestration.
 
 ---
 

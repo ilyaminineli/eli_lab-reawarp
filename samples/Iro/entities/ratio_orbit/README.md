@@ -12,6 +12,7 @@ The six variations span different registers, durations, brightness and source-fe
 Every WAV is deterministic from its recorded seed and source features.
 
 ## Entities
+
 - ratio_orbit_01.wav — 0.796s; f0≈24.85 Hz; source row 68
 - ratio_orbit_02.wav — 1.162s; f0≈339.73 Hz; source row 85
 - ratio_orbit_03.wav — 1.371s; f0≈228.75 Hz; source row 102

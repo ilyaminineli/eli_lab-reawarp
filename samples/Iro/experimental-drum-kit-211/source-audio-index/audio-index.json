@@ -36,12 +36,8 @@
       "sha256": "23bb4e88a8ecc46680211fd7e3b9bcaf038d70a531bfa5dedcc60a9e235b898c",
       "mtime_ns": 1791806815288282400,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "drum-samples/fracture_click/family.json"
-      ],
-      "sample_labels": [
-        "fracture_click_01"
-      ],
+      "declared_in": ["drum-samples/fracture_click/family.json"],
+      "sample_labels": ["fracture_click_01"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -63,9 +59,7 @@
         "drum-programming.json",
         "drum-samples/fracture_click/family.json"
       ],
-      "sample_labels": [
-        "fracture_click_02"
-      ],
+      "sample_labels": ["fracture_click_02"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -83,13 +77,8 @@
       "sha256": "d3e9cc3af16b7f10f5abe7e47376257581aac6836a991938c6dfc9e4bf9df028",
       "mtime_ns": 1791806815337346900,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "breaks.json",
-        "drum-samples/fracture_click/family.json"
-      ],
-      "sample_labels": [
-        "fracture_click_03"
-      ],
+      "declared_in": ["breaks.json", "drum-samples/fracture_click/family.json"],
+      "sample_labels": ["fracture_click_03"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -107,13 +96,8 @@
       "sha256": "be9c69937145195dedfcfab84272f5bd0e886d8d22ecfd97db5c108c73491a4c",
       "mtime_ns": 1791806815379365700,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "breaks.json",
-        "drum-samples/fracture_click/family.json"
-      ],
-      "sample_labels": [
-        "fracture_click_04"
-      ],
+      "declared_in": ["breaks.json", "drum-samples/fracture_click/family.json"],
+      "sample_labels": ["fracture_click_04"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -131,12 +115,8 @@
       "sha256": "d64111991237408bf70205be6485970bcd8f4caff0f283e06ab102bd599db63b",
       "mtime_ns": 1791806815748635200,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "drum-samples/granular_shiver/family.json"
-      ],
-      "sample_labels": [
-        "granular_shiver_01"
-      ],
+      "declared_in": ["drum-samples/granular_shiver/family.json"],
+      "sample_labels": ["granular_shiver_01"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -158,9 +138,7 @@
         "breaks.json",
         "drum-samples/granular_shiver/family.json"
       ],
-      "sample_labels": [
-        "granular_shiver_02"
-      ],
+      "sample_labels": ["granular_shiver_02"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -178,12 +156,8 @@
       "sha256": "519e100cf32790e8798d74ed3c25cf06a3edfccc5f89ed88ae88b8065811e4a0",
       "mtime_ns": 1791806815811676300,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "drum-samples/granular_shiver/family.json"
-      ],
-      "sample_labels": [
-        "granular_shiver_03"
-      ],
+      "declared_in": ["drum-samples/granular_shiver/family.json"],
+      "sample_labels": ["granular_shiver_03"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -201,12 +175,8 @@
       "sha256": "8e4fdd412884d5dd867000205b91f06d026c7d10eee8e0877edd27b8b9843d8f",
       "mtime_ns": 1791806815848970200,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "drum-samples/granular_shiver/family.json"
-      ],
-      "sample_labels": [
-        "granular_shiver_04"
-      ],
+      "declared_in": ["drum-samples/granular_shiver/family.json"],
+      "sample_labels": ["granular_shiver_04"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -229,9 +199,7 @@
         "drum-programming.json",
         "drum-samples/irregular_hat/family.json"
       ],
-      "sample_labels": [
-        "irregular_hat_01"
-      ],
+      "sample_labels": ["irregular_hat_01"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -253,9 +221,7 @@
         "drum-programming.json",
         "drum-samples/irregular_hat/family.json"
       ],
-      "sample_labels": [
-        "irregular_hat_02"
-      ],
+      "sample_labels": ["irregular_hat_02"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -278,9 +244,7 @@
         "drum-programming.json",
         "drum-samples/irregular_hat/family.json"
       ],
-      "sample_labels": [
-        "irregular_hat_03"
-      ],
+      "sample_labels": ["irregular_hat_03"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -303,9 +267,7 @@
         "drum-programming.json",
         "drum-samples/irregular_hat/family.json"
       ],
-      "sample_labels": [
-        "irregular_hat_04"
-      ],
+      "sample_labels": ["irregular_hat_04"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -323,12 +285,8 @@
       "sha256": "b965212f6a140513c54b714e4256e4a0b1ef57b6246080c8d7a15ddac4a5dee6",
       "mtime_ns": 1791806815414302000,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "drum-samples/metallic_spray/family.json"
-      ],
-      "sample_labels": [
-        "metallic_spray_01"
-      ],
+      "declared_in": ["drum-samples/metallic_spray/family.json"],
+      "sample_labels": ["metallic_spray_01"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -346,12 +304,8 @@
       "sha256": "af45d4d0b09adefb0675183691415830b9f9fb18ce94a3f8b1eaee720c352f87",
       "mtime_ns": 1791806815457990700,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "drum-samples/metallic_spray/family.json"
-      ],
-      "sample_labels": [
-        "metallic_spray_02"
-      ],
+      "declared_in": ["drum-samples/metallic_spray/family.json"],
+      "sample_labels": ["metallic_spray_02"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -369,12 +323,8 @@
       "sha256": "b48a6194af48888fd6d170ebc14a822114f08b6d4699b4d227d6d1298963ddf7",
       "mtime_ns": 1791806815522997900,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "drum-samples/metallic_spray/family.json"
-      ],
-      "sample_labels": [
-        "metallic_spray_03"
-      ],
+      "declared_in": ["drum-samples/metallic_spray/family.json"],
+      "sample_labels": ["metallic_spray_03"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -392,12 +342,8 @@
       "sha256": "2a6c0e34c92575e5482bc7c4bcdbcf6080bf208bd15b9f4cdcc10fc15c49b531",
       "mtime_ns": 1791806815596853600,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "drum-samples/metallic_spray/family.json"
-      ],
-      "sample_labels": [
-        "metallic_spray_04"
-      ],
+      "declared_in": ["drum-samples/metallic_spray/family.json"],
+      "sample_labels": ["metallic_spray_04"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -415,12 +361,8 @@
       "sha256": "aaaf45d324e4e7ce4461bd45496d3ddb60a46f82dc4c8de385ca1be2e5093357",
       "mtime_ns": 1791806815627132100,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "drum-samples/phase_burst/family.json"
-      ],
-      "sample_labels": [
-        "phase_burst_01"
-      ],
+      "declared_in": ["drum-samples/phase_burst/family.json"],
+      "sample_labels": ["phase_burst_01"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -438,12 +380,8 @@
       "sha256": "ec36952afd18b271e41bd0cbb44b1b3f096c9dc26b3c3d3ebda2889a12f08542",
       "mtime_ns": 1791806815648523300,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "drum-samples/phase_burst/family.json"
-      ],
-      "sample_labels": [
-        "phase_burst_02"
-      ],
+      "declared_in": ["drum-samples/phase_burst/family.json"],
+      "sample_labels": ["phase_burst_02"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -461,12 +399,8 @@
       "sha256": "e23ddaaea597c71f15db1987a267e9ae973c7d2989461e329ea5a58b9dfa6940",
       "mtime_ns": 1791806815683741100,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "drum-samples/phase_burst/family.json"
-      ],
-      "sample_labels": [
-        "phase_burst_03"
-      ],
+      "declared_in": ["drum-samples/phase_burst/family.json"],
+      "sample_labels": ["phase_burst_03"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -484,12 +418,8 @@
       "sha256": "c6ed65e2a0ccdf8d2a0a671168a3f2935a1a0b5f133b315d793f5c3bc584befb",
       "mtime_ns": 1791806815719614300,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "drum-samples/phase_burst/family.json"
-      ],
-      "sample_labels": [
-        "phase_burst_04"
-      ],
+      "declared_in": ["drum-samples/phase_burst/family.json"],
+      "sample_labels": ["phase_burst_04"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -511,9 +441,7 @@
         "drum-programming.json",
         "drum-samples/residue_snap/family.json"
       ],
-      "sample_labels": [
-        "residue_snap_01"
-      ],
+      "sample_labels": ["residue_snap_01"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -531,12 +459,8 @@
       "sha256": "1afb80e6af9d224e1b1a0d45b7809116012c0d5d01f8ea35ba56b4ccb11f0eea",
       "mtime_ns": 1791806816755699200,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "drum-samples/residue_snap/family.json"
-      ],
-      "sample_labels": [
-        "residue_snap_02"
-      ],
+      "declared_in": ["drum-samples/residue_snap/family.json"],
+      "sample_labels": ["residue_snap_02"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -554,12 +478,8 @@
       "sha256": "5b9a5f9179621c97fceca02a3cef3e3125d9db8ac9590acd48b45f760a82bb2f",
       "mtime_ns": 1791806816795087800,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "drum-samples/residue_snap/family.json"
-      ],
-      "sample_labels": [
-        "residue_snap_03"
-      ],
+      "declared_in": ["drum-samples/residue_snap/family.json"],
+      "sample_labels": ["residue_snap_03"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -581,9 +501,7 @@
         "drum-programming.json",
         "drum-samples/residue_snap/family.json"
       ],
-      "sample_labels": [
-        "residue_snap_04"
-      ],
+      "sample_labels": ["residue_snap_04"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -601,12 +519,8 @@
       "sha256": "32693de13605cfdfe88509b12fb02c723fa945eb781247a5afd67f7a43ea0206",
       "mtime_ns": 1791806816430313600,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "drum-samples/spectral_clang/family.json"
-      ],
-      "sample_labels": [
-        "spectral_clang_01"
-      ],
+      "declared_in": ["drum-samples/spectral_clang/family.json"],
+      "sample_labels": ["spectral_clang_01"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -624,12 +538,8 @@
       "sha256": "ed357ed450c64cf03ec1bdb5fda01f5069582782ed4aa6f068c5fa32da220ba7",
       "mtime_ns": 1791806816515422200,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "drum-samples/spectral_clang/family.json"
-      ],
-      "sample_labels": [
-        "spectral_clang_02"
-      ],
+      "declared_in": ["drum-samples/spectral_clang/family.json"],
+      "sample_labels": ["spectral_clang_02"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -647,12 +557,8 @@
       "sha256": "2b5f9484200245ea7fb64cb2c187f8192285ca9b31015925766c601cef70288e",
       "mtime_ns": 1791806816595355600,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "drum-samples/spectral_clang/family.json"
-      ],
-      "sample_labels": [
-        "spectral_clang_03"
-      ],
+      "declared_in": ["drum-samples/spectral_clang/family.json"],
+      "sample_labels": ["spectral_clang_03"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -670,12 +576,8 @@
       "sha256": "7ecb6ed8bcb1ba74dd3599765164856f2fa8fed52eca1a46c00b9450cfcbb5ec",
       "mtime_ns": 1791806816697872500,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "drum-samples/spectral_clang/family.json"
-      ],
-      "sample_labels": [
-        "spectral_clang_04"
-      ],
+      "declared_in": ["drum-samples/spectral_clang/family.json"],
+      "sample_labels": ["spectral_clang_04"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -693,12 +595,8 @@
       "sha256": "3b91a760e44b057bf3d97b4c13b11a675a1e97fa6d862597c23fdbaa83112a98",
       "mtime_ns": 1791806815885583200,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "drum-samples/sub_impact/family.json"
-      ],
-      "sample_labels": [
-        "sub_impact_01"
-      ],
+      "declared_in": ["drum-samples/sub_impact/family.json"],
+      "sample_labels": ["sub_impact_01"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -716,13 +614,8 @@
       "sha256": "bdd1cfcbcf9bf13b679bf5f1edb824e2e6d4366590ab45c322e66e90e6651de2",
       "mtime_ns": 1791806815921703400,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "breaks.json",
-        "drum-samples/sub_impact/family.json"
-      ],
-      "sample_labels": [
-        "sub_impact_02"
-      ],
+      "declared_in": ["breaks.json", "drum-samples/sub_impact/family.json"],
+      "sample_labels": ["sub_impact_02"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -745,9 +638,7 @@
         "drum-programming.json",
         "drum-samples/sub_impact/family.json"
       ],
-      "sample_labels": [
-        "sub_impact_03"
-      ],
+      "sample_labels": ["sub_impact_03"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -765,13 +656,8 @@
       "sha256": "720fbc4c0f4e61eee8aefd7f059422c4e22c8556a62a52f13786536d1dea7f4e",
       "mtime_ns": 1791806816016370600,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "breaks.json",
-        "drum-samples/sub_impact/family.json"
-      ],
-      "sample_labels": [
-        "sub_impact_04"
-      ],
+      "declared_in": ["breaks.json", "drum-samples/sub_impact/family.json"],
+      "sample_labels": ["sub_impact_04"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -793,9 +679,7 @@
         "entities/boundary_shard/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "boundary_shard_01"
-      ],
+      "sample_labels": ["boundary_shard_01"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -817,9 +701,7 @@
         "entities/boundary_shard/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "boundary_shard_02"
-      ],
+      "sample_labels": ["boundary_shard_02"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -841,9 +723,7 @@
         "entities/boundary_shard/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "boundary_shard_03"
-      ],
+      "sample_labels": ["boundary_shard_03"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -865,9 +745,7 @@
         "entities/boundary_shard/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "boundary_shard_04"
-      ],
+      "sample_labels": ["boundary_shard_04"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -889,9 +767,7 @@
         "entities/boundary_shard/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "boundary_shard_05"
-      ],
+      "sample_labels": ["boundary_shard_05"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -913,9 +789,7 @@
         "entities/boundary_shard/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "boundary_shard_06"
-      ],
+      "sample_labels": ["boundary_shard_06"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -937,9 +811,7 @@
         "entities/coordinate_slip/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "coordinate_slip_01"
-      ],
+      "sample_labels": ["coordinate_slip_01"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -961,9 +833,7 @@
         "entities/coordinate_slip/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "coordinate_slip_02"
-      ],
+      "sample_labels": ["coordinate_slip_02"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -985,9 +855,7 @@
         "entities/coordinate_slip/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "coordinate_slip_03"
-      ],
+      "sample_labels": ["coordinate_slip_03"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1009,9 +877,7 @@
         "entities/coordinate_slip/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "coordinate_slip_04"
-      ],
+      "sample_labels": ["coordinate_slip_04"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1033,9 +899,7 @@
         "entities/coordinate_slip/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "coordinate_slip_05"
-      ],
+      "sample_labels": ["coordinate_slip_05"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1057,9 +921,7 @@
         "entities/coordinate_slip/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "coordinate_slip_06"
-      ],
+      "sample_labels": ["coordinate_slip_06"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1081,9 +943,7 @@
         "entities/interference_knot/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "interference_knot_01"
-      ],
+      "sample_labels": ["interference_knot_01"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1105,9 +965,7 @@
         "entities/interference_knot/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "interference_knot_02"
-      ],
+      "sample_labels": ["interference_knot_02"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1129,9 +987,7 @@
         "entities/interference_knot/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "interference_knot_03"
-      ],
+      "sample_labels": ["interference_knot_03"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1153,9 +1009,7 @@
         "entities/interference_knot/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "interference_knot_04"
-      ],
+      "sample_labels": ["interference_knot_04"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1177,9 +1031,7 @@
         "entities/interference_knot/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "interference_knot_05"
-      ],
+      "sample_labels": ["interference_knot_05"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1201,9 +1053,7 @@
         "entities/interference_knot/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "interference_knot_06"
-      ],
+      "sample_labels": ["interference_knot_06"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1225,9 +1075,7 @@
         "entities/phase_fracture/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "phase_fracture_01"
-      ],
+      "sample_labels": ["phase_fracture_01"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1249,9 +1097,7 @@
         "entities/phase_fracture/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "phase_fracture_02"
-      ],
+      "sample_labels": ["phase_fracture_02"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1273,9 +1119,7 @@
         "entities/phase_fracture/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "phase_fracture_03"
-      ],
+      "sample_labels": ["phase_fracture_03"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1297,9 +1141,7 @@
         "entities/phase_fracture/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "phase_fracture_04"
-      ],
+      "sample_labels": ["phase_fracture_04"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1321,9 +1163,7 @@
         "entities/phase_fracture/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "phase_fracture_05"
-      ],
+      "sample_labels": ["phase_fracture_05"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1345,9 +1185,7 @@
         "entities/phase_fracture/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "phase_fracture_06"
-      ],
+      "sample_labels": ["phase_fracture_06"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1369,9 +1207,7 @@
         "entities/quantization_residue/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "quantization_residue_01"
-      ],
+      "sample_labels": ["quantization_residue_01"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1393,9 +1229,7 @@
         "entities/quantization_residue/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "quantization_residue_02"
-      ],
+      "sample_labels": ["quantization_residue_02"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1417,9 +1251,7 @@
         "entities/quantization_residue/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "quantization_residue_03"
-      ],
+      "sample_labels": ["quantization_residue_03"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1441,9 +1273,7 @@
         "entities/quantization_residue/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "quantization_residue_04"
-      ],
+      "sample_labels": ["quantization_residue_04"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1465,9 +1295,7 @@
         "entities/quantization_residue/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "quantization_residue_05"
-      ],
+      "sample_labels": ["quantization_residue_05"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1489,9 +1317,7 @@
         "entities/quantization_residue/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "quantization_residue_06"
-      ],
+      "sample_labels": ["quantization_residue_06"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1513,9 +1339,7 @@
         "entities/ratio_orbit/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "ratio_orbit_01"
-      ],
+      "sample_labels": ["ratio_orbit_01"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1537,9 +1361,7 @@
         "entities/ratio_orbit/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "ratio_orbit_02"
-      ],
+      "sample_labels": ["ratio_orbit_02"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1561,9 +1383,7 @@
         "entities/ratio_orbit/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "ratio_orbit_03"
-      ],
+      "sample_labels": ["ratio_orbit_03"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1585,9 +1405,7 @@
         "entities/ratio_orbit/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "ratio_orbit_04"
-      ],
+      "sample_labels": ["ratio_orbit_04"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1609,9 +1427,7 @@
         "entities/ratio_orbit/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "ratio_orbit_05"
-      ],
+      "sample_labels": ["ratio_orbit_05"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1633,9 +1449,7 @@
         "entities/ratio_orbit/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "ratio_orbit_06"
-      ],
+      "sample_labels": ["ratio_orbit_06"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1657,9 +1471,7 @@
         "entities/recurrence_ghost/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "recurrence_ghost_01"
-      ],
+      "sample_labels": ["recurrence_ghost_01"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1681,9 +1493,7 @@
         "entities/recurrence_ghost/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "recurrence_ghost_02"
-      ],
+      "sample_labels": ["recurrence_ghost_02"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1705,9 +1515,7 @@
         "entities/recurrence_ghost/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "recurrence_ghost_03"
-      ],
+      "sample_labels": ["recurrence_ghost_03"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1729,9 +1537,7 @@
         "entities/recurrence_ghost/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "recurrence_ghost_04"
-      ],
+      "sample_labels": ["recurrence_ghost_04"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1753,9 +1559,7 @@
         "entities/recurrence_ghost/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "recurrence_ghost_05"
-      ],
+      "sample_labels": ["recurrence_ghost_05"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1777,9 +1581,7 @@
         "entities/recurrence_ghost/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "recurrence_ghost_06"
-      ],
+      "sample_labels": ["recurrence_ghost_06"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1801,9 +1603,7 @@
         "entities/spectral_bloom/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "spectral_bloom_01"
-      ],
+      "sample_labels": ["spectral_bloom_01"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1825,9 +1625,7 @@
         "entities/spectral_bloom/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "spectral_bloom_02"
-      ],
+      "sample_labels": ["spectral_bloom_02"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1849,9 +1647,7 @@
         "entities/spectral_bloom/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "spectral_bloom_03"
-      ],
+      "sample_labels": ["spectral_bloom_03"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1873,9 +1669,7 @@
         "entities/spectral_bloom/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "spectral_bloom_04"
-      ],
+      "sample_labels": ["spectral_bloom_04"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1897,9 +1691,7 @@
         "entities/spectral_bloom/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "spectral_bloom_05"
-      ],
+      "sample_labels": ["spectral_bloom_05"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -1921,9 +1713,7 @@
         "entities/spectral_bloom/family.json",
         "entity-library.json"
       ],
-      "sample_labels": [
-        "spectral_bloom_06"
-      ],
+      "sample_labels": ["spectral_bloom_06"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -2093,13 +1883,8 @@
       "sha256": "bf59c7104ccc230e862739aeefff222111cad1579370ae54523d67b99257c1c4",
       "mtime_ns": 1791806807759064200,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "synthesis-data.json",
-        "synthesis-presets.json"
-      ],
-      "sample_labels": [
-        "fm_bass"
-      ],
+      "declared_in": ["synthesis-data.json", "synthesis-presets.json"],
+      "sample_labels": ["fm_bass"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -2117,13 +1902,8 @@
       "sha256": "c3a1323242d8cb27c2b0628d37ae8d953c6985adb3401d8c02bfe74c7435293f",
       "mtime_ns": 1791806808033620900,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "synthesis-data.json",
-        "synthesis-presets.json"
-      ],
-      "sample_labels": [
-        "fm_tone"
-      ],
+      "declared_in": ["synthesis-data.json", "synthesis-presets.json"],
+      "sample_labels": ["fm_tone"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -2141,13 +1921,8 @@
       "sha256": "139d3550ac737b6f208fb2439435b7b3db744b068328d93b99a437547565dedd",
       "mtime_ns": 1791806807449254600,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "synthesis-data.json",
-        "synthesis-presets.json"
-      ],
-      "sample_labels": [
-        "hat"
-      ],
+      "declared_in": ["synthesis-data.json", "synthesis-presets.json"],
+      "sample_labels": ["hat"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -2165,13 +1940,8 @@
       "sha256": "5ee35d34c0cd9829d1715fde3a787ffc181d9d0faf1f7987c11d6465a381aed9",
       "mtime_ns": 1791806807971013900,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "synthesis-data.json",
-        "synthesis-presets.json"
-      ],
-      "sample_labels": [
-        "hybrid_bass"
-      ],
+      "declared_in": ["synthesis-data.json", "synthesis-presets.json"],
+      "sample_labels": ["hybrid_bass"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -2189,13 +1959,8 @@
       "sha256": "28adb44bf2eddc22784b2abbd5c03ac7ddacf3c96aecb83a14747d75febe4516",
       "mtime_ns": 1791806807411996600,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "synthesis-data.json",
-        "synthesis-presets.json"
-      ],
-      "sample_labels": [
-        "kick"
-      ],
+      "declared_in": ["synthesis-data.json", "synthesis-presets.json"],
+      "sample_labels": ["kick"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -2213,13 +1978,8 @@
       "sha256": "2c598c31f6c9b29bc436fea042205d26ad21ba7cec7e38616ed227637b9e1134",
       "mtime_ns": 1791806808075786700,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "synthesis-data.json",
-        "synthesis-presets.json"
-      ],
-      "sample_labels": [
-        "laser"
-      ],
+      "declared_in": ["synthesis-data.json", "synthesis-presets.json"],
+      "sample_labels": ["laser"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -2237,13 +1997,8 @@
       "sha256": "fd644d4baa1d69bb6fb93e693940525233bee75f5017762696e29b0ccc6e4084",
       "mtime_ns": 1791806807582737100,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "synthesis-data.json",
-        "synthesis-presets.json"
-      ],
-      "sample_labels": [
-        "metal"
-      ],
+      "declared_in": ["synthesis-data.json", "synthesis-presets.json"],
+      "sample_labels": ["metal"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -2261,13 +2016,8 @@
       "sha256": "a0a0e4f8bb475f9a61b7e97112e1c02328ab26b4051b511a96b8227c75f513e5",
       "mtime_ns": 1791806807509161400,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "synthesis-data.json",
-        "synthesis-presets.json"
-      ],
-      "sample_labels": [
-        "open_hat"
-      ],
+      "declared_in": ["synthesis-data.json", "synthesis-presets.json"],
+      "sample_labels": ["open_hat"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -2285,13 +2035,8 @@
       "sha256": "6ce5a7e601f4bcafe47f19d596ba9a237a44c4b0af9cd82c471c1a5d49b24730",
       "mtime_ns": 1791806807677726000,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "synthesis-data.json",
-        "synthesis-presets.json"
-      ],
-      "sample_labels": [
-        "rim"
-      ],
+      "declared_in": ["synthesis-data.json", "synthesis-presets.json"],
+      "sample_labels": ["rim"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -2309,13 +2054,8 @@
       "sha256": "a811270af25ba308f0ad72e1a3def2c44e45f3923760d680da0863b42cf9793e",
       "mtime_ns": 1791806807430489800,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "synthesis-data.json",
-        "synthesis-presets.json"
-      ],
-      "sample_labels": [
-        "snare"
-      ],
+      "declared_in": ["synthesis-data.json", "synthesis-presets.json"],
+      "sample_labels": ["snare"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -2333,13 +2073,8 @@
       "sha256": "4a8697b4e7c7f665d87f415e46d16cef3abccbae538cf0699b254dc27fd88840",
       "mtime_ns": 1791806808180910300,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "synthesis-data.json",
-        "synthesis-presets.json"
-      ],
-      "sample_labels": [
-        "texture"
-      ],
+      "declared_in": ["synthesis-data.json", "synthesis-presets.json"],
+      "sample_labels": ["texture"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,
@@ -2357,13 +2092,8 @@
       "sha256": "ec19731b4ec4f3107718ffba071d0489d7005dbb3260594060c124057e9e4d4a",
       "mtime_ns": 1791806807633223600,
       "referenced_by_release_json": true,
-      "declared_in": [
-        "synthesis-data.json",
-        "synthesis-presets.json"
-      ],
-      "sample_labels": [
-        "tone"
-      ],
+      "declared_in": ["synthesis-data.json", "synthesis-presets.json"],
+      "sample_labels": ["tone"],
       "format": "wav",
       "sample_rate": 22050,
       "channels": 1,

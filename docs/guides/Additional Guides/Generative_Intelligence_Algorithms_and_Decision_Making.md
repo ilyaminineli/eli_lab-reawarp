@@ -32,13 +32,13 @@ This is the seventh volume in the IDM Generative Instrument library. It is a dev
 
 The documents have distinct responsibilities:
 
-| Document | Primary question |
-|---|---|
-| **Philosophy, Principles & Design Constitution** | What should the instrument believe and protect? |
-| **Musical Ontology, Representation & Composition Data Architecture** | What musical objects exist, and how are they represented? |
-| **Generative Intelligence, Algorithms & Decision-Making** | How does the instrument reason, generate, compare, and decide? |
-| Perceptual orchestration and evaluation manuals | How can musical and perceptual consequences be assessed? |
-| Composition and sound-design manuals | What musical and sonic materials can the instrument work with? |
+| Document                                                             | Primary question                                               |
+| -------------------------------------------------------------------- | -------------------------------------------------------------- |
+| **Philosophy, Principles & Design Constitution**                     | What should the instrument believe and protect?                |
+| **Musical Ontology, Representation & Composition Data Architecture** | What musical objects exist, and how are they represented?      |
+| **Generative Intelligence, Algorithms & Decision-Making**            | How does the instrument reason, generate, compare, and decide? |
+| Perceptual orchestration and evaluation manuals                      | How can musical and perceptual consequences be assessed?       |
+| Composition and sound-design manuals                                 | What musical and sonic materials can the instrument work with? |
 
 This manual references canonical entities from the ontology—such as `CompositionBrief`, `Composition`, `Section`, `Phrase`, `Motif`, `Pattern`, `Voice`, `Candidate`, `Transformation`, `DecisionRecord`, and `MutationContract`—without redefining their complete storage schemas. The ontology remains authoritative for identity, relationships, time representation, persistence, and serialization.
 
@@ -159,7 +159,7 @@ The control plane may request a change to the data plane, but it MUST do so thro
 
 Without this separation, generation logic tends to become entangled with project mutation, UI state, audio playback, and rendering. The result is difficult to test and dangerous to revise. A candidate preview can accidentally become accepted material; a UI slider can mutate an unrelated voice; a render callback can silently alter timing.
 
-The control plane should describe *what is requested and why*. The data plane should represent *what the composition currently contains*.
+The control plane should describe _what is requested and why_. The data plane should represent _what the composition currently contains_.
 
 ## 4. The core decision loop
 
@@ -215,16 +215,16 @@ The exact state names should follow the ontology registry. The important rule is
 
 A generator should not choose an event in isolation when the choice depends on a higher-level purpose. The system therefore uses nested decision levels.
 
-| Level | Primary question | Typical output |
-|---|---|---|
-| Artistic intent | What experience or identity is being pursued? | Brief interpretation and priorities |
-| Global composition | What is the overall trajectory? | Macro-plan and structural states |
-| Section | What is this region's role? | Section plan and local constraints |
-| Phrase | What should this phrase do? | Phrase function and developmental action |
-| Material | Which musical idea is used? | Motif, pattern, bass, or harmonic material |
-| Voice / role | How does a part relate to other parts? | Voice plan and interaction constraints |
-| Event | What happens at this exact time? | Notes, triggers, automation, or sound events |
-| Realisation | How is the event made audible? | Instrument, synthesis, effects, and rendering data |
+| Level              | Primary question                              | Typical output                                     |
+| ------------------ | --------------------------------------------- | -------------------------------------------------- |
+| Artistic intent    | What experience or identity is being pursued? | Brief interpretation and priorities                |
+| Global composition | What is the overall trajectory?               | Macro-plan and structural states                   |
+| Section            | What is this region's role?                   | Section plan and local constraints                 |
+| Phrase             | What should this phrase do?                   | Phrase function and developmental action           |
+| Material           | Which musical idea is used?                   | Motif, pattern, bass, or harmonic material         |
+| Voice / role       | How does a part relate to other parts?        | Voice plan and interaction constraints             |
+| Event              | What happens at this exact time?              | Notes, triggers, automation, or sound events       |
+| Realisation        | How is the event made audible?                | Instrument, synthesis, effects, and rendering data |
 
 ### 5.1 Top-down and bottom-up reasoning
 
@@ -648,15 +648,15 @@ Learned models can propose, continue, transform, classify, embed, or render musi
 
 ### Model-family considerations
 
-| Model family | Potential strength | Important limitation or risk |
-|---|---|---|
-| RNN / LSTM | Sequential context and compact continuation models | Long-range structure and error accumulation can be difficult |
-| Transformer | Flexible context modelling and conditioning | Long sequences, representation choices, and weakly grounded high-level plans remain challenges |
-| VAE | Continuous latent spaces and interpolation | Latent dimensions may not correspond to useful musical controls |
-| GAN | Generative sampling and distribution learning | Training stability and coverage can be difficult |
-| Diffusion | Iterative generation and conditional refinement | Sampling cost and structural controllability must be considered |
-| LLM | Natural-language interpretation and high-level planning | Symbolic precision, temporal alignment, and execution fidelity need external validation |
-| Audio models | Timbre, audio continuation, and sound-level transformation | May not expose editable symbolic structure or preserve project-level provenance |
+| Model family | Potential strength                                         | Important limitation or risk                                                                   |
+| ------------ | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| RNN / LSTM   | Sequential context and compact continuation models         | Long-range structure and error accumulation can be difficult                                   |
+| Transformer  | Flexible context modelling and conditioning                | Long sequences, representation choices, and weakly grounded high-level plans remain challenges |
+| VAE          | Continuous latent spaces and interpolation                 | Latent dimensions may not correspond to useful musical controls                                |
+| GAN          | Generative sampling and distribution learning              | Training stability and coverage can be difficult                                               |
+| Diffusion    | Iterative generation and conditional refinement            | Sampling cost and structural controllability must be considered                                |
+| LLM          | Natural-language interpretation and high-level planning    | Symbolic precision, temporal alignment, and execution fidelity need external validation        |
+| Audio models | Timbre, audio continuation, and sound-level transformation | May not expose editable symbolic structure or preserve project-level provenance                |
 
 This table is a selection aid, not a ranking. Different implementations have different capabilities. The 2026 survey by Duan, Yu, and Briot discusses recent model families and identifies continuing challenges around musicality, consistency, controllability, representation, and evaluation.
 
@@ -1403,16 +1403,16 @@ Not every decision requires every metric. Select only relevant dimensions for th
 
 Evaluate at the level of the operation.
 
-| Level | Questions |
-|---|---|
-| Event | Is the event valid and correctly timed? |
-| Pattern | Does it have an intended rhythmic/pitch behaviour? |
-| Motif | Does it preserve or deliberately alter identity? |
-| Phrase | Does it fulfil a phrase function? |
-| Voice | Does it interact with other voices appropriately? |
-| Section | Does it fulfil its structural role? |
-| Composition | Does it develop an identifiable trajectory? |
-| Render | Does the realised audio preserve the intended result? |
+| Level       | Questions                                             |
+| ----------- | ----------------------------------------------------- |
+| Event       | Is the event valid and correctly timed?               |
+| Pattern     | Does it have an intended rhythmic/pitch behaviour?    |
+| Motif       | Does it preserve or deliberately alter identity?      |
+| Phrase      | Does it fulfil a phrase function?                     |
+| Voice       | Does it interact with other voices appropriately?     |
+| Section     | Does it fulfil its structural role?                   |
+| Composition | Does it develop an identifiable trajectory?           |
+| Render      | Does the realised audio preserve the intended result? |
 
 A local score should not be treated as evidence of global quality.
 
@@ -1770,23 +1770,23 @@ The ontology's decision record schema remains authoritative.
 
 ## 70. Common failure modes
 
-| Failure | Symptom | Required response |
-|---|---|---|
-| Local plausibility, global incoherence | Each phrase works alone but track lacks direction | Revisit global and section planning |
-| Over-constrained search | No candidates satisfy every rule | Report conflict; propose explicit relaxation options |
-| Under-constrained generation | Candidates are unrelated or invalid | Add context, constraints, or a stronger representation |
-| Randomness drift | Small code changes alter unrelated outputs | Isolate random streams and derive seeds by stable scope |
-| Candidate collapse | All candidates are nearly identical | Add diversity-aware sampling or alternative methods |
-| Novelty inflation | Results are surprising but unusable | Rebalance intent alignment and relationship constraints |
-| Metric exploitation | High score but poor listening result | Inspect objective proxy and add independent evaluation |
-| Mode collapse | Generator repeats a narrow family of solutions | Expand candidate strategy and monitor diversity |
-| State chatter | Director rapidly switches behaviour | Add hysteresis, dwell time, and state memory |
-| Destructive regeneration | Accepted unrelated material changes | Enforce mutation scope and transaction checks |
-| Silent repair | System changes a candidate without disclosure | Make repair an explicit recorded operation |
-| Plan rigidity | System cannot use useful emergent material | Mark flexible plan components and permit controlled replanning |
-| Endless generation | System never declares completion | Define termination and completion conditions |
-| False confidence | Evaluator presents a proxy as fact | Expose metric type, calibration, and uncertainty |
-| Agent conflict | Subsystems issue contradictory proposals | Use ownership, shared context, and conflict resolution |
+| Failure                                | Symptom                                           | Required response                                              |
+| -------------------------------------- | ------------------------------------------------- | -------------------------------------------------------------- |
+| Local plausibility, global incoherence | Each phrase works alone but track lacks direction | Revisit global and section planning                            |
+| Over-constrained search                | No candidates satisfy every rule                  | Report conflict; propose explicit relaxation options           |
+| Under-constrained generation           | Candidates are unrelated or invalid               | Add context, constraints, or a stronger representation         |
+| Randomness drift                       | Small code changes alter unrelated outputs        | Isolate random streams and derive seeds by stable scope        |
+| Candidate collapse                     | All candidates are nearly identical               | Add diversity-aware sampling or alternative methods            |
+| Novelty inflation                      | Results are surprising but unusable               | Rebalance intent alignment and relationship constraints        |
+| Metric exploitation                    | High score but poor listening result              | Inspect objective proxy and add independent evaluation         |
+| Mode collapse                          | Generator repeats a narrow family of solutions    | Expand candidate strategy and monitor diversity                |
+| State chatter                          | Director rapidly switches behaviour               | Add hysteresis, dwell time, and state memory                   |
+| Destructive regeneration               | Accepted unrelated material changes               | Enforce mutation scope and transaction checks                  |
+| Silent repair                          | System changes a candidate without disclosure     | Make repair an explicit recorded operation                     |
+| Plan rigidity                          | System cannot use useful emergent material        | Mark flexible plan components and permit controlled replanning |
+| Endless generation                     | System never declares completion                  | Define termination and completion conditions                   |
+| False confidence                       | Evaluator presents a proxy as fact                | Expose metric type, calibration, and uncertainty               |
+| Agent conflict                         | Subsystems issue contradictory proposals          | Use ownership, shared context, and conflict resolution         |
 
 ## 71. No-solution behaviour
 
@@ -2335,20 +2335,20 @@ Build benchmark compositions, human listening protocols, regression reports, and
 
 # Appendix A — Algorithm selection matrix
 
-| Musical task | Strong candidate methods | Important safeguards |
-|---|---|---|
-| Exact transformation of a motif | Rule-based operators | Explicit identity dimensions and mutation contract |
-| Local event variation | Stochastic sampling, rules | Bounded distributions and seed isolation |
-| Phrase expansion | Grammar, search, learned continuation | Phrase function and source lineage |
-| Multi-voice coordination | Constraint programming, joint search | Cross-voice validation and perceptual review |
-| Long-form structure | Hierarchical planning, grammar, state machines, learned proposals | Completion criteria and material memory |
-| Alternative orchestration | Candidate search, evolutionary methods, rules | Role constraints and perceptual evaluation |
-| Texture evolution | Dynamical systems, stochastic processes | Bounded state, reset behaviour, musical mapping |
-| Retrieval of related material | Embeddings, feature search, case-based reasoning | Provenance and contextual adaptation |
-| Natural-language control | Intent interpreter, LLM or classifier | Typed interpretation, clarification, explicit scope |
-| Audio transformation | Signal-processing and learned audio models | Render validation and source provenance |
-| Candidate selection | Pareto analysis, pairwise preference, task-specific rankers | No universal single score |
-| Local regeneration | Context-aware generation and transactional mutation | Scope locks and dependent-object analysis |
+| Musical task                    | Strong candidate methods                                          | Important safeguards                                |
+| ------------------------------- | ----------------------------------------------------------------- | --------------------------------------------------- |
+| Exact transformation of a motif | Rule-based operators                                              | Explicit identity dimensions and mutation contract  |
+| Local event variation           | Stochastic sampling, rules                                        | Bounded distributions and seed isolation            |
+| Phrase expansion                | Grammar, search, learned continuation                             | Phrase function and source lineage                  |
+| Multi-voice coordination        | Constraint programming, joint search                              | Cross-voice validation and perceptual review        |
+| Long-form structure             | Hierarchical planning, grammar, state machines, learned proposals | Completion criteria and material memory             |
+| Alternative orchestration       | Candidate search, evolutionary methods, rules                     | Role constraints and perceptual evaluation          |
+| Texture evolution               | Dynamical systems, stochastic processes                           | Bounded state, reset behaviour, musical mapping     |
+| Retrieval of related material   | Embeddings, feature search, case-based reasoning                  | Provenance and contextual adaptation                |
+| Natural-language control        | Intent interpreter, LLM or classifier                             | Typed interpretation, clarification, explicit scope |
+| Audio transformation            | Signal-processing and learned audio models                        | Render validation and source provenance             |
+| Candidate selection             | Pareto analysis, pairwise preference, task-specific rankers       | No universal single score                           |
+| Local regeneration              | Context-aware generation and transactional mutation               | Scope locks and dependent-object analysis           |
 
 No row mandates one algorithm. The table identifies methods worth evaluating for each class of problem.
 
@@ -2425,20 +2425,20 @@ version: 1.0.0
 
 # Appendix C — Candidate comparison record template
 
-| Field | Description |
-|---|---|
-| Task | What was requested? |
-| Scope | Which entity or region was eligible to change? |
-| Context | Which composition state and dependencies were used? |
-| Candidate | Stable candidate identity |
-| Preserved | Properties guaranteed unchanged |
-| Changed | Properties intentionally transformed |
-| Constraints | Hard and soft requirements applied |
-| Evidence | Validation and evaluation results |
-| Trade-offs | Benefits and costs of the candidate |
-| Uncertainty | What could not be assessed reliably? |
-| Provenance | Algorithm, version, seed, and source material |
-| Status | Proposed, selected, rejected, or committed |
+| Field       | Description                                         |
+| ----------- | --------------------------------------------------- |
+| Task        | What was requested?                                 |
+| Scope       | Which entity or region was eligible to change?      |
+| Context     | Which composition state and dependencies were used? |
+| Candidate   | Stable candidate identity                           |
+| Preserved   | Properties guaranteed unchanged                     |
+| Changed     | Properties intentionally transformed                |
+| Constraints | Hard and soft requirements applied                  |
+| Evidence    | Validation and evaluation results                   |
+| Trade-offs  | Benefits and costs of the candidate                 |
+| Uncertainty | What could not be assessed reliably?                |
+| Provenance  | Algorithm, version, seed, and source material       |
+| Status      | Proposed, selected, rejected, or committed          |
 
 ---
 
@@ -2551,23 +2551,23 @@ The following works provide foundations and current research context. They are r
 ## Algorithmic composition and computational creativity
 
 1. Papadopoulos, G., & Wiggins, G. (1999). **AI Methods for Algorithmic Composition: A Survey, a Critical View and Future Prospects.** Proceedings of the AISB'99 Symposium on Musical Creativity, pp. 110–117. [Research record and access links](https://researchportal.vub.be/en/publications/ai-methods-for-algorithmic-composition-a-survey-a-critical-view-a/).
-2. Carnovalini, F., & Rodà, A. (2021). **Computational Creativity and Music Generation Systems: An Introduction to the State of the Art.** *Frontiers in Artificial Intelligence*, 3, 14. [https://doi.org/10.3389/frai.2020.00014](https://doi.org/10.3389/frai.2020.00014).
-3. Agres, K., Forth, J., & Wiggins, G. A. (2016). **Evaluation of Musical Creativity and Musical Metacreation Systems.** *Computers in Entertainment*, 14(3). [https://doi.org/10.1145/2967506](https://doi.org/10.1145/2967506).
+2. Carnovalini, F., & Rodà, A. (2021). **Computational Creativity and Music Generation Systems: An Introduction to the State of the Art.** _Frontiers in Artificial Intelligence_, 3, 14. [https://doi.org/10.3389/frai.2020.00014](https://doi.org/10.3389/frai.2020.00014).
+3. Agres, K., Forth, J., & Wiggins, G. A. (2016). **Evaluation of Musical Creativity and Musical Metacreation Systems.** _Computers in Entertainment_, 14(3). [https://doi.org/10.1145/2967506](https://doi.org/10.1145/2967506).
 4. Xenakis, I. (1992 edition). **Formalized Music: Thought and Mathematics in Composition.** Pendragon Press. [Publisher information](https://www.pendragonpress.com/).
 5. Cope, D. (2001). **Virtual Music: Computer Synthesis of Musical Style.** MIT Press. [MIT Press](https://mitpress.mit.edu/).
 
 ## Current music-generation research and evaluation
 
-6. Duan, W., Yu, Y., & Briot, J.-P. (2026). **Recent Advances in Music Generation: Methods, Evaluation, and Challenges.** *Artificial Intelligence Review*, 59, 195. [https://doi.org/10.1007/s10462-026-11582-x](https://doi.org/10.1007/s10462-026-11582-x). This review surveys symbolic, audio, and multimodal generation, including statistical and neural approaches, evaluation, controllability, consistency, and long-term structure.
-7. Lerch, A., Arthur, C., Bryan-Kinns, N., Ford, C., Sun, Q., & Vinay, A. (2025). **Survey on the Evaluation of Generative Models in Music.** *ACM Computing Surveys*. [https://doi.org/10.1145/3769106](https://doi.org/10.1145/3769106). Covers subjective and objective methods from musicological, engineering, and HCI perspectives.
+6. Duan, W., Yu, Y., & Briot, J.-P. (2026). **Recent Advances in Music Generation: Methods, Evaluation, and Challenges.** _Artificial Intelligence Review_, 59, 195. [https://doi.org/10.1007/s10462-026-11582-x](https://doi.org/10.1007/s10462-026-11582-x). This review surveys symbolic, audio, and multimodal generation, including statistical and neural approaches, evaluation, controllability, consistency, and long-term structure.
+7. Lerch, A., Arthur, C., Bryan-Kinns, N., Ford, C., Sun, Q., & Vinay, A. (2025). **Survey on the Evaluation of Generative Models in Music.** _ACM Computing Surveys_. [https://doi.org/10.1145/3769106](https://doi.org/10.1145/3769106). Covers subjective and objective methods from musicological, engineering, and HCI perspectives.
 8. Solak, A., Grötschla, F., Lanzendörfer, L. A., & Wattenhofer, R. (2025). **Benchmarking Music Generation Models and Metrics via Human Preference Studies.** ICASSP 2025. [https://doi.org/10.1109/ICASSP49660.2025.10887745](https://doi.org/10.1109/ICASSP49660.2025.10887745).
 9. Kader, F. B., & Karmaker, S. (2025). **A Survey on Evaluation Metrics for Music Generation.** [arXiv:2509.00051](https://arxiv.org/abs/2509.00051).
 
 ## Constraint-based and computational methods
 
-10. Anders, T., & Miranda, E. R. (2011). **Constraint Programming Systems for Modeling Music Theories and Composition.** *ACM Computing Surveys*. [https://doi.org/10.1145/1978802.1978809](https://doi.org/10.1145/1978802.1978809).
-11. Herremans, D., Chuan, C.-H., & Chew, E. (2017). **A Functional Taxonomy of Music Generation Systems.** *ACM Computing Surveys*, 50(5). [Author publication record](https://dorienherremans.com/biblio?f%5Bauthor%5D=17&o=asc&s=year).
-12. Herremans, D., & Chew, E. (2017). **MorpheuS: Generating Structured Music with Constrained Patterns and Tension.** *IEEE Transactions on Affective Computing*. [Author publication record](https://dorienherremans.com/biblio?f%5Bauthor%5D=12&f%5Btg%5D=M&o=desc&s=year).
+10. Anders, T., & Miranda, E. R. (2011). **Constraint Programming Systems for Modeling Music Theories and Composition.** _ACM Computing Surveys_. [https://doi.org/10.1145/1978802.1978809](https://doi.org/10.1145/1978802.1978809).
+11. Herremans, D., Chuan, C.-H., & Chew, E. (2017). **A Functional Taxonomy of Music Generation Systems.** _ACM Computing Surveys_, 50(5). [Author publication record](https://dorienherremans.com/biblio?f%5Bauthor%5D=17&o=asc&s=year).
+12. Herremans, D., & Chew, E. (2017). **MorpheuS: Generating Structured Music with Constrained Patterns and Tension.** _IEEE Transactions on Affective Computing_. [Author publication record](https://dorienherremans.com/biblio?f%5Bauthor%5D=12&f%5Btg%5D=M&o=desc&s=year).
 13. Russell, S., & Norvig, P. **Artificial Intelligence: A Modern Approach.** Pearson. A broad reference for search, planning, constraint satisfaction, and agent architectures.
 14. Mitchell, M. (1998). **An Introduction to Genetic Algorithms.** MIT Press. [MIT Press](https://mitpress.mit.edu/).
 15. Holland, J. H. (1992). **Adaptation in Natural and Artificial Systems.** MIT Press edition. [MIT Press](https://mitpress.mit.edu/).
