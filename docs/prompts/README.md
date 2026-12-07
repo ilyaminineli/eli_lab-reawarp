@@ -21,7 +21,9 @@ This folder contains reusable prompts for continuing the Intelligent Creative La
 
 ## Operating rules
 
-- Treat docs/strategy/INTELLIGENT_CREATIVE_LAB_VISION.md, docs/strategy/INTELLIGENCE_ARCHITECTURE.md and docs/strategy/ROADMAP_M35_M42.md as the current strategic package.
+- Treat [docs/STRATEGIC_REASSESSMENT_2026_12_07.md](../STRATEGIC_REASSESSMENT_2026_12_07.md), docs/strategy/INTELLIGENT_CREATIVE_LAB_VISION.md, docs/strategy/INTELLIGENCE_ARCHITECTURE.md and docs/strategy/ROADMAP_M35_M42.md as the current strategic package.
+- Before new implementation, verify tracked test files and latest Actions logs. A pytest no-files/zero-collected result is an M35 blocker; never count compile success as test success.
+- M27 Generator intent integration is already present via CompositionIntentEditor and MainWindow. Verify its live path and focus follow-on work on local multi-scale mutation scheduling rather than duplicating the UI/engine integration.
 - Treat the four IDM guides as governing creative principles, not as an implementation specification.
 - Treat current source code, tests and project fixtures as truth about what exists.
 - Distinguish implemented, partial, planned, gated and human-acceptance-open status.
