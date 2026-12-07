@@ -353,3 +353,9 @@ Research dates, model availability, license terms and repository state must be r
 The first proof is not a flashy AI music video. It is a composer entering a clear brief, selecting a real source, receiving a few well-explained candidates that preserve declared invariants, hearing them in context, selecting one and reopening the exact decision later.
 
 Once that loop is trusted in audio, the same intent/material/transformation/provenance architecture can support one carefully chosen audiovisual vertical slice.
+
+### Reassessment decision — 7 December 2026
+
+The first cross-modal proof should be an **offline visual-form study driven by a frozen Score and Arrangement**: selected phrase and section boundaries, motif returns, attention hand-offs and the ending map to a small deterministic visual scene plan. Musical beat references stay exact and native to Score; the visual plan owns frame-rate/timecode and visual state. Do not begin with real-time FFT wallpaper, a general video editor, video diffusion or an installation runtime.
+
+The shared Creative Work Graph is a lightweight index of Work, Material, Transformation, Candidate, Context/Experiment, Decision and Artifact references. It must not copy or replace complete Score events, sound-object patches, audio buffers or any future visual/motion-native data model. See [the 7 December strategic reassessment](../STRATEGIC_REASSESSMENT_2026_12_07.md).
