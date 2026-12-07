@@ -37,11 +37,15 @@ The tree contains clear existing seams including:
 
 The project uses Python 3.10+, NumPy as the only mandatory runtime dependency, optional extras for audio, analysis, MIDI, theory, soundfont, Pyo and UI, with PySide6/pyqtgraph as the desktop stack.
 
-### Reality-check caveat
+### Reality-check update — 7 December 2026
 
-The README/milestone prose and the 26 November roadmap re-audit are not fully consistent about M27 status. The audit says the brief/mutation data model exists, but an end-to-end Generator consumer, persistence/execution path and dedicated test coverage were not found at that audit. The latest 1 December commit must be rechecked before implementation. Treat current code and tests as authoritative; do not assume a design note or README bullet proves a complete workflow.
+The latest source inspection confirms that M27 does have an end-to-end Generator consumer: `CompositionIntentEditor` is mounted in `src/reawarp/ui/main_window.py`, generation compiles the brief and passes it to `ReawarpEngine.generate`, the project-apply path stores resolved intent in metadata, and the load path restores it. The old 26 November note that this consumer was not found is superseded.
 
-No claim is made here that the current app already has the proposed multimodal graph, semantic embedding service, AI agent, cross-modal rendering, or live installation runtime.
+The executable M27 adapter remains scoped to permitted `GenerationConfig` fields applied once per generation. The existence of event/pattern/phrase/section scope declarations does not mean those local runtime schedules have been implemented.
+
+A more serious current verification issue is that the audited recursive main tree has no tracked `tests/` or `test/` paths while `pyproject.toml` configures `testpaths = ["tests"]`. Main CI run #556 and strategy PR run #557 both fail at pytest collection with the no-files warning; package installation and `compileall` succeed, but downstream smoke steps are skipped. Do not claim current automated coverage until a meaningful test suite is restored and CI executes it.
+
+The repository does not yet implement the proposed Creative Work Graph, general proposal transaction kernel, semantic embedding service, autonomous creative agent, cross-modal rendering adapter or live installation runtime. Keep those capabilities proposed/research-gated until their milestones pass.
 
 ## 3. Layered architecture proposal
 
