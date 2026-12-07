@@ -848,3 +848,26 @@ The GitHub open-issues endpoint returned no open issues during this audit. The r
 6. **M24.7 and M34** remain research gates, not queued implementation tasks.
 
 Human listening and target-machine validation should proceed alongside these software priorities; they cannot be closed by code changes alone.
+
+---
+
+# Strategic successor direction — M35–M42
+
+The M27–M34 work remains the current musical-agency roadmap. The next strategy is maintained separately to avoid mixing delivered history with a broader product proposal.
+
+**Thesis:** evolve Reawarp into an inspectable creative systems laboratory whose core loop is intent → material → identity/constraints → proposal → deterministic render → human review → decision → provenance. Audio remains the first-class domain; audiovisual and interactive adapters are introduced only after this loop is proven.
+
+The proposed M35–M42 sequence is:
+- M35 — baseline reconciliation and acceptance closure;
+- M36 — creative proposal kernel and approval transactions;
+- M37 — material intelligence and semantic library;
+- M38 — hierarchical creative director and identity-aware development;
+- M39 — experiment memory and critical review loop;
+- M40 — audiovisual scene graph and first visual adapter;
+- M41 — interactive scene/performance runtime adapter;
+- M42 — multimodal and adaptive research gate.
+
+Do not read these IDs as completed work. Every milestone has explicit dependencies, non-goals and acceptance criteria in [the M35–M42 roadmap](strategy/ROADMAP_M35_M42.md). The broader product vision and technical contracts are in [the vision](strategy/INTELLIGENT_CREATIVE_LAB_VISION.md) and [architecture](strategy/INTELLIGENCE_ARCHITECTURE.md). Reusable analysis and implementation instructions are in [docs/prompts](../docs/prompts/README.md).
+
+**Execution order:** close M35 before M36; prove an audio-only M36–M39 loop before M40; keep M41/M42 gated by a concrete target, evidence and human evaluation.
+

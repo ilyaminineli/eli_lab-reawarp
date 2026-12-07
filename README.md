@@ -237,3 +237,10 @@ Benchmark and matched-listening tools live in `scripts/`: generation (M14), soun
 - [Advanced composition appendix](docs/guides/IDM_Advanced_Composition_and_Generation_Appendix.md).
 
 The IRO manifests and indexes are present in this repository, but the IRO WAV payloads are currently absent under `samples/Iro`; those manifest entries are metadata-only until the audio files are supplied.
+
+## Strategic direction
+
+- [Intelligent Creative Laboratory vision](docs/strategy/INTELLIGENT_CREATIVE_LAB_VISION.md) — product thesis, IDM-derived principles, intelligence modules and cross-domain workflows.
+- [Intelligence architecture](docs/strategy/INTELLIGENCE_ARCHITECTURE.md) — proposed contracts, module boundaries, AI safety, determinism and evaluation.
+- [M35–M42 strategic roadmap](docs/strategy/ROADMAP_M35_M42.md) — phased milestones, gates, acceptance criteria and non-goals.
+- [Strategy and development prompts](docs/prompts/README.md) — reusable Deep Research, audit, architecture, milestone and implementation prompts.

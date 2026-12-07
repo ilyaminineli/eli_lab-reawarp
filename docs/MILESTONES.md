@@ -218,3 +218,23 @@ The following documents are maintained separately from this delivered-milestone 
 The completed milestone history remains consolidated in this document. Future M27–M34 specifications are maintained in the dedicated roadmap so agents can work from a focused implementation brief.
 
 ---
+
+## Strategic extension — M35–M42 (proposed)
+
+The M27–M34 milestone family remains the record of the current composition, orchestration, sound-object, listening and arrangement work. The next product direction is a staged evolution toward an **intelligent creative laboratory**, while preserving the canonical Score-first audio engine and the IDM principles in the four governing guides.
+
+The M35–M42 strategy is proposed, not implemented. Its order is deliberate:
+
+1. **M35 — Baseline reconciliation and acceptance closure:** audit the latest code and tests, resolve status drift (including the M27 implementation discrepancy), and honestly close or schedule current Windows/listening acceptance.
+2. **M36 — Creative Proposal Kernel:** establish typed proposals, validation, preview, explicit human approval, candidate execution, provenance and rollback. Start rule-based; do not begin with an autonomous agent.
+3. **M37 — Material Intelligence:** improve deterministic descriptors and add optional local semantic retrieval with model/version provenance.
+4. **M38 — Hierarchical Creative Director:** extend identity-aware and permissioned development across event, phrase and section scales.
+5. **M39 — Experiment Memory:** connect candidates, contextual A/B, subtraction/invariance tests and human decisions into retrievable creative history.
+6. **M40 — Audiovisual vertical slice:** add a narrow scene/mapping adapter while leaving the Score and audio renderer untouched.
+7. **M41 — Interactive runtime adapter:** only for a selected installation/game/performance target, separate from offline authoring.
+8. **M42 — Multimodal research gate:** advance learned generation/adaptation only where a concrete problem, baseline, license and human evaluation justify it.
+
+**Gate:** M36–M39 must prove a useful audio-only proposal-to-audition-to-decision loop before M40 begins. M41 and M42 remain research/deployment gates, not committed feature promises.
+
+See [M35–M42 strategic roadmap](strategy/ROADMAP_M35_M42.md), [intelligent creative laboratory vision](strategy/INTELLIGENT_CREATIVE_LAB_VISION.md), [intelligence architecture](strategy/INTELLIGENCE_ARCHITECTURE.md) and [development prompts](../docs/prompts/README.md).
+

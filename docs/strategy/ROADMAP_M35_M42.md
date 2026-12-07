@@ -1,0 +1,353 @@
+# Reawarp — Strategic Roadmap M35–M42
+**Successor strategy to the M27–M34 roadmap**
+**Planning baseline:** 7 December 2026
+**Status:** Proposed milestones. Scope and sequencing must be revalidated against the code at the start of each milestone.
+
+## 1. Purpose and relationship to existing milestones
+
+M27–M34 remain the historical/current milestone family for intent, phrase grammar, perceptual orchestration, transitions/endings, sound objects, critical listening, arrangement and research gates. Do not renumber, erase or retroactively claim those milestones complete.
+
+M35–M42 describe the next strategic layer: first close current acceptance and integration gaps, then build a small inspectable intelligence loop, then prove one cross-modal use case. This roadmap is subordinate to:
+- the four IDM guides in docs/guides;
+- the existing canonical Score and project/archive contracts;
+- docs/MILESTONES.md for actual implementation status;
+- docs/strategy/INTELLIGENT_CREATIVE_LAB_VISION.md;
+- docs/strategy/INTELLIGENCE_ARCHITECTURE.md.
+
+The new direction is not “add AI everywhere.” It is to make Reawarp better at understanding material relationships, proposing meaningful transformations and preserving creative learning.
+
+## 2. Hard sequencing rules
+
+1. Do not start multimodal model integration before M35 closes the code/status audit and the existing listening/performance gates are planned.
+2. Do not build a general autonomous agent. Build a proposal/approval/execute transaction first.
+3. Do not put learned models in the deterministic core or mandatory install.
+4. Do not replace the canonical Score with a cross-domain graph.
+5. Do not ship embeddings before defining source identity, cache keys, model revision, local/offline operation and human review.
+6. Do not make a model-generated candidate the active project without explicit approval.
+7. Do not use one numerical score to select the best artistic candidate.
+8. Every new milestone needs a real creative use case, a smallest vertical slice, target-machine validation and human listening/review.
+
+## 3. Priority overview
+
+| Priority | Milestones | Outcome |
+|---|---|---|
+| P0 — Trust the baseline | M35 | Correct status, repaired integrations, documented listening/performance evidence |
+| P1 — Safe intelligence | M36 | Typed proposal pipeline with preview, approval, execution, provenance and rollback |
+| P1 — Understand material | M37 | Searchable material descriptors and optional local semantic retrieval |
+| P2 — Musical agency | M38 | Hierarchical, identity-aware development planner across event/phrase/section scales |
+| P2 — Learn from experiments | M39 | Candidate experiment history, review retrieval and non-invasive preference evidence |
+| P3 — Cross-modal proof | M40 | Narrow deterministic audio-to-visual scene mapping and offline render/export |
+| P4 — Interactive systems | M41 | Separate bounded runtime adapter for installation/game/performance experiments |
+| P4 — Research frontier | M42 | Carefully gated multimodal generation, active search and adaptive co-creation research |
+
+## 4. M35 — Baseline Reconciliation and Acceptance Closure
+
+**Priority:** P0
+**Purpose:** establish a trustworthy baseline before introducing new intelligence.
+**Dependencies:** current main branch and M27–M34 code/docs.
+**Impact:** Very high.
+**Difficulty:** Medium.
+**Risk:** Low-to-medium; risk comes from discovering hidden integration and status inconsistencies.
+
+### Scope
+- Re-audit the latest target branch, actual code paths, tests, project fixtures and latest CI.
+- Reconcile the inconsistency between the high-level milestone table and the 26 November re-audit—especially M27 brief integration status.
+- Create an accurate feature matrix separating implemented, partial, planned, research-gated and human-acceptance-open capabilities.
+- Verify M27 end-to-end before claiming it is usable: brief → UI/API → material resolution → mutation permissions → project persistence → proposal/generation → provenance.
+- Recheck M28 phrase edge cases and sound-object-aware integration; M29 focus/recede and figure-ground semantics; M30 transitions/endings; M31 object print lineage; M32 full-FX context and diagnostics; M33 arrangement/print suitability.
+- Complete or explicitly schedule target-Windows 30/180-second 48 kHz profiling, Pyo listening and the human music review sessions.
+- Produce a small representative listening/evaluation corpus with source hashes and permission notes.
+
+### Acceptance criteria
+- One authoritative status table is correct against implementation and tests.
+- Every M27–M33 row has evidence, open work and a named owner/next action.
+- Existing project fixtures open without data loss; no schema migration occurs without a fixture and rollback plan.
+- Target-Windows performance and Pyo/human listening status is reported honestly (passed, failed, blocked or not run).
+- No new model dependency is introduced as part of this milestone.
+
+### Non-goals
+- No new generator family.
+- No app rewrite.
+- No ML/LLM integration.
+- No speculative new FX topology.
+
+## 5. M36 — Creative Proposal Kernel and Approval Transactions
+
+**Priority:** P1
+**Purpose:** make intelligence safe and inspectable before it becomes powerful.
+**Dependencies:** M35; reuse existing brief, project, variation, Score and provenance models.
+**Impact:** Very high.
+**Difficulty:** Medium.
+**Risk:** Medium; schema and UI transaction boundaries need care.
+
+### Scope
+- Define versioned proposal, validation report, approved plan, candidate and experiment contracts.
+- Create a proposal service that can be deterministic/rule-based at first.
+- Validate target revision, source identity, mutation permissions, seed policy, allowed fields and resource bounds.
+- Show human-readable and machine-readable diffs in the UI.
+- Add explicit preview, approve, reject, apply, freeze, branch and restore actions.
+- Ensure candidate rendering writes to a new artifact and never modifies source stems or active Score.
+- Add provenance for every proposal and decision, including rejected proposals when useful.
+- Provide a capability registry with an unavailable state for optional providers.
+
+### Acceptance criteria
+- Invalid, stale, unbounded or unauthorized proposals cannot execute.
+- Approving one candidate leaves all unrelated Score regions and frozen phrases unchanged.
+- Candidate rendering is reproducible under the declared engine/environment contract.
+- Rejected proposals and human decisions are preserved in a project experiment log.
+- Core generation and existing projects work with all ML providers absent.
+- Undo/restore and archive round-trip work.
+
+### Non-goals
+- No unconstrained tool-using agent.
+- No free-form code execution.
+- No automatic edit of the active project.
+- No dependency on any particular LLM.
+
+## 6. M37 — Material Intelligence and Semantic Library
+
+**Priority:** P1
+**Purpose:** help creators discover and understand material in their own library.
+**Dependencies:** M35; preferably the M36 proposal/provenance contracts.
+**Impact:** High.
+**Difficulty:** Medium-to-high.
+**Risk:** Medium due to model runtime, storage, licensing and feature semantics.
+
+### Scope
+- Audit existing sample descriptors and similarity search first; do not duplicate features already present.
+- Standardise deterministic descriptors: duration, sample rate/channels, peak/RMS, onset/transient profile, spectral envelope, centroid/bandwidth/flatness, pitch/noise summary and spatial properties.
+- Introduce versioned AnalysisRecord with source hash, extractor/version, settings, feature windows and confidence.
+- Add optional local audio embedding provider behind a provider interface.
+- Support searches by tags, descriptors, text query (if encoder installed), similarity to selected material and contrastive query pairs.
+- Show why a result was retrieved and let the user correct tags/annotations.
+- Make indexing cancellable, resumable and non-destructive.
+
+### Acceptance criteria
+- Existing library works without model extras.
+- Feature extraction is repeatable for a fixed config and records analysis provenance.
+- Cache invalidates when source hash, extractor version or configuration changes.
+- Semantic results are visibly marked as model-derived with model ID/revision and similarity score; score is not described as artistic quality.
+- Human annotations override neither source data nor historical analysis.
+- Offline search works after model download; no network access occurs implicitly.
+- Target-Windows indexing cost and storage are benchmarked on a representative library.
+
+### Non-goals
+- No generative audio model in the default app.
+- No external upload of private material.
+- No automatic training/fine-tuning on the user's library.
+- No mandatory GPU.
+
+## 7. M38 — Hierarchical Creative Director and Identity-Aware Development
+
+**Priority:** P2
+**Purpose:** evolve the composition system from generation settings into structured development over time.
+**Dependencies:** M35, M36; use M28/M29/M30 foundations.
+**Impact:** Very high.
+**Difficulty:** High.
+**Risk:** Medium-to-high because musical usefulness cannot be established by tests alone.
+
+### Scope
+- Extend M27 mutation permissions from generation-level fields to explicitly supported event/pattern/phrase/section scales.
+- Maintain distinct memory, seed streams, update cadence and decision boundaries per stable role/object/scale.
+- Use identity descriptors to protect motif invariants while proposing contrastive changes.
+- Plan phrase functions and section development: presentation, continuation, departure, suspension, arrival, interruption, reprise and exit.
+- Include pulse/reference policy, expected return, energy/density distinction, foreground/background and negative space.
+- Reuse current candidate generation, transition/ending grammar and arrangement objects.
+- Support different plans: stable anchor/unstable surface, stable surface/moving anchor, open form, or deliberate anchorlessness.
+- Make no-change repetition an explicit valid proposal.
+
+### Acceptance criteria
+- Re-generating one role or phrase cannot change frozen or unrelated material.
+- Every proposal lists changed and preserved identity dimensions.
+- Same brief + same snapshot + same generator + same seed reproduces candidate plans.
+- Musical examples demonstrate coherent phrase/section development rather than only more event density.
+- Composer can inspect, edit, reject, freeze and branch at every supported scale.
+- Human listening sessions assess identity, pacing, surprise, development and negative space.
+
+### Non-goals
+- No neural model decides the form.
+- No fixed bar-count grammar.
+- No universal structure template.
+- No automatic “best composition” ranker.
+
+## 8. M39 — Experiment Memory and Critical Review Loop
+
+**Priority:** P2
+**Purpose:** turn creative iteration into cumulative, retrievable knowledge.
+**Dependencies:** M36; M32/M23 listening and candidate services.
+**Impact:** High.
+**Difficulty:** Medium.
+**Risk:** Medium; avoid overfitting to sparse user ratings.
+
+### Scope
+- Unify candidate genealogy, critical listening sessions, A/B contexts, technical diagnostics and human decisions.
+- Add experiments with one clearly stated question, a baseline, controlled change, expected observation and review.
+- Support role subtraction, invariance probes, counterfactual variants and context-aware listening.
+- Add retrieval of prior experiments by material, motif, transformation, question and decision.
+- Optionally derive lightweight preference evidence from keep/reject/revise patterns, but show the evidence and allow it to be disabled/reset.
+- Keep human notes distinct from model-generated summaries.
+
+### Acceptance criteria
+- Experiment records round-trip and point to exact candidate and project revisions.
+- A past decision can be reproduced or auditioned from the archived artifacts.
+- Blind A/B and context order are recorded without exposing candidate labels during the blind pass.
+- No preference model automatically changes generation parameters.
+- A composer can export a readable experiment report and continue the work offline.
+
+### Non-goals
+- No reinforcement learning from a small number of clicks.
+- No opaque user profile.
+- No single scalar artistic preference model.
+- No automatic deletion of rejected branches.
+
+## 9. M40 — Audiovisual Scene Graph and First Visual Adapter
+
+**Priority:** P3
+**Purpose:** prove that Reawarp's identity/phrase/attention concepts can coordinate a second medium.
+**Dependencies:** M36 proposal transactions; M38 phrase/motif identity; one concrete visual use case and a chosen export/render target.
+**Impact:** High for audiovisual performance/MV work.
+**Difficulty:** High.
+**Risk:** High; keep this narrow.
+
+### Scope
+- Define a small Creative Work Graph subset for material, identity, role, temporal span, transformation, candidate and provenance.
+- Keep the Score and audio renderer unchanged.
+- Add a visual scene/clip plan with frame-rate/timecode and native visual objects.
+- Map phrase functions and role/attention changes to visual pacing and figure/ground.
+- Add artist-editable mappings from sound-object properties (transient, resonance, decay, spatial movement) to visual behaviours.
+- Render a deterministic offline visual study or edit decision list before implementing real-time GPU visuals.
+- Verify exact alignment against rendered audio and preserve source clip references/hashes.
+
+### Acceptance criteria
+- A short audiovisual vertical slice can be reopened and rendered from the saved project.
+- Visual changes are traceable to musical phrase/role/gesture refs.
+- Audio remains byte-/event-identical when only visual parameters change.
+- Same plan and declared renderer version produce the same timing and mapping.
+- Human review confirms the result is an intentional audiovisual composition, not an FFT wallpaper.
+- No mandatory video-generation model or external service is required.
+
+### Non-goals
+- No replacement for the dedicated real-time AV Translator project.
+- No general video editor or NLE.
+- No video diffusion model in the first slice.
+- No forced 3D scene graph.
+
+## 10. M41 — Interactive Scene and Performance Runtime Adapter
+
+**Priority:** P4
+**Purpose:** compile a selected authored work into a bounded interactive installation, game-audio or performance system.
+**Dependencies:** M40; stable event/scene contracts and a concrete deployment environment.
+**Impact:** Potentially high.
+**Difficulty:** Very high.
+**Risk:** High, especially timing, device, safety and runtime reliability.
+
+### Scope
+- Separate offline authoring from runtime execution.
+- Compile approved creative plans into bounded state machines and event bindings.
+- Define external event sources, clocks, debounce/hysteresis, reset/panic, timeout and resource budgets.
+- Keep runtime logic deterministic under a supplied event sequence; adaptive variation must have explicit seed and bounds.
+- Provide a safe export format and test harness for runtime replay.
+- Integrate with OSC/MIDI/lighting or a game engine only after one concrete target is selected.
+
+### Acceptance criteria
+- Same initial state, seed and event stream reproduce the same state/output sequence.
+- Invalid or excessive events are handled safely.
+- Reset/panic and graceful shutdown are tested.
+- Runtime can continue or fail gracefully when an optional model/device is unavailable.
+- Offline authored version and interactive runtime version retain shared provenance.
+
+### Non-goals
+- No general game engine.
+- No arbitrary generated scripts.
+- No unbounded real-time model inference.
+- No direct hardware control without explicit safety bounds.
+
+## 11. M42 — Multimodal and Adaptive Research Gate
+
+**Priority:** P4 / research-only until evidence supports implementation.
+**Purpose:** evaluate advanced models and active-search methods where deterministic/rule-based methods have a demonstrated limitation.
+**Dependencies:** a written problem statement, M35–M41 evidence and representative datasets.
+**Impact:** Unknown until validated.
+**Difficulty:** Very high.
+**Risk:** Very high.
+
+### Candidate research
+- Cross-modal audio/text/image/video embeddings for material retrieval.
+- Audio-conditioned visual generation and visual-conditioned sound-object design.
+- Active learning or Bayesian search to select the next useful candidate to audition.
+- Evolutionary search with a human-defined objective vector and diversity preservation.
+- Artist-specific adaptive systems with explicit user-controlled training data and opt-out.
+- Learned audio perception/attention estimates, evaluated against human observations.
+- Optional generative audio model as a source-material generator, not as a substitute for Score.
+
+### Acceptance criteria
+- A concrete problem cannot be solved adequately with current rules/descriptors.
+- A reproducible baseline and representative test set exist.
+- Model, weights, licenses, data provenance and hardware needs are verified.
+- Model output is optional, inspectable, reversible and never directly mutates the active project.
+- Human evaluation demonstrates a useful new capability, not merely novelty.
+- Performance and privacy costs are acceptable.
+
+### Non-goals
+- No blanket “AI mode”.
+- No cloud-first architecture.
+- No mandatory fine-tuning.
+- No autonomous creative replacement.
+
+## 12. Smallest demonstrable vertical slice
+
+The first useful slice should be audio-only and deliberately modest:
+
+1. Open an existing project with a frozen phrase and identifiable motif.
+2. Load a brief that says which motif dimensions must remain unchanged and which may change.
+3. Ask for three bounded alternatives testing different transformations.
+4. Display each candidate's changed/preserved dimensions, seed, parent revision and expected audition.
+5. Render candidates through the existing Score/audio pipeline.
+6. Audition each candidate in the same predecessor/successor context with matched loudness.
+7. Record a human decision and short note.
+8. Freeze or branch the chosen variant.
+9. Close and reopen the project; verify the source, candidate and decision lineage.
+
+This proves the core value proposition without requiring a neural model. A local semantic embedding provider can be added later as a distinct optional slice.
+
+## 13. Cross-milestone evidence gates
+
+Before moving from one phase to the next, attach:
+- source-code audit and module ownership map;
+- schema and migration notes;
+- unit/property/regression test results;
+- deterministic replay evidence;
+- source immutability and provenance evidence;
+- target-machine resource measurements;
+- sample project and rendered outputs;
+- human listening/viewing session report;
+- known failures and limitations;
+- rollback and disable path.
+
+## 14. Explicitly defer
+
+- General autonomous agents with repository/project write access.
+- Opaque full-track music generation replacing Score.
+- Real-time audio ML in the audio callback.
+- General-purpose DAW/editor conversion.
+- Arbitrary DSP/plugin graph before a musical use case.
+- Full multimodal graph before the first audio proposal loop.
+- Video diffusion, 3D, VR/AR, game runtime and lighting output in parallel.
+- Personal preference learning before there are sufficient curated observations and user controls.
+- Automatic mixing/mastering claims.
+- Any model dependency whose license, weights, platform or privacy conditions are unresolved.
+
+## 15. Strategy metrics
+
+Use engineering/product measures that do not masquerade as artistic quality:
+- time from brief to first useful candidate;
+- proportion of candidates that are valid under mutation contracts;
+- number of unrelated events changed (target zero);
+- reproducibility/reopen success;
+- number of auditions needed to identify a useful direction;
+- user ability to explain the candidate delta;
+- percentage of candidate decisions with complete provenance;
+- startup, memory, indexing and render costs;
+- qualitative human report on identity, surprise, context, pacing and usefulness.
+
+The success criterion is not that the system makes the most music. It is that it makes creative exploration more deliberate, legible, reusable and surprising while leaving artistic decisions with the creator.
