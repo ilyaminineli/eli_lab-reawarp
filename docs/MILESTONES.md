@@ -249,4 +249,3 @@ The M35–M42 strategy is proposed, not implemented. Its order is deliberate:
 **Gate:** M36–M39 must prove a useful audio-only proposal-to-audition-to-decision loop before M40 begins. M41 and M42 remain research/deployment gates, not committed feature promises.
 
 See [M35–M42 strategic roadmap](strategy/ROADMAP_M35_M42.md), [intelligent creative laboratory vision](strategy/INTELLIGENT_CREATIVE_LAB_VISION.md), [intelligence architecture](strategy/INTELLIGENCE_ARCHITECTURE.md) and [development prompts](../docs/prompts/README.md).
-

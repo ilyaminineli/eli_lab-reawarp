@@ -4,10 +4,11 @@ You are conducting a deep strategic and technical analysis of ELI LAB Reawarp.
 
 Repository: https://github.com/ilyaminineli/eli_lab-reawarp
 Strategy documents:
+
 - docs/strategy/INTELLIGENT_CREATIVE_LAB_VISION.md
 - docs/strategy/INTELLIGENCE_ARCHITECTURE.md
 - docs/strategy/ROADMAP_M35_M42.md
-Governing creative references:
+  Governing creative references:
 - docs/guides/IDM_Field_Guide_for_Composers_Producers_and_Programmers.md
 - docs/guides/IDM_Composition_Atlas_Patterns_Phrases_and_Track_Structures.md
 - docs/guides/IDM_Sound_Design_Synthesis_and_Hybrid_Sound_Architecture.md
@@ -24,12 +25,12 @@ Do not start from a generic AI-product template. The system should help a creato
 1. Inspect the actual current branch, commit SHA, recent commit history, repository tree, source modules, tracked test paths, fixtures, README, all relevant docs and CI workflows. Verify whether the pytest `testpaths` directory actually exists in the tracked tree.
 2. Inspect the latest main and relevant PR Actions runs, including job steps and logs. Distinguish install/compile success from pytest collection, test execution and downstream smoke steps. A no-tests-collected exit is a blocking test-suite/repository-integrity issue, not a passing regression run.
 3. Reconstruct an implementation/status matrix. For every claim label it implemented, partial, proposed, research-gated, blocked or human-acceptance-open. Cite file paths, actual consumers/call paths, tracked tests and current CI evidence. Source presence is not proof of end-to-end use or test coverage.
-3. Re-read the four IDM guides and derive each proposal from an explicit principle: identity, expectation, nested time, phrase grammar, motif relationships, sound-object identity, perceptual attention, masking, negative space, hierarchy, transformation, listening and closure.
-4. Inspect the existing M27–M34 implementation and outstanding acceptance gaps. Trace the actual M27 CompositionIntentEditor → MainWindow → ReawarpEngine.generate path and project metadata save/restore path before proposing more M27 UI/engine integration. Distinguish the delivered GenerationConfig-level adapter from undeveloped local event/pattern/phrase/section mutation scheduling. Do not assume old roadmap summaries are current.
-5. Research current primary papers, model cards, open-source repositories, product documentation and creative works. Prefer 2024–2026 sources where relevant. Verify current availability and distinguish publication date, model/release date and event date.
-6. For every ML/DSP/software candidate, verify code license separately from weight/model terms, training-data disclosure, platform support, Python compatibility, offline operation, CPU/GPU requirements, wheel availability, maintenance and performance.
-7. Compare a rule-based baseline against any learned/LLM approach. Do not recommend a model unless it solves a named problem better than a transparent baseline.
-8. Produce an updated proposal with architecture, typed interfaces, data contracts, example workflows, phases, dependencies, tests, risks and non-goals.
+4. Re-read the four IDM guides and derive each proposal from an explicit principle: identity, expectation, nested time, phrase grammar, motif relationships, sound-object identity, perceptual attention, masking, negative space, hierarchy, transformation, listening and closure.
+5. Inspect the existing M27–M34 implementation and outstanding acceptance gaps. Trace the actual M27 CompositionIntentEditor → MainWindow → ReawarpEngine.generate path and project metadata save/restore path before proposing more M27 UI/engine integration. Distinguish the delivered GenerationConfig-level adapter from undeveloped local event/pattern/phrase/section mutation scheduling. Do not assume old roadmap summaries are current.
+6. Research current primary papers, model cards, open-source repositories, product documentation and creative works. Prefer 2024–2026 sources where relevant. Verify current availability and distinguish publication date, model/release date and event date.
+7. For every ML/DSP/software candidate, verify code license separately from weight/model terms, training-data disclosure, platform support, Python compatibility, offline operation, CPU/GPU requirements, wheel availability, maintenance and performance.
+8. Compare a rule-based baseline against any learned/LLM approach. Do not recommend a model unless it solves a named problem better than a transparent baseline.
+9. Produce an updated proposal with architecture, typed interfaces, data contracts, example workflows, phases, dependencies, tests, risks and non-goals.
 
 ## Product/creative questions
 

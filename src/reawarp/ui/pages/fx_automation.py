@@ -62,9 +62,11 @@ class FXAutomationEditor(QGroupBox):
         root.addLayout(lane_row)
 
         self.table = QTableWidget(0, 3)
-        self.table.setHorizontalHeaderLabels(["BEAT", "VALUE", "CURVE TO NEXT"])
+        self.table.setHorizontalHeaderLabels(
+            ["BEAT", "VALUE", "CURVE TO NEXT"])
         self.table.horizontalHeader().setStretchLastSection(True)
-        self.table.setSelectionBehavior(QTableWidget.SelectionBehavior.SelectRows)
+        self.table.setSelectionBehavior(
+            QTableWidget.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QTableWidget.SelectionMode.SingleSelection)
         self.table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
         self.table.setMaximumHeight(142)
@@ -111,7 +113,8 @@ class FXAutomationEditor(QGroupBox):
         files.addStretch(1)
         root.addLayout(files)
 
-        self.status = QLabel("No automation lanes. Static routing remains in control.")
+        self.status = QLabel(
+            "No automation lanes. Static routing remains in control.")
         self.status.setObjectName("muted")
         self.status.setWordWrap(True)
         root.addWidget(self.status)
@@ -160,7 +163,8 @@ class FXAutomationEditor(QGroupBox):
 
     def _refresh_table(self, *_args: Any) -> None:
         target = self._target()
-        points = self._automation.get("lanes", {}).get(target, []) if target else []
+        points = self._automation.get("lanes", {}).get(
+            target, []) if target else []
         self.table.setRowCount(len(points))
         for row, point in enumerate(points):
             values = (
@@ -170,7 +174,8 @@ class FXAutomationEditor(QGroupBox):
             )
             for column, value in enumerate(values):
                 item = QTableWidgetItem(value)
-                item.setFlags(Qt.ItemFlag.ItemIsSelectable | Qt.ItemFlag.ItemIsEnabled)
+                item.setFlags(Qt.ItemFlag.ItemIsSelectable |
+                              Qt.ItemFlag.ItemIsEnabled)
                 self.table.setItem(row, column, item)
         self.table.clearSelection()
         self._select_point()
@@ -222,7 +227,8 @@ class FXAutomationEditor(QGroupBox):
             index != row and abs(float(item["beat"]) - updated["beat"]) < 1e-6
             for index, item in enumerate(points)
         ):
-            self.status.setText("Another point already uses that beat position.")
+            self.status.setText(
+                "Another point already uses that beat position.")
             return
         points[row] = updated
         points.sort(key=lambda item: float(item["beat"]))
@@ -249,7 +255,8 @@ class FXAutomationEditor(QGroupBox):
     def _select_point(self) -> None:
         target = self._target()
         row = self.table.currentRow()
-        points = self._automation.get("lanes", {}).get(target, []) if target else []
+        points = self._automation.get("lanes", {}).get(
+            target, []) if target else []
         if row < 0 or row >= len(points):
             self.update_button.setEnabled(False)
             self.remove_button.setEnabled(False)
@@ -285,7 +292,8 @@ class FXAutomationEditor(QGroupBox):
         if not path:
             return
         try:
-            saved = save_fx_automation(path, self.automation(), self._stem_names)
+            saved = save_fx_automation(
+                path, self.automation(), self._stem_names)
         except Exception as exc:
             QMessageBox.warning(self, "FX automation", str(exc))
             return

@@ -90,8 +90,10 @@ def _control_curve(
     )
     if not len(sampled.frames):
         return None
-    frames = np.arange(scheduled.start_frame, scheduled.end_frame, dtype=np.float64)
-    values = np.interp(frames, sampled.frames, sampled.values).astype(np.float32)
+    frames = np.arange(scheduled.start_frame,
+                       scheduled.end_frame, dtype=np.float64)
+    values = np.interp(frames, sampled.frames,
+                       sampled.values).astype(np.float32)
     active_samples = (
         np.ones(len(sampled.frames), dtype=bool)
         if sampled.active is None
@@ -131,7 +133,8 @@ def _apply_musical_controls(
     audio = np.asarray(signal, dtype=np.float32).reshape(-1).copy()
     if not len(audio):
         return audio
-    cutoff = _control_curve(controls, "synth.cutoff", scheduled, sample_rate, 0.0)
+    cutoff = _control_curve(controls, "synth.cutoff",
+                            scheduled, sample_rate, 0.0)
     if cutoff is not None:
         cutoff_values, cutoff_active = cutoff
         if np.any(cutoff_active):
@@ -148,7 +151,8 @@ def _apply_musical_controls(
                 audio = filtered
             else:
                 resonance_values, resonance_active = resonance
-                resonance_values = np.where(resonance_active, resonance_values, 0.0)
+                resonance_values = np.where(
+                    resonance_active, resonance_values, 0.0)
                 amount = np.clip(resonance_values, 0.0, 1.0)
                 audio = filtered + (audio - filtered) * amount
     gain = _control_curve(controls, "synth.gain", scheduled, sample_rate, 1.0)
@@ -170,7 +174,8 @@ def _select_profile(
         if configured not in catalogue:
             raise ValueError(f"unknown {role} synthesis profile: {configured}")
         return configured
-    rng = np.random.default_rng(derive_seed(root_seed, f"score-voice-profile:{role}"))
+    rng = np.random.default_rng(derive_seed(
+        root_seed, f"score-voice-profile:{role}"))
     return select_profile_name("auto", catalogue, rng, auto_choices=automatic_choices)
 
 
@@ -215,9 +220,11 @@ def _melody_renderer(config: GenerationConfig) -> ScoreVoiceRenderer:
             else 0.0
         )
         register = float(
-            parameters.get("register_semitones", config.melody_register_semitones)
+            parameters.get("register_semitones",
+                           config.melody_register_semitones)
         )
-        frequency = float(frequency) * (2.0 ** ((register + pitch_lane) / 12.0))
+        frequency = float(frequency) * \
+            (2.0 ** ((register + pitch_lane) / 12.0))
         gate_value = parameters.get("gate_duration_beats")
         if gate_value is None:
             gate_frames = scheduled.duration_frames
@@ -232,15 +239,20 @@ def _melody_renderer(config: GenerationConfig) -> ScoreVoiceRenderer:
             except (TypeError, ValueError, ZeroDivisionError):
                 gate_frames = scheduled.duration_frames
         gate_seconds = gate_frames / float(sample_rate)
-        attack_seconds = _event_control_value(controls, "synth.attack", scheduled)
-        decay_seconds = _event_control_value(controls, "synth.decay", scheduled)
-        release_seconds = _event_control_value(controls, "synth.release", scheduled)
+        attack_seconds = _event_control_value(
+            controls, "synth.attack", scheduled)
+        decay_seconds = _event_control_value(
+            controls, "synth.decay", scheduled)
+        release_seconds = _event_control_value(
+            controls, "synth.release", scheduled)
         vibrato_depth = (
-            _event_control_value(controls, "synth.modulation.depth", scheduled, 0.0)
+            _event_control_value(
+                controls, "synth.modulation.depth", scheduled, 0.0)
             or 0.0
         )
         vibrato_rate = (
-            _event_control_value(controls, "synth.modulation.rate", scheduled, 5.0)
+            _event_control_value(
+                controls, "synth.modulation.rate", scheduled, 5.0)
             or 0.0
         )
         vibrato_depth_semitones = float(np.clip(vibrato_depth, 0.0, 1.0)) * 0.5
@@ -251,7 +263,8 @@ def _melody_renderer(config: GenerationConfig) -> ScoreVoiceRenderer:
         partial_balance = _event_control_value(
             controls, "synth.partial.balance", scheduled
         )
-        grain_size_ms = _event_control_value(controls, "synth.grain.size", scheduled)
+        grain_size_ms = _event_control_value(
+            controls, "synth.grain.size", scheduled)
         grain_position = _event_control_value(
             controls, "synth.grain.position", scheduled
         )
@@ -260,15 +273,18 @@ def _melody_renderer(config: GenerationConfig) -> ScoreVoiceRenderer:
         )
         rng = _event_rng(event, config.seed, "melody")
         brightness = float(
-            np.clip(parameters.get("brightness", config.tonal_brightness), 0.0, 1.0)
+            np.clip(parameters.get("brightness",
+                    config.tonal_brightness), 0.0, 1.0)
         )
         instability = float(
             np.clip(
-                parameters.get("instability", config.arrangement_instability), 0.0, 1.0
+                parameters.get(
+                    "instability", config.arrangement_instability), 0.0, 1.0
             )
         )
         if config.synth_palette == "subtractive":
-            profile = str(parameters.get("synthesis_profile") or selected_profile)
+            profile = str(parameters.get("synthesis_profile")
+                          or selected_profile)
             audio = render_subtractive_note(
                 frequency,
                 sample_rate,
@@ -285,7 +301,8 @@ def _melody_renderer(config: GenerationConfig) -> ScoreVoiceRenderer:
                 vibrato_rate_hz=vibrato_rate_hz,
             )
         elif config.synth_palette in {"hybrid", "fm"}:
-            profile = str(parameters.get("synthesis_profile") or selected_profile)
+            profile = str(parameters.get("synthesis_profile")
+                          or selected_profile)
             audio = render_fm_note(
                 frequency,
                 sample_rate,
@@ -345,7 +362,8 @@ def _percussion_renderer(
             return np.zeros(0, dtype=np.float32)
         source_kind = str(parameters.get("source_kind", "")).casefold()
         duration = frames / float(sample_rate)
-        synth_gain = float(np.clip(parameters.get("synth_gain", 1.0), 0.0, 1.0))
+        synth_gain = float(
+            np.clip(parameters.get("synth_gain", 1.0), 0.0, 1.0))
         # Sample-only suppression is encoded by a prepared event's synth_gain=0.
         # Without a configured sample bank, preserve the legacy synth fallback.
         if synth_gain <= 0.0:
@@ -354,7 +372,8 @@ def _percussion_renderer(
         rng = _event_rng(event, config.seed, f"percussion:{role}")
         if role == "break":
             subrole = (
-                source_kind if source_kind in {"kick", "snare", "hat"} else "snare"
+                source_kind if source_kind in {
+                    "kick", "snare", "hat"} else "snare"
             )
             selected = (
                 selected_profile.get(subrole, "909_crack")
@@ -410,7 +429,8 @@ def _percussion_renderer(
                         else "metal_tick"
                     ),
                 }
-                voice = str(parameters.get("synthesis_voice") or defaults[role])
+                voice = str(parameters.get(
+                    "synthesis_voice") or defaults[role])
                 pitch_hz = parameters.get("pitch_hz")
                 if pitch_hz is None:
                     if role == "kick" and profile in KICK_PROFILES:
@@ -423,7 +443,8 @@ def _percussion_renderer(
                     pitch_hz = float(pitch_hz) * float(
                         parameters.get("synthesis_pitch_ratio", 1.0)
                     )
-                synth_duration = {"kick": 0.19, "snare": 0.17, "hat": 0.085}[role]
+                synth_duration = {"kick": 0.19,
+                                  "snare": 0.17, "hat": 0.085}[role]
                 audio = render_synthetic_percussion(
                     voice,
                     sample_rate,
@@ -447,10 +468,12 @@ def _percussion_renderer(
 
         scale = float(parameters.get("synthesis_velocity_scale", 1.0))
         if role == "break":
-            scale *= {"kick": 0.82, "snare": 0.78, "hat": 0.90}.get(subrole, 1.0)
+            scale *= {"kick": 0.82, "snare": 0.78,
+                      "hat": 0.90}.get(subrole, 1.0)
         audio = _fit_frames(audio, frames) * np.float32(synth_gain * scale)
         if "synth.gain" in controls.target_ids:
-            audio = _apply_musical_controls(audio, scheduled, sample_rate, controls)
+            audio = _apply_musical_controls(
+                audio, scheduled, sample_rate, controls)
         return audio
 
     return render
@@ -474,7 +497,8 @@ def build_production_voice_renderers(
         ("snare", config.snare_profile, SNARE_PROFILES, AUTO_SNARE_PROFILES),
         ("hat", config.hat_profile, HAT_PROFILES, AUTO_HAT_PROFILES),
     ):
-        selected = _select_profile(configured, catalogue, choices, config.seed, role)
+        selected = _select_profile(
+            configured, catalogue, choices, config.seed, role)
         renderers[role] = _percussion_renderer(role, config, selected)
     break_profiles = {
         "kick": _select_profile(

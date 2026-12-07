@@ -49,7 +49,8 @@ class MotifResolutionRecord:
                 "a motif identity dimension cannot be both preserved and changed"
             )
         if set(preserved) | set(changed) != set(MOTIF_IDENTITY_DIMENSIONS):
-            raise ValueError("motif identity contract must declare all six dimensions")
+            raise ValueError(
+                "motif identity contract must declare all six dimensions")
         object.__setattr__(
             self,
             "preserved_dimensions",
@@ -118,7 +119,8 @@ class MotifResolutionPlan:
 
     def __post_init__(self) -> None:
         if not self.motif_id or not self.tuning_id or not self.voice_id:
-            raise ValueError("motif resolution requires motif, tuning, and voice IDs")
+            raise ValueError(
+                "motif resolution requires motif, tuning, and voice IDs")
         if (
             not math.isfinite(float(self.tuning_reference_pitch))
             or not math.isfinite(float(self.tuning_reference_frequency_hz))
@@ -131,14 +133,16 @@ class MotifResolutionPlan:
             raise ValueError("motif resolution tuning data is invalid")
         events = tuple(self.events)
         if any(not isinstance(item, MusicalEvent) for item in events):
-            raise ValueError("motif resolution events must be MusicalEvent records")
+            raise ValueError(
+                "motif resolution events must be MusicalEvent records")
         if any(
             item.voice_id != self.voice_id
             or item.kind != "note"
             or item.parameters.get("planner") != "m19.5_motif"
             for item in events
         ):
-            raise ValueError("motif resolution events must belong to its note voice")
+            raise ValueError(
+                "motif resolution events must belong to its note voice")
         event_ids = [item.event_id for item in events]
         if len(event_ids) != len(set(event_ids)):
             raise ValueError("motif resolution event IDs must be unique")
@@ -146,7 +150,8 @@ class MotifResolutionPlan:
         object.__setattr__(
             self,
             "events",
-            tuple(sorted(events, key=lambda item: (item.onset_beats, item.event_id))),
+            tuple(sorted(events, key=lambda item: (
+                item.onset_beats, item.event_id))),
         )
 
     def to_dict(self, *, include_events: bool = True) -> dict[str, object]:
@@ -186,7 +191,8 @@ class MotifResolutionPlan:
             tuning_reference_frequency_hz=float(
                 tuning.get("reference_frequency_hz", 440.0)
             ),
-            tuning_divisions_per_period=int(tuning.get("divisions_per_period", 12)),
+            tuning_divisions_per_period=int(
+                tuning.get("divisions_per_period", 12)),
             tuning_period_ratio=float(tuning.get("period_ratio", 2.0)),
             records=tuple(
                 MotifResolutionRecord.from_dict(item)
@@ -233,13 +239,15 @@ class MotifResolutionPlan:
     def from_score(cls, score: Score) -> "MotifResolutionPlan":
         record = score.metadata.get("motif_resolution")
         if not isinstance(record, dict):
-            raise ValueError("Score does not contain motif_resolution metadata")
+            raise ValueError(
+                "Score does not contain motif_resolution metadata")
         event_ids = tuple(str(item) for item in record.get("event_ids", ()))
         by_id = {event.event_id: event for event in score.events}
         missing = set(event_ids) - set(by_id)
         if missing:
             raise ValueError(
-                "Score is missing motif event(s): " + ", ".join(sorted(missing))
+                "Score is missing motif event(s): " +
+                ", ".join(sorted(missing))
             )
         data = dict(record)
         data["events"] = [by_id[item].to_dict() for item in event_ids]
@@ -328,11 +336,13 @@ def resolve_motif_plan_to_score(
                 else min(sonority.pitches)
             )
         pitch_offset = (
-            0.0 if target_anchor is None else float(target_anchor) - anchor_coordinate
+            0.0 if target_anchor is None else float(
+                target_anchor) - anchor_coordinate
         )
 
         base_contract = motif_identity_contract(instance.operation)
-        preserved = set(instance.preserved_dimensions or base_contract["preserved"])
+        preserved = set(
+            instance.preserved_dimensions or base_contract["preserved"])
         if abs(pitch_offset) > 1e-9:
             preserved.discard("register")
         preserved_dimensions = tuple(
@@ -375,7 +385,8 @@ def resolve_motif_plan_to_score(
                 if onset >= section_end:
                     continue
                 source_frequency = _midi_frequency(note.midi_note)
-                source_coordinate = tuning.pitch_for_frequency(source_frequency)
+                source_coordinate = tuning.pitch_for_frequency(
+                    source_frequency)
                 pitch = float(source_coordinate + pitch_offset)
                 frequency = float(tuning.frequency_for_pitch(pitch))
                 duration = as_fraction(float(note.duration_steps)) / 4

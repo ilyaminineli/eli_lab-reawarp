@@ -42,7 +42,7 @@ def _filter_aligned(audio: np.ndarray, kernel: np.ndarray) -> np.ndarray:
     output = np.empty_like(audio, dtype=np.float64)
     for channel in range(channels):
         filtered = np.convolve(audio[:, channel], kernel, mode="full")
-        output[:, channel] = filtered[delay : delay + len(audio)]
+        output[:, channel] = filtered[delay: delay + len(audio)]
     return output
 
 
@@ -60,7 +60,8 @@ def _shape(
         return np.sin(driven)
     if shape == "softsign":
         return driven / (1.0 + np.abs(driven))
-    raise ValueError("shape must be one of: tanh, atan, hard_clip, sine_fold, softsign")
+    raise ValueError(
+        "shape must be one of: tanh, atan, hard_clip, sine_fold, softsign")
 
 
 def oversampled_waveshaper(

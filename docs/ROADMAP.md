@@ -36,13 +36,13 @@ These principles are the acceptance lens for every milestone below.
 
 ## Historical M27–M34 priority order
 
-| Priority | Milestones | Historical rationale |
-|---|---|---|
-| P0 — Core composition agency | M27, M28 | Explicit identity/invariants and meaningful phrase development underpin later work. |
-| P1 — Perceptual arrangement | M29, M30 | Role relationships, attention, transition and section memory develop the phrase layer. |
-| P2 — Sound-object workflow | M31 | Connect composition to the existing sound-object architecture without an unbounded DSP graph. |
-| P3 — Critical listening and finish | M32, M33 | Turn generated material into context-tested, selected, printable and finished work. |
-| P4 — Conditional research | M34 | Advanced processing proceeds only when a real composition problem remains unsolved. |
+| Priority                           | Milestones | Historical rationale                                                                          |
+| ---------------------------------- | ---------- | --------------------------------------------------------------------------------------------- |
+| P0 — Core composition agency       | M27, M28   | Explicit identity/invariants and meaningful phrase development underpin later work.           |
+| P1 — Perceptual arrangement        | M29, M30   | Role relationships, attention, transition and section memory develop the phrase layer.        |
+| P2 — Sound-object workflow         | M31        | Connect composition to the existing sound-object architecture without an unbounded DSP graph. |
+| P3 — Critical listening and finish | M32, M33   | Turn generated material into context-tested, selected, printable and finished work.           |
+| P4 — Conditional research          | M34        | Advanced processing proceeds only when a real composition problem remains unsolved.           |
 
 ### Current execution priority override — 7 December 2026
 
@@ -871,6 +871,7 @@ The M27–M34 work remains the current musical-agency roadmap. The next strategy
 **Thesis:** evolve Reawarp into an inspectable creative systems laboratory whose core loop is intent → material → identity/constraints → proposal → deterministic render → human review → decision → provenance. Audio remains the first-class domain; audiovisual and interactive adapters are introduced only after this loop is proven.
 
 The proposed M35–M42 sequence is:
+
 - M35 — baseline reconciliation and acceptance closure;
 - M36 — creative proposal kernel and approval transactions;
 - M37 — material intelligence and semantic library;
@@ -883,4 +884,3 @@ The proposed M35–M42 sequence is:
 Do not read these IDs as completed work. Every milestone has explicit dependencies, non-goals and acceptance criteria in [the M35–M42 roadmap](strategy/ROADMAP_M35_M42.md). The broader product vision and technical contracts are in [the vision](strategy/INTELLIGENT_CREATIVE_LAB_VISION.md) and [architecture](strategy/INTELLIGENCE_ARCHITECTURE.md). Reusable analysis and implementation instructions are in [docs/prompts](../docs/prompts/README.md).
 
 **Execution order:** close M35 before M36; prove an audio-only M36–M39 loop before M40; keep M41/M42 gated by a concrete target, evidence and human evaluation.
-

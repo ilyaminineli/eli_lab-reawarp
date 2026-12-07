@@ -65,7 +65,8 @@ def _safe_path(root: Path, relative_path: str) -> Path:
     candidate = (root / relative_path).resolve()
     base = root.resolve()
     if candidate != base and base not in candidate.parents:
-        raise ValueError(f"IRO manifest path escapes pack root: {relative_path}")
+        raise ValueError(
+            f"IRO manifest path escapes pack root: {relative_path}")
     return candidate
 
 
@@ -284,7 +285,8 @@ def load_sound_lab_assets(*, verify_hashes: bool = False) -> list[IROAsset]:
                 metadata=dict(item),
             )
             if verify_hashes and asset.sha256 and _sha256(asset.path) != asset.sha256:
-                raise ValueError(f"IRO SHA-256 mismatch: {asset.relative_path}")
+                raise ValueError(
+                    f"IRO SHA-256 mismatch: {asset.relative_path}")
             records.append(asset)
     return records
 
@@ -340,7 +342,8 @@ def load_entity_assets(*, verify_hashes: bool = False) -> list[IROAsset]:
                 and asset.sha256
                 and _sha256(asset.path) != asset.sha256
             ):
-                raise ValueError(f"IRO SHA-256 mismatch: {asset.relative_path}")
+                raise ValueError(
+                    f"IRO SHA-256 mismatch: {asset.relative_path}")
             records.append(asset)
     return records
 
@@ -382,7 +385,8 @@ def resolve_iro_sample(
             f"No IRO drum asset matches role={role!r}, family={family!r}, "
             f"articulation={articulation!r}, variant={variant!r}"
         )
-    payload = hashlib.sha256(f"reawarp:iro:{seed}:{role}".encode("utf-8")).digest()
+    payload = hashlib.sha256(
+        f"reawarp:iro:{seed}:{role}".encode("utf-8")).digest()
     index = int.from_bytes(payload[:8], "little") % len(candidates)
     return candidates[index]
 

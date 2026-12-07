@@ -38,7 +38,8 @@ def percussion_to_score_events(
     index = 0
     for lane in sorted(lanes):
         for source in sorted(
-            lanes[lane], key=lambda item: (int(item.step), str(item.kind or ""))
+            lanes[lane], key=lambda item: (
+                int(item.step), str(item.kind or ""))
         ):
             role = str(getattr(source, "lane", lane))
             kind = str(getattr(source, "kind", "") or "")
@@ -73,7 +74,8 @@ def percussion_to_score_events(
     return tuple(
         sorted(
             result,
-            key=lambda event: (event.onset_beats, event.voice_id, event.event_id),
+            key=lambda event: (event.onset_beats,
+                               event.voice_id, event.event_id),
         )
     )
 
@@ -95,9 +97,11 @@ def melody_to_score_events(
 ) -> tuple[MusicalEvent, ...]:
     """Convert melody events; onset comes from the exact grid, duration is quantised to rational beats."""
     if bpm <= 0 or release_seconds < 0:
-        raise ValueError("bpm must be positive and release_seconds non-negative")
+        raise ValueError(
+            "bpm must be positive and release_seconds non-negative")
     result: list[MusicalEvent] = []
-    ordered = sorted(events, key=lambda item: (int(item.step), int(item.midi_note)))
+    ordered = sorted(events, key=lambda item: (
+        int(item.step), int(item.midi_note)))
     for index, source in enumerate(ordered):
         onset = _step_beats(int(source.step))
         raw_duration = Fraction(
@@ -164,7 +168,8 @@ def score_from_planner_events(
     merged = tuple(
         sorted(
             (*drum_events, *melody_events),
-            key=lambda event: (event.onset_beats, event.voice_id, event.event_id),
+            key=lambda event: (event.onset_beats,
+                               event.voice_id, event.event_id),
         )
     )
     return Score(
@@ -185,7 +190,8 @@ def score_to_legacy_grid_events(score: Score) -> dict[str, list[dict[str, Any]]]
     """Compatibility projection for old consumers at a constant tempo map."""
     tempos = score.tempo_map.points
     if len(tempos) != 1 or tempos[0].interpolation_to_next != "step":
-        raise ValueError("legacy projection requires a single constant tempo map")
+        raise ValueError(
+            "legacy projection requires a single constant tempo map")
     result: dict[str, list[dict[str, Any]]] = {}
     for event in score.events:
         step = event.onset_beats * 4

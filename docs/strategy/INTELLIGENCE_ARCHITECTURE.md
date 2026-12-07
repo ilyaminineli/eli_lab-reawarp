@@ -1,4 +1,5 @@
 # Reawarp — Intelligence Architecture and Engineering Contracts
+
 **Technical companion to the Intelligent Creative Laboratory vision**
 **Strategy baseline:** 7 December 2026
 **Status:** Proposed architecture. Validate every integration seam against the branch being implemented.
@@ -21,6 +22,7 @@ The main branch inspected for this strategy was at commit 9f0801ed (1 December 2
 GenerationConfig → Composition / Role Plan → Score → Dry Stems → FX Routing + Automation → Project Archive + Provenance.
 
 The tree contains clear existing seams including:
+
 - src/reawarp/composition/
 - src/reawarp/score/
 - src/reawarp/synthesis/
@@ -52,6 +54,7 @@ The repository does not yet implement the proposed Creative Work Graph, general 
 ### Layer A — Existing deterministic domain engines
 
 Keep the current audio responsibilities in place:
+
 - composition planning and GenerationConfig;
 - canonical rational-beat Score and typed automation;
 - deterministic seed streams and role planning;
@@ -70,6 +73,7 @@ Introduce only the minimum shared types needed for intent, proposals and traceab
 Recommended conceptual objects:
 
 **CreativeBrief**
+
 - id, schema_version, title, question, context, output_targets;
 - anchors/material references;
 - desired contrasts and development intent;
@@ -78,28 +82,33 @@ Recommended conceptual objects:
 - authored_by, created_at, revision.
 
 **IdentitySpec**
+
 - object_ref, dimensions, weights or qualitative importance;
 - required_invariants, allowed_variations;
 - evidence_sources and uncertainty.
 
 **TransformationSpec**
+
 - operation_id, operation_version, target_ref, source_revision;
 - parameters, bounds, mutable_fields, preserved_fields;
 - scale/scope, seed_policy, expected_effect, risk;
 - validation_requirements.
 
 **CandidateRecord**
+
 - id, parent_revision, proposed_plan, deterministic_seed;
 - config_delta, changed/preserved dimensions;
 - output_artifacts, render_hashes, diagnostics;
 - review_context, human_decision and notes.
 
 **ExperimentRecord**
+
 - question/hypothesis, baseline, one or more controlled variants;
 - expected observation, method, listening/viewing context;
 - result references, observation, decision and lesson.
 
 **ProvenanceRecord**
+
 - source IDs/hashes and asset references;
 - engine and schema versions;
 - optional model/provider/revision;
@@ -142,6 +151,7 @@ The first implementation may be rule-based. Interfaces should not imply that mod
 Create a capability registry rather than importing ML frameworks from core modules.
 
 A provider should declare:
+
 - capability (audio embedding, audio tagging, text interpretation, image embedding, etc.);
 - provider name, model ID, exact revision/hash and model-card URL;
 - installed/available state and reason if unavailable;
@@ -156,6 +166,7 @@ Providers should be invoked through a bounded worker service, never in the audio
 ### Layer E — Human approval and project commands
 
 All project mutations should pass through typed commands such as:
+
 - ApplyProposal;
 - FreezeCandidate;
 - BranchFromCandidate;
@@ -166,6 +177,7 @@ All project mutations should pass through typed commands such as:
 - ApproveCrossModalMapping.
 
 A command carries:
+
 - target object and expected revision;
 - validated patch/delta;
 - author/approver;
@@ -286,6 +298,7 @@ There are several distinct determinism claims and they must not be conflated:
 - **Cross-domain render:** deterministic only within the declared adapter/software/version contract.
 
 For learned models:
+
 - hash model weights and preprocessing configuration;
 - cache analysis by asset hash and exact model/runtime identity;
 - never overwrite manual tags or descriptors;
@@ -305,16 +318,19 @@ A future adapter should consume a shared intent/graph reference and produce doma
         def export(self, approved_plan: ApprovedPlan, destination: Path) -> ExportManifest: ...
 
 Audio adapter:
+
 - uses canonical Score and renderers;
 - accepts phrase/motif/sound-object plans;
 - produces Score changes, dry renders and provenance.
 
 Visual adapter (later):
+
 - consumes motif IDs, phrase spans, role/attention descriptors and approved mappings;
 - produces a frame/timecode-based scene or edit plan;
 - renders independently of audio synthesis.
 
 Interactive adapter (later):
+
 - compiles a constrained state machine and event bindings;
 - must declare runtime clock, event sources, resource budgets, reset/panic and offline fallback;
 - must not execute arbitrary model-generated code.
@@ -322,6 +338,7 @@ Interactive adapter (later):
 ## 8. Integration seams and proposed package boundaries
 
 Start by auditing actual symbols and call paths in:
+
 - composition brief/phrase/motif modules;
 - Score model, renderer and automation;
 - variation candidate service;
@@ -332,6 +349,7 @@ Start by auditing actual symbols and call paths in:
 - GUI page/service patterns.
 
 Possible future package grouping (only when justified):
+
 - intelligence/contracts.py — typed proposals, capability descriptors and schema types;
 - intelligence/planning.py — deterministic plan validation and mutation contracts;
 - intelligence/providers/ — optional model adapters;
@@ -346,22 +364,23 @@ Do not create all of these in one refactor. Keep current module ownership stable
 
 Evaluate candidates on: maintenance activity, license of source code, license/terms of weights, training-data disclosure, exact model revision, weights size, CPU performance, Windows wheels, Python compatibility, offline behaviour, batching/cache support, numerical reproducibility and redistribution.
 
-| Capability | Candidate family | Initial stance |
-|---|---|---|
-| Hand-crafted audio descriptors | Existing NumPy/SciPy plus optional librosa adapters | Keep as transparent baseline; audit alignment and feature definitions |
-| Audio/text retrieval | CLAP-like models and successor audio encoders | Optional semantic search; do not interpret cosine similarity as quality |
-| Model serving | ONNX Runtime; optional PyTorch/torchaudio provider | Benchmark on target Windows hardware before choosing |
-| Audio source generation | Stable Audio Open and other open-weight models | Research adapter only; review license/weights and use for source material, not canonical Score |
-| Sketch-to-sound | FlashFoley and related work | Study interaction speed/control; verify availability and hardware |
-| Music structure | ProGress and related hierarchical models | Study phrase/structure analysis; build rule-based baselines first |
-| Visual semantics | CLIP-like image encoders and current video models | Defer until audio vertical slice and a real AV workflow are proven |
-| Text intent parsing | Local or user-selected LLM provider | Optional brief drafting and explanation; validate against schema |
+| Capability                     | Candidate family                                    | Initial stance                                                                                 |
+| ------------------------------ | --------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Hand-crafted audio descriptors | Existing NumPy/SciPy plus optional librosa adapters | Keep as transparent baseline; audit alignment and feature definitions                          |
+| Audio/text retrieval           | CLAP-like models and successor audio encoders       | Optional semantic search; do not interpret cosine similarity as quality                        |
+| Model serving                  | ONNX Runtime; optional PyTorch/torchaudio provider  | Benchmark on target Windows hardware before choosing                                           |
+| Audio source generation        | Stable Audio Open and other open-weight models      | Research adapter only; review license/weights and use for source material, not canonical Score |
+| Sketch-to-sound                | FlashFoley and related work                         | Study interaction speed/control; verify availability and hardware                              |
+| Music structure                | ProGress and related hierarchical models            | Study phrase/structure analysis; build rule-based baselines first                              |
+| Visual semantics               | CLIP-like image encoders and current video models   | Defer until audio vertical slice and a real AV workflow are proven                             |
+| Text intent parsing            | Local or user-selected LLM provider                 | Optional brief drafting and explanation; validate against schema                               |
 
 Do not select a model by benchmark headline alone. Build a reproducible local benchmark with representative Reawarp materials, including short transients, break fragments, noisy/inharmonic sound objects and multi-layer stems.
 
 ## 10. Testing and acceptance strategy
 
 ### Data and invariants
+
 - schema round-trip and migration fixtures;
 - source hash immutability;
 - project revision and stale-proposal rejection;
@@ -370,12 +389,14 @@ Do not select a model by benchmark headline alone. Build a reproducible local be
 - independent random stream/property tests.
 
 ### Deterministic generation
+
 - fixed-seed repeated candidate batch equality;
 - changing one field/stream does not alter unrelated roles;
 - repeat render at declared environments;
 - stable Score ordering and archive reopen.
 
 ### Analysis/model providers
+
 - offline mode and missing-provider behaviour;
 - cache invalidation by content/model/config hash;
 - confidence and schema validation;
@@ -383,6 +404,7 @@ Do not select a model by benchmark headline alone. Build a reproducible local be
 - no model/provider import from core modules.
 
 ### Perceptual and human review
+
 - matched loudness and same-context A/B;
 - mono and low-level translation;
 - subtraction and invariance probes;
@@ -392,6 +414,7 @@ Do not select a model by benchmark headline alone. Build a reproducible local be
 - preserve disagreement and uncertainty.
 
 ### Performance/reliability
+
 - target-Windows 30/180-second generation/archive/render profiles;
 - CPU, memory, startup and model-load cost;
 - cancellation during analysis/generation/render;
@@ -399,6 +422,7 @@ Do not select a model by benchmark headline alone. Build a reproducible local be
 - no blocking work in GUI or audio callbacks.
 
 ### Cross-modal
+
 - synchronisation and timeline conversion;
 - identity mapping inspectability;
 - stable render from same plan/seed/software contract;
@@ -421,6 +445,7 @@ No automated test can certify artistic quality. A release gate must combine code
 ## 12. Architecture acceptance gate
 
 A change is ready only when:
+
 - it solves a named creative problem;
 - it reuses canonical Score/audio services where applicable;
 - proposed changes are typed, bounded and inspectable;

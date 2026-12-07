@@ -45,7 +45,8 @@ class LibraryPage(QWidget):
 
         folder_row = QHBoxLayout()
         self.folder = QLineEdit()
-        self.folder.setPlaceholderText("Choose a sample or project folder to index")
+        self.folder.setPlaceholderText(
+            "Choose a sample or project folder to index")
         folder_row.addWidget(self.folder, 1)
         browse = QPushButton("BROWSE…")
         browse.clicked.connect(self._browse_folder)
@@ -57,7 +58,8 @@ class LibraryPage(QWidget):
 
         search_row = QHBoxLayout()
         self.query = QLineEdit()
-        self.query.setPlaceholderText("Find by filename, path, metadata, or tags")
+        self.query.setPlaceholderText(
+            "Find by filename, path, metadata, or tags")
         search_row.addWidget(self.query, 1)
         self.asset_type = QComboBox()
         self.asset_type.addItems(["all", "sample", "stem", "master"])
@@ -104,7 +106,8 @@ class LibraryPage(QWidget):
         iro_row.addWidget(QLabel("IRO CATALOG"))
         iro_row.addWidget(self.iro_source, 1)
         self.iro_search = QLineEdit()
-        self.iro_search.setPlaceholderText("family, articulation or asset name")
+        self.iro_search.setPlaceholderText(
+            "family, articulation or asset name")
         iro_row.addWidget(self.iro_search, 2)
         self.iro_load_button = QPushButton("BROWSE IRO")
         self.iro_load_button.clicked.connect(self._search_iro)
@@ -212,7 +215,8 @@ class LibraryPage(QWidget):
                 if asset.role in {"kick", "snare", "hat", "break"}:
                     inferred_role = asset.role
             except Exception as exc:
-                self.details.setText(f"Could not send sample to Generator: {exc}")
+                self.details.setText(
+                    f"Could not send sample to Generator: {exc}")
                 return
 
         if selected_role == "auto":
@@ -489,7 +493,8 @@ class LibraryPage(QWidget):
             return
         try:
             with SampleLibrary() as library:
-                added = library.add_to_collection(str(collection), [str(asset_id)])
+                added = library.add_to_collection(
+                    str(collection), [str(asset_id)])
             self.details.setText(
                 f"Added selected asset to {collection}."
                 if added
@@ -553,7 +558,8 @@ class LibraryPage(QWidget):
             if equation:
                 detail += f"\\nEQUATION: {equation}"
             if not asset.available:
-                self.details.setText(detail + f"\\nWAV MISSING: {asset.relative_path}")
+                self.details.setText(
+                    detail + f"\\nWAV MISSING: {asset.relative_path}")
                 self.preview.set_audio(None)
                 return
             self.details.setText(detail)

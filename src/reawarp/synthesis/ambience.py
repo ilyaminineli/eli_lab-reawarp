@@ -20,7 +20,8 @@ def render_ambience(
     gradual fades, and a few low-level early reflections.
     """
     if frame_count < 0 or sample_rate <= 0:
-        raise ValueError("frame_count must be non-negative and sample_rate positive")
+        raise ValueError(
+            "frame_count must be non-negative and sample_rate positive")
     if root_frequency <= 0:
         raise ValueError("root_frequency must be positive")
     if not 0.0 <= amount <= 1.0:
@@ -58,9 +59,12 @@ def render_ambience(
     spectrum = np.fft.rfft(white)
     frequencies = np.fft.rfftfreq(frame_count, 1.0 / float(sample_rate))
     high_rolloff = 1.0 / np.sqrt(1.0 + (frequencies / 1_350.0) ** 6)
-    low_rolloff = frequencies / np.sqrt(frequencies * frequencies + 38.0 * 38.0)
-    coloured = np.fft.irfft(spectrum * high_rolloff * low_rolloff, n=frame_count)
-    noise_rms = float(np.sqrt(np.mean(coloured * coloured))) if frame_count else 0.0
+    low_rolloff = frequencies / \
+        np.sqrt(frequencies * frequencies + 38.0 * 38.0)
+    coloured = np.fft.irfft(spectrum * high_rolloff *
+                            low_rolloff, n=frame_count)
+    noise_rms = float(np.sqrt(np.mean(coloured * coloured))
+                      ) if frame_count else 0.0
     if noise_rms > 1e-9:
         coloured = coloured / noise_rms
     else:
@@ -70,7 +74,8 @@ def render_ambience(
     fade_seconds = min(1.25, max(0.08, duration * 0.22))
     fade_in = np.sin(0.5 * np.pi * np.clip(time / fade_seconds, 0.0, 1.0)) ** 2
     fade_out = (
-        np.sin(0.5 * np.pi * np.clip((duration - time) / fade_seconds, 0.0, 1.0)) ** 2
+        np.sin(0.5 * np.pi * np.clip((duration - time) /
+               fade_seconds, 0.0, 1.0)) ** 2
     )
     bed *= np.minimum(fade_in, fade_out)
 

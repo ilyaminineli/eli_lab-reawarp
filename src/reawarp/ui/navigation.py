@@ -36,7 +36,8 @@ class WorkspaceNavigator(QTreeWidget):
         self.setUniformRowHeights(True)
         self.setMinimumWidth(185)
         self.setMaximumWidth(250)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setTextElideMode(Qt.TextElideMode.ElideRight)
         self._workspace_items: dict[int, QTreeWidgetItem] = {}
         self._group_items: dict[tuple[str, ...], QTreeWidgetItem] = {}

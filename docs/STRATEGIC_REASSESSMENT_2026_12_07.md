@@ -1,4 +1,5 @@
 # Reawarp — Strategic Reassessment and Decision Record
+
 **Review date:** 7 December 2026  
 **Repository:** [ilyaminineli/eli_lab-reawarp](https://github.com/ilyaminineli/eli_lab-reawarp)  
 **Audited baseline:** `main` at `9f0801ed8bca74bcd57b21846ffe76aa4c3b5801` (1 December 2026)  
@@ -25,19 +26,19 @@ This document records verified repository facts, interpretations and accepted st
 
 ### 2.1 Verified repository facts
 
-| Item | Observed |
-|---|---|
-| Default branch | `main` |
-| Audited main HEAD | `9f0801ed8bca74bcd57b21846ffe76aa4c3b5801` |
-| Main HEAD date/message | 1 December 2026 · `reformatting the code` |
-| Project version | `0.12.0` |
-| Python support | `>=3.10` |
-| Required runtime dependency | `numpy>=1.24` |
-| Package license | MIT |
-| Desktop stack | Optional PySide6 / pyqtgraph |
-| Recursive tree size | 307 entries at audited main HEAD |
-| Test paths | No tracked path beginning with `tests/` or `test/` in the audited tree |
-| Strategy change | Draft PR #33 from `strategy/intelligent-creative-lab` to `main` |
+| Item                        | Observed                                                               |
+| --------------------------- | ---------------------------------------------------------------------- |
+| Default branch              | `main`                                                                 |
+| Audited main HEAD           | `9f0801ed8bca74bcd57b21846ffe76aa4c3b5801`                             |
+| Main HEAD date/message      | 1 December 2026 · `reformatting the code`                              |
+| Project version             | `0.12.0`                                                               |
+| Python support              | `>=3.10`                                                               |
+| Required runtime dependency | `numpy>=1.24`                                                          |
+| Package license             | MIT                                                                    |
+| Desktop stack               | Optional PySide6 / pyqtgraph                                           |
+| Recursive tree size         | 307 entries at audited main HEAD                                       |
+| Test paths                  | No tracked path beginning with `tests/` or `test/` in the audited tree |
+| Strategy change             | Draft PR #33 from `strategy/intelligent-creative-lab` to `main`        |
 
 Relevant source and configuration: `pyproject.toml`, `requirements.txt`, `.github/workflows/smoke.yml`, `src/reawarp/`, `docs/MILESTONES.md`, `docs/ROADMAP.md`.
 
@@ -64,6 +65,7 @@ The two newest relevant workflow runs inspected were:
 Both runs failed in all configured jobs: Windows regression and Linux Python 3.10, 3.11 and 3.12.
 
 Observed sequence:
+
 1. Dependency installation succeeded.
 2. `python -m compileall -q src/reawarp` succeeded.
 3. `python -m pytest -q` reached pytest but did not collect a test.
@@ -81,16 +83,16 @@ M35 must determine whether tests were accidentally omitted, are held elsewhere, 
 
 Status labels below distinguish source presence from test and artistic acceptance. The absence of tracked tests means automated coverage is not verified in the current audited tree.
 
-| Milestone | Source-level reality observed | Current status / remaining acceptance |
-|---|---|---|
-| M27 — Artistic intent and mutation contracts | Versioned `CompositionBrief`, material and source references, `MutationContract`, source-family resolver and bounded `GenerationConfig` exploration exist in `composition/brief.py`. `CompositionIntentEditor` is mounted in `MainWindow`; `MainWindow` compiles the brief for `ReawarpEngine.generate(..., composition_brief=..., bounded_exploration=...)`, can attach resolved intent to project metadata, and restores saved intent after project load. | **Implemented for the Generator / GenerationConfig path.** Event/pattern/phrase/section-local scheduled mutation inside an arrangement remains follow-on work. No current automated coverage can be claimed from the audited tree. |
-| M28 — Phrase grammar and frozen candidates | Rational-beat phrase spans, motif identity/family, transformation records, candidate batches, freeze/branch/restore and phrase context routines exist in `composition/phrases.py`; UI exists in `ui/pages/phrase_workbench.py`. | **Partial / human acceptance open.** Contextual audition and matched A/B exist in source; edge cases and musical acceptance remain. Sound-object-aware phrase transformation is an identified integration follow-on. |
-| M29 — Perceptual orchestration and attention | Score-native attention roles/spans, descriptor estimates, competition/handoff diagnostics, review records and UI exist in `score/attention.py`, `score/orchestration_intent.py`, `ui/pages/attention_map.py`. M29 history records render-facing Focus/Recede and gesture-aware MIDI behaviour. | **Partial / human acceptance open.** Keep the distinction between symbolic descriptor proxies and actual psychoacoustic analysis. Target-system listening and complete figure/ground acceptance remain. |
-| M30 — Transition, section memory and endings | `composition/transitions.py`, `section_memory.py` and `endings.py` contain versioned transition plans, bounded immutable section snapshots, expectations, return opportunities and ending plans/director. | **Core models present / human acceptance open.** Do not imply that silent Score markers alone prove audible transition/ending quality. Validate consumers and listening behaviour. |
-| M31 — Sound-object workshop and lineage | `synthesis/sound_object.py` contains versioned source/processing identity, layers, transformation records, hashes and NumPy-based hybrid rendering; Sound Object Editor UI exists. | **Core implementation present / human acceptance open.** Verify print lineage and the remaining phrase/stem/FX-context integrations against actual consumers. |
-| M32 — Critical listening and contextual evaluation | Current milestone records describe disposable context auditions, role subtraction, invariance probes, undo/redo review, diagnostics and human prompts. | **Core services described / human acceptance open.** Verify current consumers and end-to-end full-FX comparison; no current pytest evidence. |
-| M33 — Arrangement and print-to-track | `composition/arrangement.py` and `ui/pages/arrangement_editor.py` contain Score-native phrase assembly, edit history, cue editing, freeze/branch and a human finishing checklist. | **Core implementation present / human acceptance open.** Verify export/reopen, dry print suitability and target-Windows acceptance. |
-| M34 — Audio-conditioned composition / further DSP | Existing roadmap marks this as a research gate. | **Research-gated.** No queued implementation until a real compositional problem, static baseline, objective test and listening benefit are demonstrated. |
+| Milestone                                          | Source-level reality observed                                                                                                                                                                                                                                                                                                                                                                                                                               | Current status / remaining acceptance                                                                                                                                                                                              |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M27 — Artistic intent and mutation contracts       | Versioned `CompositionBrief`, material and source references, `MutationContract`, source-family resolver and bounded `GenerationConfig` exploration exist in `composition/brief.py`. `CompositionIntentEditor` is mounted in `MainWindow`; `MainWindow` compiles the brief for `ReawarpEngine.generate(..., composition_brief=..., bounded_exploration=...)`, can attach resolved intent to project metadata, and restores saved intent after project load. | **Implemented for the Generator / GenerationConfig path.** Event/pattern/phrase/section-local scheduled mutation inside an arrangement remains follow-on work. No current automated coverage can be claimed from the audited tree. |
+| M28 — Phrase grammar and frozen candidates         | Rational-beat phrase spans, motif identity/family, transformation records, candidate batches, freeze/branch/restore and phrase context routines exist in `composition/phrases.py`; UI exists in `ui/pages/phrase_workbench.py`.                                                                                                                                                                                                                             | **Partial / human acceptance open.** Contextual audition and matched A/B exist in source; edge cases and musical acceptance remain. Sound-object-aware phrase transformation is an identified integration follow-on.               |
+| M29 — Perceptual orchestration and attention       | Score-native attention roles/spans, descriptor estimates, competition/handoff diagnostics, review records and UI exist in `score/attention.py`, `score/orchestration_intent.py`, `ui/pages/attention_map.py`. M29 history records render-facing Focus/Recede and gesture-aware MIDI behaviour.                                                                                                                                                              | **Partial / human acceptance open.** Keep the distinction between symbolic descriptor proxies and actual psychoacoustic analysis. Target-system listening and complete figure/ground acceptance remain.                            |
+| M30 — Transition, section memory and endings       | `composition/transitions.py`, `section_memory.py` and `endings.py` contain versioned transition plans, bounded immutable section snapshots, expectations, return opportunities and ending plans/director.                                                                                                                                                                                                                                                   | **Core models present / human acceptance open.** Do not imply that silent Score markers alone prove audible transition/ending quality. Validate consumers and listening behaviour.                                                 |
+| M31 — Sound-object workshop and lineage            | `synthesis/sound_object.py` contains versioned source/processing identity, layers, transformation records, hashes and NumPy-based hybrid rendering; Sound Object Editor UI exists.                                                                                                                                                                                                                                                                          | **Core implementation present / human acceptance open.** Verify print lineage and the remaining phrase/stem/FX-context integrations against actual consumers.                                                                      |
+| M32 — Critical listening and contextual evaluation | Current milestone records describe disposable context auditions, role subtraction, invariance probes, undo/redo review, diagnostics and human prompts.                                                                                                                                                                                                                                                                                                      | **Core services described / human acceptance open.** Verify current consumers and end-to-end full-FX comparison; no current pytest evidence.                                                                                       |
+| M33 — Arrangement and print-to-track               | `composition/arrangement.py` and `ui/pages/arrangement_editor.py` contain Score-native phrase assembly, edit history, cue editing, freeze/branch and a human finishing checklist.                                                                                                                                                                                                                                                                           | **Core implementation present / human acceptance open.** Verify export/reopen, dry print suitability and target-Windows acceptance.                                                                                                |
+| M34 — Audio-conditioned composition / further DSP  | Existing roadmap marks this as a research gate.                                                                                                                                                                                                                                                                                                                                                                                                             | **Research-gated.** No queued implementation until a real compositional problem, static baseline, objective test and listening benefit are demonstrated.                                                                           |
 
 ### 3.1 Confirmed M27 call path
 
@@ -117,6 +119,7 @@ Do not optimize for maximum autonomous generation. Optimize for useful musical a
 Use a small reference/lineage graph, not a universal media object model or database-first redesign.
 
 Proposed node concepts:
+
 - `Work`: a composition/project identity.
 - `Material`: source asset, motif, phrase, sound object or future domain object.
 - `Transformation`: an operation with source revision, parameters, preserved/changed dimensions and seed/provenance.
@@ -140,6 +143,7 @@ This graph should index references, revisions, hashes and decisions. It should n
 ### 4.4 Safe proposal boundary
 
 Inference returns annotations or proposals, never direct project mutations. Candidate rendering uses detached copies and new artifacts. Application requires:
+
 1. exact source/project revision and hashes;
 2. schema, permission, invariant and bounds validation;
 3. readable before/after diff and contextual preview;
@@ -190,14 +194,14 @@ Output: an arrangement with explicit transitions, motif development, ending rati
 
 The technology scan is a gate input, not an adoption decision.
 
-| Candidate | Verified current facts | Decision |
-|---|---|---|
-| Existing NumPy descriptors and SQLite library | Already implemented in `library/features.py` and `library/store.py`; includes dynamics, spectral and onset descriptors, rhythm summary, source SHA-256, tags and weighted transparent similarity. | **Keep as baseline.** Improve provenance/versioning and curated evaluation before another dependency. |
-| librosa | PyPI reports 1.0.1 released 12 November 2026, ISC license, Python `>=3.12`, universal wheel. (https://pypi.org/project/librosa/1.0.1/) | Keep optional. Do not raise the project's Python floor; test the selected librosa versions per supported Python. |
-| Essentia | Upstream describes the library as AGPLv3; MTG-created pretrained models are CC BY-NC-SA 4.0 unless a separate proprietary license is obtained. (https://github.com/MTG/essentia/blob/master/Essentia%20Licensing.txt, https://essentia.upf.edu/models.html) | **Do not bundle casually** in the MIT distribution. Evaluate only with explicit legal/license and Windows-wheel review. |
-| Microsoft CLAP | Upstream repository was archived 15 September 2026; its pyproject declares MIT for the code and depends on PyTorch/torchaudio/transformers and other packages. (https://github.com/microsoft/CLAP, https://github.com/microsoft/CLAP/blob/main/pyproject.toml) | Research only. Code license does not settle checkpoint/weights or training-data rights; maintenance state argues against a default dependency. |
-| MERT-v1-330M | Model card lists CC BY-NC 4.0; upstream records 17 March 2023 release, 160K training hours, five-second context and 330M parameters; current model repository lists ~1.26 GB. Usage examples load custom model code with `trust_remote_code=True`. (https://huggingface.co/m-a-p/MERT-v1-330M, https://huggingface.co/m-a-p/MERT-v1-330M/tree/main) | Not a default product dependency. Non-commercial model terms, footprint and custom-code trust boundary make it research-only unless a specific permitted use is established. |
-| ONNX Runtime | Official Python guide lists CPU release packages for Windows x64 and Linux x64/ARM64, and GPU packages for Windows x64 and Linux. (https://onnxruntime.ai/docs/get-started/with-python) | Plausible optional inference runtime only after an evaluated model export exists. It does not justify selecting a model. Verify version-specific Python/wheel/license details at implementation time. |
+| Candidate                                     | Verified current facts                                                                                                                                                                                                                                                                                                                              | Decision                                                                                                                                                                                              |
+| --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Existing NumPy descriptors and SQLite library | Already implemented in `library/features.py` and `library/store.py`; includes dynamics, spectral and onset descriptors, rhythm summary, source SHA-256, tags and weighted transparent similarity.                                                                                                                                                   | **Keep as baseline.** Improve provenance/versioning and curated evaluation before another dependency.                                                                                                 |
+| librosa                                       | PyPI reports 1.0.1 released 12 November 2026, ISC license, Python `>=3.12`, universal wheel. (https://pypi.org/project/librosa/1.0.1/)                                                                                                                                                                                                              | Keep optional. Do not raise the project's Python floor; test the selected librosa versions per supported Python.                                                                                      |
+| Essentia                                      | Upstream describes the library as AGPLv3; MTG-created pretrained models are CC BY-NC-SA 4.0 unless a separate proprietary license is obtained. (https://github.com/MTG/essentia/blob/master/Essentia%20Licensing.txt, https://essentia.upf.edu/models.html)                                                                                         | **Do not bundle casually** in the MIT distribution. Evaluate only with explicit legal/license and Windows-wheel review.                                                                               |
+| Microsoft CLAP                                | Upstream repository was archived 15 September 2026; its pyproject declares MIT for the code and depends on PyTorch/torchaudio/transformers and other packages. (https://github.com/microsoft/CLAP, https://github.com/microsoft/CLAP/blob/main/pyproject.toml)                                                                                      | Research only. Code license does not settle checkpoint/weights or training-data rights; maintenance state argues against a default dependency.                                                        |
+| MERT-v1-330M                                  | Model card lists CC BY-NC 4.0; upstream records 17 March 2023 release, 160K training hours, five-second context and 330M parameters; current model repository lists ~1.26 GB. Usage examples load custom model code with `trust_remote_code=True`. (https://huggingface.co/m-a-p/MERT-v1-330M, https://huggingface.co/m-a-p/MERT-v1-330M/tree/main) | Not a default product dependency. Non-commercial model terms, footprint and custom-code trust boundary make it research-only unless a specific permitted use is established.                          |
+| ONNX Runtime                                  | Official Python guide lists CPU release packages for Windows x64 and Linux x64/ARM64, and GPU packages for Windows x64 and Linux. (https://onnxruntime.ai/docs/get-started/with-python)                                                                                                                                                             | Plausible optional inference runtime only after an evaluated model export exists. It does not justify selecting a model. Verify version-specific Python/wheel/license details at implementation time. |
 
 For any future model, keep separate records for code license, weight license, training-data disclosure, model revision/hash, download size, Python/platform wheel compatibility, CPU/GPU/RAM needs, offline operation, inference latency, maintenance and custom-code execution requirements. A model recommendation requires a named problem and a measured win against the transparent baseline.
 
@@ -215,6 +219,7 @@ For embeddings, evaluate precision/recall and ranking stability on a curated lib
 ### M35 — Baseline Reconciliation and Acceptance Closure (**P0 / blocking**)
 
 Execution order:
+
 1. Diagnose and repair the missing test-suite/CI collection problem. Restore or create meaningful tracked tests; retain a non-zero test collection gate.
 2. Create the source-to-consumer-to-test inventory for M27–M34; distinguish source presence, automated coverage, platform verification and human acceptance.
 3. Reconcile M27: record the working Generator path; keep event-/pattern-/phrase-/section-local scheduling as a scoped follow-on.
@@ -259,29 +264,29 @@ Remain a research gate; advance only where an evaluated rule baseline fails at a
 
 Reuse, connect and progressively enrich the existing pages rather than adding a large generic AI dashboard:
 
-| Existing UI | Strategic role |
-|---|---|
-| Composition Intent | Artistic question, A/B/C material, anchor, contrast and mutation permissions |
-| Library | Source discovery, tags, measured descriptors and provenance |
-| Sound Object Editor | Transient/body/tail/texture identity and non-destructive variants |
-| Phrase Workbench | Motif identity, bounded transformations, contextual A/B and freeze |
-| Attention Map | Figure/ground, roles, hand-offs, diagnostics and gesture review |
-| Arrangement Editor | Frozen phrase assembly, cues, undo/history and finishing checklist |
-| Variations | Candidate genealogy and controlled comparison |
+| Existing UI         | Strategic role                                                               |
+| ------------------- | ---------------------------------------------------------------------------- |
+| Composition Intent  | Artistic question, A/B/C material, anchor, contrast and mutation permissions |
+| Library             | Source discovery, tags, measured descriptors and provenance                  |
+| Sound Object Editor | Transient/body/tail/texture identity and non-destructive variants            |
+| Phrase Workbench    | Motif identity, bounded transformations, contextual A/B and freeze           |
+| Attention Map       | Figure/ground, roles, hand-offs, diagnostics and gesture review              |
+| Arrangement Editor  | Frozen phrase assembly, cues, undo/history and finishing checklist           |
+| Variations          | Candidate genealogy and controlled comparison                                |
 
 Add a contextual intelligence panel inside the selected workflow with three sections: **Observation**, **Proposal**, **Evidence**. Keep detailed hashes, model provenance and technical descriptors behind progressive disclosure. Do not show every metric at once or present a single artistic quality score.
 
 ## 9. Risks and unresolved decisions
 
-| Risk / unknown | Required handling |
-|---|---|
-| Missing tracked tests | M35 blocking; determine if accidental omission/history loss or tests need reconstruction. |
-| M27 mutation-scale ambiguity | Distinguish declared scopes from the actual executable adapter. |
-| Creative graph duplicates domain data | Keep it reference/lineage-only; native Score/patch/scene objects remain canonical. |
-| Learned similarity confuses timbre with musical role | Separate retrieval dimensions and use hard-negative human-labelled evaluation. |
-| Rejected candidates create unbounded storage | Define retention, artifact regeneration, export and deletion policy. |
-| Windows/native dependency breakage | Preserve optional extras; verify wheels, native runtime and performance per supported Python. |
-| Audiovisual effort dilutes audio work | M40 gated after audio loop; first study remains offline and deterministic. |
+| Risk / unknown                                       | Required handling                                                                             |
+| ---------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Missing tracked tests                                | M35 blocking; determine if accidental omission/history loss or tests need reconstruction.     |
+| M27 mutation-scale ambiguity                         | Distinguish declared scopes from the actual executable adapter.                               |
+| Creative graph duplicates domain data                | Keep it reference/lineage-only; native Score/patch/scene objects remain canonical.            |
+| Learned similarity confuses timbre with musical role | Separate retrieval dimensions and use hard-negative human-labelled evaluation.                |
+| Rejected candidates create unbounded storage         | Define retention, artifact regeneration, export and deletion policy.                          |
+| Windows/native dependency breakage                   | Preserve optional extras; verify wheels, native runtime and performance per supported Python. |
+| Audiovisual effort dilutes audio work                | M40 gated after audio loop; first study remains offline and deterministic.                    |
 
 Creator decisions not required to start M35: exact Creative Work Graph storage location (project archive, library DB or linked references); preview-artifact retention; whether embeddings require explicit opt-in; target Windows hardware/resource budgets; visual aesthetics and export target for M40. Record these only when the dependent milestone reaches its design gate.
 
@@ -298,6 +303,7 @@ Creator decisions not required to start M35: exact Creative Work Graph storage l
 **M35-A0 — Restore meaningful test collection and establish CI truth.**
 
 Evidence required before declaring it complete:
+
 - A tracked test tree and explicit test inventory.
 - `pytest` collects a non-zero number of tests in every configured Linux Python and Windows job.
 - CI runs and reports those tests; no warning-only or zero-test pass can satisfy the gate.

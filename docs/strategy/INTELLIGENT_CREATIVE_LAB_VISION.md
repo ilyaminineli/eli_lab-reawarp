@@ -1,4 +1,5 @@
 # Reawarp — Intelligent Creative Laboratory
+
 **Strategic vision and product thesis**
 **Strategy baseline:** 7 December 2026
 **Status:** Proposed direction for staged validation. This document does not claim that proposed capabilities are implemented.
@@ -29,6 +30,7 @@ The first-class product remains a serious IDM instrument. Expansion beyond music
 **Reawarp is a creative laboratory for structured transformation.** Audio is its first and most mature domain. The long-term platform may support audiovisual composition, motion, installation, interactive environments, procedural design and research workflows, but those are adapters over a stable creative core—not reasons to rewrite the audio engine.
 
 Reawarp should feel closer to a hybrid of:
+
 - a composer’s instrument and sound-object laboratory;
 - a research workbench where hypotheses, variants and observations are traceable;
 - a generative system with memory and bounded agency;
@@ -75,20 +77,20 @@ The long-term architecture should introduce a **Creative Work Graph** only when 
 
 A Creative Work Graph connects typed objects and relationships:
 
-| Object | Meaning |
-|---|---|
-| Work / Project | A durable creative context with versions, intent and output targets |
-| Intent / Constraint | Artistic question, desired effect, invariants, boundaries and permissions |
-| Material | A source asset, recording, image, video, sound object, motif, gesture or reference |
-| Identity | The dimensions that make an object recognisable across transformations |
-| Role | A function in a composition or scene: anchor, foreground, counterline, background, transition, etc. |
-| Span | A temporal or spatial extent; audio Score spans retain rational musical time |
-| Event / Gesture | A typed occurrence, action or control event |
-| Transformation | A declared, parameterised and versioned operation over one or more inputs |
-| Candidate | A proposed alternative with its parent, plan, seed and differences |
-| Observation | A measured feature, diagnostic, listening note or visual inspection |
-| Decision | A human-authored keep, reject, revise, freeze, branch or restore action |
-| Provenance | Source hashes, software/model versions, parameter deltas and lineage |
+| Object              | Meaning                                                                                             |
+| ------------------- | --------------------------------------------------------------------------------------------------- |
+| Work / Project      | A durable creative context with versions, intent and output targets                                 |
+| Intent / Constraint | Artistic question, desired effect, invariants, boundaries and permissions                           |
+| Material            | A source asset, recording, image, video, sound object, motif, gesture or reference                  |
+| Identity            | The dimensions that make an object recognisable across transformations                              |
+| Role                | A function in a composition or scene: anchor, foreground, counterline, background, transition, etc. |
+| Span                | A temporal or spatial extent; audio Score spans retain rational musical time                        |
+| Event / Gesture     | A typed occurrence, action or control event                                                         |
+| Transformation      | A declared, parameterised and versioned operation over one or more inputs                           |
+| Candidate           | A proposed alternative with its parent, plan, seed and differences                                  |
+| Observation         | A measured feature, diagnostic, listening note or visual inspection                                 |
+| Decision            | A human-authored keep, reject, revise, freeze, branch or restore action                             |
+| Provenance          | Source hashes, software/model versions, parameter deltas and lineage                                |
 
 Relationships should be explicit: derived-from, contains, plays-role, precedes, overlaps, transforms, references, supports-intent, contradicts, selected-as and observed-in.
 
@@ -113,6 +115,7 @@ These modules are responsibilities, not a mandate to create one Python package p
 Converts natural-language or form-based creative direction into a versioned, inspectable brief.
 
 It should identify:
+
 - central question or tension;
 - output medium and use context;
 - identity-bearing anchors and optional A/B/C materials;
@@ -134,6 +137,7 @@ For audio: waveform and onset features, spectral descriptors, envelope, pitch/no
 For other media: duration, dimensions, frame/keypoint summaries, object/scene descriptors, motion trajectories, metadata and optional visual embeddings.
 
 Use a layered evidence model:
+
 - deterministic hand-crafted descriptors as the baseline;
 - optional learned embeddings for semantic and cross-modal retrieval;
 - human tags and annotations as first-class evidence;
@@ -146,6 +150,7 @@ Embeddings are search aids, not facts about artistic identity. Retain raw descri
 Tracks what should remain recognisable through change. For audio, a motif can have separate pitch, interval, rhythm, duration, articulation, timbre, register, sample, envelope, spatial and silence dimensions.
 
 A transformation should produce an identity report:
+
 - changed dimensions;
 - preserved dimensions;
 - uncertain or unmeasured dimensions;
@@ -158,6 +163,7 @@ Identity is often multidimensional. A rhythmic motif can remain recognisable aft
 Plans development across nested scales. It should reason about phrase functions, motif returns, transitions, attention hand-offs, density and energy trajectories, stable anchors, delayed events, interruption, suspension and closure.
 
 The Director should be bounded and inspectable:
+
 - it proposes a plan and decision boundary;
 - deterministic rules enforce hard constraints;
 - random streams are independent by stable object and scale identity;
@@ -178,6 +184,7 @@ It may say “these roles overlap in this frequency/time region”; it must not 
 Selects and parameterises allowed operations: slicing, resampling, fragmentation, inversion, displacement, re-orchestration, spectral translation, granular treatment, register shifts, spatial transformations and domain-specific equivalents.
 
 Every proposal declares:
+
 - target object and revision;
 - operation and version;
 - mutable and invariant fields;
@@ -192,6 +199,7 @@ Every proposal declares:
 Creates small, diverse, reproducible candidate sets from a frozen base. It should support controlled experiments and contrastive exploration, not optimise one generic score.
 
 Useful methods include:
+
 - rule and constraint search;
 - hierarchical sampling;
 - bounded parameter sweeps;
@@ -206,6 +214,7 @@ Candidates need matched-context audition and clear deltas. The system should exp
 Joins technical evidence with human observations. Capture A/B context, loudness matching, mono/low-level checks, role subtraction, invariance tests, notes, decision, and reasons. Preserve negative results and rejected branches, not only favourites.
 
 Memory should be local and provenance-first:
+
 - exact project/candidate revisions;
 - source and render hashes;
 - generator/processor/model versions;
@@ -224,6 +233,7 @@ Connect the existing M21/M31 sound-object work to phrase and arrangement identit
 Only after the audio intelligence loop proves useful, create a narrow audio-to-visual adapter. It should map meaningful phrase/role/gesture concepts—not simply raw FFT bins—to image, motion, lighting or scene behaviours.
 
 A sound object might map:
+
 - transient sharpness to a brief geometric impulse;
 - resonant modes to persistent forms or oscillation;
 - decay to visual persistence;
@@ -285,6 +295,7 @@ Do not make the offline compositor a live game runtime. Offline creation and int
 Keep the current PySide6/pyqtgraph application. Evolve it through workbenches and service boundaries rather than a wholesale UI rewrite.
 
 A plausible workspace model:
+
 - **Intent** — brief, materials, anchors, invariants and output target.
 - **Materials** — searchable asset library, sound-object inspection, tags and similarity/semantic results.
 - **Compose** — Generator, phrase/motif grammar, temporal director and Score.
@@ -301,6 +312,7 @@ A good candidate card explains: “same motif and phrase length; new articulatio
 ## 8. Technology posture
 
 Use current repository architecture as the boundary:
+
 - Python/NumPy remains the deterministic core.
 - Canonical Score and renderers remain the audio execution contract.
 - SQLite and project manifests remain the durable asset/provenance foundation.
@@ -309,6 +321,7 @@ Use current repository architecture as the boundary:
 - ML inference must be behind typed interfaces and must not import heavy frameworks from core modules.
 
 Research candidates, not automatic dependencies:
+
 - CLAP-like language/audio contrastive embeddings for semantic retrieval.
 - ONNX Runtime as one possible optional inference backend where a suitable exported model and target performance exist.
 - PyTorch/torchaudio for experimentation and model development, not necessarily for the default application.
@@ -322,14 +335,14 @@ Before adopting any model, record its model-card URL, exact revision/hash, weigh
 
 These are starting points observed in the 2024–2026 research/product scan. They illustrate techniques or workflows; none should be copied as a product specification without a separate verification pass.
 
-| Reference | Why it matters to Reawarp | Caution |
-|---|---|---|
-| ProGress — Structured Music Generation via Graph Diffusion and Hierarchical Music Analysis (2025 preprint) — https://arxiv.org/abs/2510.10249 | Phrase libraries, structure-aware analysis and phrase fusion demonstrate the value of hierarchy over undifferentiated long-form generation. | Research baseline, not a drop-in architecture or proof of IDM-quality generation. |
-| “Studies for”: Human-AI Co-Creative Sound Artwork Using a Real-time Multi-channel Sound Generation Model (2025/2026 preprint) — https://arxiv.org/abs/2510.25228 | Artist feedback, artist-specific material archives and unexpected but identity-aware outputs are valuable co-creative patterns. | Exhibition-scale bespoke model; do not assume its training/runtime setup is lightweight or generally reusable. |
-| FlashFoley — Sony AI, 2026 research announcement — https://ai.sony/archive/advancing-ai-highlights-from-march-2026 | Sketch-conditioned, interactive sound generation is a useful example of fast feedback and fine-grained control. | Validate actual repository, model weights, hardware needs and license before any adoption. |
-| Stable Audio Open 1.0 — model card and paper — https://huggingface.co/stabilityai/stable-audio-open-1.0 and https://arxiv.org/abs/2407.14358 | Open-weight audio generation is useful as an optional source-material generator or comparison baseline. | Model-card license and commercial conditions are distinct from Reawarp's MIT license; output control is not a replacement for Score-first generation. |
-| CLAP — https://arxiv.org/abs/2206.04769 | A language/audio embedding space suggests semantic search across local material collections. | Embedding similarity is not a reliable artistic similarity or quality measure. |
-| ELI's Lab Framework (ELF) — https://github.com/ProjectEli/ELF | Research provenance patterns: record hypothesis, changed inputs, result, observation and lesson. | Reuse the traceability principle; avoid coupling Reawarp to unrelated research framework internals. |
+| Reference                                                                                                                                                        | Why it matters to Reawarp                                                                                                                   | Caution                                                                                                                                               |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ProGress — Structured Music Generation via Graph Diffusion and Hierarchical Music Analysis (2025 preprint) — https://arxiv.org/abs/2510.10249                    | Phrase libraries, structure-aware analysis and phrase fusion demonstrate the value of hierarchy over undifferentiated long-form generation. | Research baseline, not a drop-in architecture or proof of IDM-quality generation.                                                                     |
+| “Studies for”: Human-AI Co-Creative Sound Artwork Using a Real-time Multi-channel Sound Generation Model (2025/2026 preprint) — https://arxiv.org/abs/2510.25228 | Artist feedback, artist-specific material archives and unexpected but identity-aware outputs are valuable co-creative patterns.             | Exhibition-scale bespoke model; do not assume its training/runtime setup is lightweight or generally reusable.                                        |
+| FlashFoley — Sony AI, 2026 research announcement — https://ai.sony/archive/advancing-ai-highlights-from-march-2026                                               | Sketch-conditioned, interactive sound generation is a useful example of fast feedback and fine-grained control.                             | Validate actual repository, model weights, hardware needs and license before any adoption.                                                            |
+| Stable Audio Open 1.0 — model card and paper — https://huggingface.co/stabilityai/stable-audio-open-1.0 and https://arxiv.org/abs/2407.14358                     | Open-weight audio generation is useful as an optional source-material generator or comparison baseline.                                     | Model-card license and commercial conditions are distinct from Reawarp's MIT license; output control is not a replacement for Score-first generation. |
+| CLAP — https://arxiv.org/abs/2206.04769                                                                                                                          | A language/audio embedding space suggests semantic search across local material collections.                                                | Embedding similarity is not a reliable artistic similarity or quality measure.                                                                        |
+| ELI's Lab Framework (ELF) — https://github.com/ProjectEli/ELF                                                                                                    | Research provenance patterns: record hypothesis, changed inputs, result, observation and lesson.                                            | Reuse the traceability principle; avoid coupling Reawarp to unrelated research framework internals.                                                   |
 
 Research dates, model availability, license terms and repository state must be rechecked when a dependency decision is made. Keep a machine-readable research register with a checked date and evidence link.
 

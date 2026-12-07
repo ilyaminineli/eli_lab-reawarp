@@ -17,6 +17,7 @@ from reawarp.score.events import MusicalEvent
 from reawarp.score.model import Score
 from reawarp.score.time import as_fraction
 
+
 ARRANGEMENT_FORMAT = "eli_lab_reawarp_arrangement"
 ARRANGEMENT_SCHEMA_VERSION = 1
 ARRANGEMENT_METADATA_KEY = "m33_arrangement"
@@ -39,7 +40,8 @@ def _json_copy(value: Any, name: str) -> Any:
     try:
         return json.loads(json.dumps(value, ensure_ascii=False, allow_nan=False))
     except (TypeError, ValueError) as exc:
-        raise ValueError(f"{name} must contain finite JSON-compatible values") from exc
+        raise ValueError(
+            f"{name} must contain finite JSON-compatible values") from exc
 
 
 def _fingerprint(value: Any) -> str:
@@ -57,7 +59,8 @@ def _beat(value: Any, name: str) -> Fraction:
     try:
         result = as_fraction(value)
     except (TypeError, ValueError, ZeroDivisionError) as exc:
-        raise ValueError(f"{name} must be an exact rational beat value") from exc
+        raise ValueError(
+            f"{name} must be an exact rational beat value") from exc
     if result < 0:
         raise ValueError(f"{name} cannot be negative")
     return result
@@ -138,7 +141,8 @@ class ArrangementClip:
         ):
             raise ValueError("clip revision must be a non-negative integer")
         event_ids = _unique(self.event_ids, "clip event IDs")
-        source_event_ids = _unique(self.source_event_ids, "clip source event IDs")
+        source_event_ids = _unique(
+            self.source_event_ids, "clip source event IDs")
         role_map = {} if self.role_map is None else dict(self.role_map)
         if any(
             not str(key).strip() or not str(value).strip()
@@ -146,7 +150,8 @@ class ArrangementClip:
         ):
             raise ValueError("clip role map requires non-empty role names")
         velocities = (
-            {} if self.original_velocities is None else dict(self.original_velocities)
+            {} if self.original_velocities is None else dict(
+                self.original_velocities)
         )
         for event_id, velocity in velocities.items():
             if (
@@ -178,7 +183,8 @@ class ArrangementClip:
                 raise ValueError("candidate_id must be non-empty or None")
             object.__setattr__(self, "candidate_id", candidate)
         if self.parent_clip_id is not None:
-            object.__setattr__(self, "parent_clip_id", str(self.parent_clip_id).strip())
+            object.__setattr__(self, "parent_clip_id",
+                               str(self.parent_clip_id).strip())
 
     @property
     def duration_beats(self) -> Fraction:
@@ -252,7 +258,8 @@ class ArrangementPlan:
             or not isinstance(self.revision, int)
             or self.revision < 0
         ):
-            raise ValueError("arrangement revision must be a non-negative integer")
+            raise ValueError(
+                "arrangement revision must be a non-negative integer")
         clips = tuple(
             (
                 item
@@ -264,12 +271,14 @@ class ArrangementPlan:
         if len({item.clip_id for item in clips}) != len(clips):
             raise ValueError("arrangement clip IDs must be unique")
         if len({item.phrase_id for item in clips}) != len(clips):
-            raise ValueError("each arrangement clip requires its own phrase identity")
+            raise ValueError(
+                "each arrangement clip requires its own phrase identity")
         checklist = dict(self.checklist or {})
         unknown = set(checklist) - set(CHECKLIST_ITEMS)
         if unknown:
             raise ValueError(
-                "unknown finishing checklist item(s): " + ", ".join(sorted(unknown))
+                "unknown finishing checklist item(s): " +
+                ", ".join(sorted(unknown))
             )
         if any(not isinstance(value, bool) for value in checklist.values()):
             raise ValueError("finishing checklist values must be boolean")
@@ -279,14 +288,16 @@ class ArrangementPlan:
             tuple(
                 sorted(
                     clips,
-                    key=lambda item: (item.start_beats, item.end_beats, item.clip_id),
+                    key=lambda item: (item.start_beats,
+                                      item.end_beats, item.clip_id),
                 )
             ),
         )
         object.__setattr__(
             self,
             "checklist",
-            {item: bool(checklist.get(item, False)) for item in CHECKLIST_ITEMS},
+            {item: bool(checklist.get(item, False))
+             for item in CHECKLIST_ITEMS},
         )
 
     @classmethod
@@ -301,7 +312,8 @@ class ArrangementPlan:
         if int(record.get("schema_version", 0)) != ARRANGEMENT_SCHEMA_VERSION:
             raise ValueError("unsupported M33 arrangement schema version")
         if record.get("fingerprint") != _record_fingerprint(record):
-            raise ValueError("M33 arrangement fingerprint does not match its contents")
+            raise ValueError(
+                "M33 arrangement fingerprint does not match its contents")
         if record.get("score_fingerprint") != _score_fingerprint(score):
             raise ValueError(
                 "Score changed outside M33; rebuild the arrangement before editing"
@@ -364,7 +376,8 @@ def _record_for_score(score: Score) -> dict[str, Any]:
     ):
         raise ValueError("unsupported M33 arrangement schema")
     if record.get("fingerprint") != _record_fingerprint(record):
-        raise ValueError("M33 arrangement fingerprint does not match its contents")
+        raise ValueError(
+            "M33 arrangement fingerprint does not match its contents")
     if record.get("score_fingerprint") != _score_fingerprint(score):
         raise ValueError(
             "Score changed outside M33; rebuild the arrangement before editing"
@@ -440,7 +453,8 @@ def create_arrangement(score: Score) -> Score:
     phrase_plan = PhrasePlan.from_score(score)
     phrase_plan.validate_score(score)
     if not phrase_plan.phrases:
-        raise ValueError("define at least one phrase before creating an arrangement")
+        raise ValueError(
+            "define at least one phrase before creating an arrangement")
     base = _score_snapshot(score)
     record = {
         "format": ARRANGEMENT_FORMAT,
@@ -487,7 +501,8 @@ def _commit_edit(
     clean_after = _clean_score(updated)
     before_record = _record_core(record)
     after_record = copy.deepcopy(before_record)
-    after_record.update(_json_copy(dict(record_updates or {}), "arrangement edit"))
+    after_record.update(_json_copy(
+        dict(record_updates or {}), "arrangement edit"))
     entry = {
         "edit_id": "edit-" + secrets.token_hex(8),
         "actor": "composer",
@@ -651,7 +666,8 @@ def move_clip(score: Score, clip_id: str, start_beats: Any) -> Score:
         score,
         updated,
         action="move_clip",
-        details={"clip_id": clip_id, "from": str(clip.start_beats), "to": str(target)},
+        details={"clip_id": clip_id, "from": str(
+            clip.start_beats), "to": str(target)},
         record_updates={"clips": [item.to_dict() for item in clips]},
     )
 
@@ -669,7 +685,8 @@ def duplicate_clip(score: Score, clip_id: str, start_beats: Any | None = None) -
         else _beat(start_beats, "duplicate start")
     )
     delta = target_start - source.start_beats
-    id_map = {event_id: f"m33-{secrets.token_hex(12)}" for event_id in source.event_ids}
+    id_map = {
+        event_id: f"m33-{secrets.token_hex(12)}" for event_id in source.event_ids}
     by_id = {event.event_id: event for event in score.events}
     clones = []
     for event_id in source.event_ids:
@@ -750,7 +767,8 @@ def trim_clip(score: Score, clip_id: str, start_beats: Any, end_beats: Any) -> S
         )
     start, end = _beat(start_beats, "trim start"), _beat(end_beats, "trim end")
     if start < clip.start_beats or end > clip.end_beats or end <= start:
-        raise ValueError("trim bounds must be a positive sub-span of the selected clip")
+        raise ValueError(
+            "trim bounds must be a positive sub-span of the selected clip")
     phrase_plan, phrases = _phrase_map(score)
     by_id = {event.event_id: event for event in score.events}
     kept: list[MusicalEvent] = []
@@ -815,7 +833,8 @@ def trim_clip(score: Score, clip_id: str, start_beats: Any, end_beats: Any) -> S
         revision=clip.revision + 1,
         origin="manual",
     )
-    clips = [updated_clip if item.clip_id == clip_id else item for item in clips]
+    clips = [updated_clip if item.clip_id ==
+             clip_id else item for item in clips]
     return _commit_edit(
         score,
         updated,
@@ -835,7 +854,8 @@ def reorder_clip(score: Score, clip_id: str, target_index: int) -> Score:
     record = _record_for_score(score)
     clips = [ArrangementClip.from_dict(item) for item in record["clips"]]
     ordered = sorted(
-        clips, key=lambda item: (item.start_beats, item.end_beats, item.clip_id)
+        clips, key=lambda item: (
+            item.start_beats, item.end_beats, item.clip_id)
     )
     current = next(
         (i for i, item in enumerate(ordered) if item.clip_id == clip_id), None
@@ -845,7 +865,8 @@ def reorder_clip(score: Score, clip_id: str, target_index: int) -> Score:
     if isinstance(target_index, bool) or not isinstance(target_index, int):
         raise ValueError("target arrangement index must be an integer")
     if not 0 <= target_index < len(ordered):
-        raise ValueError("target arrangement index falls outside the clip sequence")
+        raise ValueError(
+            "target arrangement index falls outside the clip sequence")
     selected = ordered.pop(current)
     ordered.insert(target_index, selected)
     from reawarp.composition.endings import ending_plans_from_score
@@ -865,7 +886,8 @@ def reorder_clip(score: Score, clip_id: str, target_index: int) -> Score:
     # Keep that offset after the reordering pass, rather than inheriting the
     # temporary positions used while clips are moved one at a time.
     new_end = cursor
-    current_endings = {item.ending_id: item for item in ending_plans_from_score(result)}
+    current_endings = {
+        item.ending_id: item for item in ending_plans_from_score(result)}
     for ending in original_endings:
         old_offset = ending.start_beats - original_end
         desired_start = new_end + old_offset
@@ -940,7 +962,8 @@ def set_clip_muted(score: Score, clip_id: str, muted: bool) -> Score:
             events.append(replace(event, velocity=0.0))
         else:
             events.append(
-                replace(event, velocity=snapshots.get(event.event_id, event.velocity))
+                replace(event, velocity=snapshots.get(
+                    event.event_id, event.velocity))
             )
     updated = replace(score, events=tuple(events))
     new_clip = replace(
@@ -964,9 +987,11 @@ def exchange_clip_layer(
     score: Score, clip_id: str, source_role: str, target_role: str
 ) -> Score:
     """Exchange a phrase layer's Score voice identity without changing source samples."""
-    source_role, target_role = str(source_role).strip(), str(target_role).strip()
+    source_role, target_role = str(
+        source_role).strip(), str(target_role).strip()
     if not source_role or not target_role or source_role == target_role:
-        raise ValueError("layer exchange requires two different non-empty voice IDs")
+        raise ValueError(
+            "layer exchange requires two different non-empty voice IDs")
     record = _record_for_score(score)
     clips = [ArrangementClip.from_dict(item) for item in record["clips"]]
     clip = next((item for item in clips if item.clip_id == clip_id), None)
@@ -984,12 +1009,14 @@ def exchange_clip_layer(
         else:
             events.append(event)
     if not changed:
-        raise ValueError(f"clip {clip_id} contains no events in voice {source_role!r}")
+        raise ValueError(
+            f"clip {clip_id} contains no events in voice {source_role!r}")
     role_map = dict(clip.role_map)
     role_map[source_role] = target_role
     updated = replace(score, events=tuple(events))
     phrase = _phrase_map(score)[1][clip.phrase_id]
-    phrase_events = [event for event in updated.events if event.event_id in selected]
+    phrase_events = [
+        event for event in updated.events if event.event_id in selected]
     roles = list(phrase.roles)
     if source_role not in {event.voice_id for event in phrase_events}:
         roles = [item for item in roles if item != source_role]
@@ -1054,7 +1081,8 @@ def replace_clip_with_candidate(score: Score, clip_id: str, candidate: Any) -> S
         raise ValueError("candidate references missing source events")
     duration = candidate_phrase.duration_beats
     shift = clip.start_beats - candidate_phrase.start_beats
-    id_map = {event.event_id: f"m33-{secrets.token_hex(12)}" for event in source_events}
+    id_map = {
+        event.event_id: f"m33-{secrets.token_hex(12)}" for event in source_events}
     replacements = tuple(
         replace(
             event,
@@ -1078,8 +1106,10 @@ def replace_clip_with_candidate(score: Score, clip_id: str, candidate: Any) -> S
     )
     # Make the candidate events available while the replacement PhrasePlan is
     # attached and validated; remove the superseded event IDs only afterwards.
-    with_replacements = replace(score, events=tuple((*score.events, *replacements)))
-    with_phrase = _replace_phrases(with_replacements, {clip.phrase_id: new_phrase})
+    with_replacements = replace(
+        score, events=tuple((*score.events, *replacements)))
+    with_phrase = _replace_phrases(
+        with_replacements, {clip.phrase_id: new_phrase})
     updated = replace(
         with_phrase,
         events=tuple(
@@ -1156,7 +1186,8 @@ def move_transition(score: Score, transition_id: str, start_beats: Any) -> Score
 
     record = _record_for_score(score)
     plans = transition_plans_from_score(score)
-    target = next((item for item in plans if item.transition_id == transition_id), None)
+    target = next(
+        (item for item in plans if item.transition_id == transition_id), None)
     if target is None:
         raise ValueError(f"unknown transition cue: {transition_id}")
     start = _beat(start_beats, "transition start")
@@ -1196,14 +1227,16 @@ def move_ending(score: Score, ending_id: str, start_beats: Any) -> Score:
 
     record = _record_for_score(score)
     plans = ending_plans_from_score(score)
-    target = next((item for item in plans if item.ending_id == ending_id), None)
+    target = next(
+        (item for item in plans if item.ending_id == ending_id), None)
     if target is None:
         raise ValueError(f"unknown ending cue: {ending_id}")
     start = _beat(start_beats, "ending start")
     delta = start - target.start_beats
     if delta == 0:
         return score
-    shifted = replace(target, start_beats=start, end_beats=target.end_beats + delta)
+    shifted = replace(target, start_beats=start,
+                      end_beats=target.end_beats + delta)
     updated = compile_ending_plans(score, (shifted,))
     return _commit_edit(
         score,
@@ -1247,9 +1280,11 @@ def relink_transition(
     source = phrases.get(str(source_phrase_id))
     target = phrases.get(str(target_phrase_id))
     if source is None or target is None:
-        raise ValueError("transition relink requires two existing Score phrases")
+        raise ValueError(
+            "transition relink requires two existing Score phrases")
     if source.phrase_id == target.phrase_id or source.start_beats >= target.start_beats:
-        raise ValueError("transition source must precede a different target phrase")
+        raise ValueError(
+            "transition source must precede a different target phrase")
     preparation_length = original.phases[0].duration_beats
     change_length = original.phases[1].duration_beats
     arrival_length = original.phases[2].duration_beats
@@ -1307,7 +1342,8 @@ def relink_transition(
 
 def set_checklist_item(score: Score, item: str, checked: bool) -> Score:
     if item not in CHECKLIST_ITEMS or not isinstance(checked, bool):
-        raise ValueError("unknown checklist item or non-boolean completion state")
+        raise ValueError(
+            "unknown checklist item or non-boolean completion state")
     record = _record_for_score(score)
     checklist = dict(record.get("checklist", {}))
     if checklist.get(item, False) == checked:
@@ -1464,7 +1500,8 @@ def undo_arrangement_edit(score: Score) -> Score:
     entry = history.pop()
     restored = Score.from_dict(entry["before_score"])
     updated = copy.deepcopy(record)
-    updated.update(_json_copy(entry["before_record"], "undo arrangement snapshot"))
+    updated.update(_json_copy(
+        entry["before_record"], "undo arrangement snapshot"))
     updated["revision"] = int(record.get("revision", 0)) + 1
     updated["edit_history"] = history
     updated["redo_history"] = list(record.get("redo_history", [])) + [entry]
@@ -1490,7 +1527,8 @@ def redo_arrangement_edit(score: Score) -> Score:
     entry = redo.pop()
     restored = Score.from_dict(entry["after_score"])
     updated = copy.deepcopy(record)
-    updated.update(_json_copy(entry["after_record"], "redo arrangement snapshot"))
+    updated.update(_json_copy(
+        entry["after_record"], "redo arrangement snapshot"))
     updated["revision"] = int(record.get("revision", 0)) + 1
     updated["edit_history"] = list(record.get("edit_history", [])) + [entry]
     updated["redo_history"] = redo
@@ -1517,9 +1555,11 @@ def clip_score_for_render(score: Score, clip_id: str) -> Score:
     if clip.muted:
         raise ValueError("muted clips cannot be printed")
     selected = set(clip.event_ids)
-    events = tuple(event for event in score.events if event.event_id in selected)
+    events = tuple(
+        event for event in score.events if event.event_id in selected)
     if not events:
-        raise ValueError("selected arrangement clip has no printable Score events")
+        raise ValueError(
+            "selected arrangement clip has no printable Score events")
     voices = sorted(
         {event.voice_id for event in events if event.kind not in {"control", "marker"}}
     )
@@ -1663,7 +1703,8 @@ def copy_print_assets(
             target.exists()
             and hashlib.sha256(target.read_bytes()).hexdigest() != digest
         ):
-            target = destination / f"{item.get('print_id', 'print')}-{safe_name}"
+            target = destination / \
+                f"{item.get('print_id', 'print')}-{safe_name}"
         shutil.copy2(source, target)
         result["export_path"] = target.as_posix()
         result["export_status"] = "copied"

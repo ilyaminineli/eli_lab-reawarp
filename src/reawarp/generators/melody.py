@@ -62,7 +62,8 @@ def build_melody_events(
 
     for index in range(count):
         normalized_time = index / max(1, count - 1)
-        geometric_offset = int(round(x_values[index] * (1.0 + complexity * 2.0)))
+        geometric_offset = int(
+            round(x_values[index] * (1.0 + complexity * 2.0)))
         step = int(
             np.clip(
                 round(normalized_time * (step_count - 1)) + geometric_offset,
@@ -79,7 +80,8 @@ def build_melody_events(
             continue
         pitch_index = int(
             np.clip(
-                round((x_values[index] + 1.0) * 0.5 * (len(pitch_offsets) - 1)),
+                round((x_values[index] + 1.0) *
+                      0.5 * (len(pitch_offsets) - 1)),
                 0,
                 len(pitch_offsets) - 1,
             )
@@ -93,18 +95,21 @@ def build_melody_events(
             # The Lissajous contour still chooses the intended register and
             # direction; the pitch-field adapter constrains that target to the
             # selected scale rather than replacing the geometric process.
-            distances = np.abs(np.asarray(scale_notes, dtype=np.int16) - midi_note)
+            distances = np.abs(np.asarray(
+                scale_notes, dtype=np.int16) - midi_note)
             nearest = np.flatnonzero(distances == distances.min())
             midi_note = int(scale_notes[int(rng.choice(nearest))])
         duration = float(
             np.clip(
-                0.12 + (y_values[index] + 1.0) * 0.5 * (0.42 + complexity * 0.28),
+                0.12 + (y_values[index] + 1.0) * 0.5 *
+                (0.42 + complexity * 0.28),
                 0.10,
                 0.88,
             )
         )
         velocity = float(
-            np.clip(0.38 + 0.45 * chaos[index] + rng.uniform(-0.08, 0.08), 0.18, 0.95)
+            np.clip(0.38 + 0.45 * chaos[index] +
+                    rng.uniform(-0.08, 0.08), 0.18, 0.95)
         )
         pan = float(np.clip(x_values[index] * 0.58, -0.75, 0.75))
         time = step * step_seconds

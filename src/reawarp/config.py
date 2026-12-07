@@ -48,7 +48,8 @@ class GenerationConfig:
     ambience_level: float = 0.16
     sample_paths: dict[str, str] = field(default_factory=dict)
     sample_metadata: dict[str, dict[str, Any]] = field(default_factory=dict)
-    sample_banks: dict[str, tuple[dict[str, Any], ...]] = field(default_factory=dict)
+    sample_banks: dict[str, tuple[dict[str, Any], ...]
+                       ] = field(default_factory=dict)
     drum_sample_automation: str = "automatic"
     kick_profile: str = "auto"
     snare_profile: str = "auto"
@@ -86,7 +87,8 @@ class GenerationConfig:
         if not 22_050 <= int(self.sample_rate) <= 192_000:
             raise ValueError("sample_rate must be between 22050 and 192000 Hz")
         if self.structure not in STRUCTURES:
-            raise ValueError(f"unknown composition structure: {self.structure}")
+            raise ValueError(
+                f"unknown composition structure: {self.structure}")
         if self.composition_flow not in {"preset", "mix", "mutate"}:
             raise ValueError("composition_flow must be preset, mix, or mutate")
         if self.pattern_family not in PATTERN_FAMILIES:
@@ -130,7 +132,8 @@ class GenerationConfig:
         if not 0.0 <= float(self.percussion_sample_mix) <= 1.0:
             raise ValueError("percussion_sample_mix must be between 0 and 1")
         if not 5.0 <= float(self.hybrid_transient_ms) <= 200.0:
-            raise ValueError("hybrid_transient_ms must be between 5 and 200 ms")
+            raise ValueError(
+                "hybrid_transient_ms must be between 5 and 200 ms")
         if self.melody_scale not in SCALE_STEPS:
             raise ValueError(f"unknown melody scale: {self.melody_scale}")
         if not 0 <= int(self.melody_root) <= 11:
@@ -154,16 +157,19 @@ class GenerationConfig:
             if not 0.0 <= float(getattr(self, name)) <= 1.0:
                 raise ValueError(f"{name} must be between 0 and 1")
         if not -24 <= int(self.melody_register_semitones) <= 24:
-            raise ValueError("melody_register_semitones must be between -24 and 24")
+            raise ValueError(
+                "melody_register_semitones must be between -24 and 24")
         object.__setattr__(
-            self, "melody_register_semitones", int(self.melody_register_semitones)
+            self, "melody_register_semitones", int(
+                self.melody_register_semitones)
         )
         if not 0.0 <= float(self.complexity) <= 1.0:
             raise ValueError("complexity must be between 0.0 and 1.0")
         allowed_roles = {"kick", "snare", "hat", "break"}
         unknown = set(self.sample_paths) - allowed_roles
         if unknown:
-            raise ValueError(f"unsupported sample roles: {', '.join(sorted(unknown))}")
+            raise ValueError(
+                f"unsupported sample roles: {', '.join(sorted(unknown))}")
         for role, path in self.sample_paths.items():
             if not str(path).strip():
                 raise ValueError(f"sample path for {role} cannot be empty")
@@ -175,7 +181,8 @@ class GenerationConfig:
             )
         for role, metadata in self.sample_metadata.items():
             if not isinstance(metadata, dict):
-                raise ValueError(f"sample metadata for {role} must be a JSON object")
+                raise ValueError(
+                    f"sample metadata for {role} must be a JSON object")
 
         normalized_banks: dict[str, tuple[dict[str, Any], ...]] = {}
         unknown_banks = set(self.sample_banks) - {"kick", "snare", "hat"}
@@ -254,9 +261,11 @@ class GenerationConfig:
         if not 2 <= int(self.break_stutter_repeats) <= 32:
             raise ValueError("break_stutter_repeats must be between 2 and 32")
         if not 0.0 <= float(self.break_dropout_probability) <= 1.0:
-            raise ValueError("break_dropout_probability must be between zero and one")
+            raise ValueError(
+                "break_dropout_probability must be between zero and one")
         if not -24.0 <= float(self.break_pitch_semitones) <= 24.0:
-            raise ValueError("break_pitch_semitones must be between -24 and 24")
+            raise ValueError(
+                "break_pitch_semitones must be between -24 and 24")
         if not 0.25 <= float(self.break_time_stretch) <= 4.0:
             raise ValueError("break_time_stretch must be between 0.25 and 4.0")
         if not 0.1 <= float(self.break_gate_rate_hz) <= 100.0:
@@ -264,9 +273,11 @@ class GenerationConfig:
         if not 0.05 <= float(self.break_gate_duty) <= 1.0:
             raise ValueError("break_gate_duty must be between 0.05 and 1.0")
         if not 5.0 <= float(self.break_grain_size_ms) <= 1000.0:
-            raise ValueError("break_grain_size_ms must be between 5 and 1000 ms")
+            raise ValueError(
+                "break_grain_size_ms must be between 5 and 1000 ms")
         if not 0.25 <= float(self.break_grain_density) <= 4.0:
-            raise ValueError("break_grain_density must be between 0.25 and 4.0")
+            raise ValueError(
+                "break_grain_density must be between 0.25 and 4.0")
         if not 0.0 <= float(self.break_spectral_freeze_position) <= 1.0:
             raise ValueError(
                 "break_spectral_freeze_position must be between zero and one"
@@ -289,7 +300,8 @@ class GenerationConfig:
         unknown = set(data) - known_fields
         if unknown:
             raise ValueError(
-                "unknown generation config fields: " + ", ".join(sorted(unknown))
+                "unknown generation config fields: " +
+                ", ".join(sorted(unknown))
             )
         try:
             return cls(**dict(data))

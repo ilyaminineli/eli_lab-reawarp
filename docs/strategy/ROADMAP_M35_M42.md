@@ -1,4 +1,5 @@
 # Reawarp — Strategic Roadmap M35–M42
+
 **Successor strategy to the M27–M34 roadmap**
 **Planning baseline:** 7 December 2026
 **Status:** Proposed milestones. Scope and sequencing must be revalidated against the code at the start of each milestone.
@@ -8,6 +9,7 @@
 M27–M34 remain the historical/current milestone family for intent, phrase grammar, perceptual orchestration, transitions/endings, sound objects, critical listening, arrangement and research gates. Do not renumber, erase or retroactively claim those milestones complete.
 
 M35–M42 describe the next strategic layer: first close current acceptance and integration gaps, then build a small inspectable intelligence loop, then prove one cross-modal use case. This roadmap is subordinate to:
+
 - the four IDM guides in docs/guides;
 - the existing canonical Score and project/archive contracts;
 - docs/MILESTONES.md for actual implementation status;
@@ -29,16 +31,16 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 
 ## 3. Priority overview
 
-| Priority | Milestones | Outcome |
-|---|---|---|
-| P0 — Trust the baseline | M35 | Correct status, repaired integrations, documented listening/performance evidence |
-| P1 — Safe intelligence | M36 | Typed proposal pipeline with preview, approval, execution, provenance and rollback |
-| P1 — Understand material | M37 | Searchable material descriptors and optional local semantic retrieval |
-| P2 — Musical agency | M38 | Hierarchical, identity-aware development planner across event/phrase/section scales |
-| P2 — Learn from experiments | M39 | Candidate experiment history, review retrieval and non-invasive preference evidence |
-| P3 — Cross-modal proof | M40 | Narrow deterministic audio-to-visual scene mapping and offline render/export |
-| P4 — Interactive systems | M41 | Separate bounded runtime adapter for installation/game/performance experiments |
-| P4 — Research frontier | M42 | Carefully gated multimodal generation, active search and adaptive co-creation research |
+| Priority                    | Milestones | Outcome                                                                                |
+| --------------------------- | ---------- | -------------------------------------------------------------------------------------- |
+| P0 — Trust the baseline     | M35        | Correct status, repaired integrations, documented listening/performance evidence       |
+| P1 — Safe intelligence      | M36        | Typed proposal pipeline with preview, approval, execution, provenance and rollback     |
+| P1 — Understand material    | M37        | Searchable material descriptors and optional local semantic retrieval                  |
+| P2 — Musical agency         | M38        | Hierarchical, identity-aware development planner across event/phrase/section scales    |
+| P2 — Learn from experiments | M39        | Candidate experiment history, review retrieval and non-invasive preference evidence    |
+| P3 — Cross-modal proof      | M40        | Narrow deterministic audio-to-visual scene mapping and offline render/export           |
+| P4 — Interactive systems    | M41        | Separate bounded runtime adapter for installation/game/performance experiments         |
+| P4 — Research frontier      | M42        | Carefully gated multimodal generation, active search and adaptive co-creation research |
 
 ## 4. M35 — Baseline Reconciliation and Acceptance Closure
 
@@ -50,6 +52,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 **Risk:** Low-to-medium; risk comes from discovering hidden integration and status inconsistencies.
 
 ### Scope
+
 - **First: restore meaningful test collection.** The audited main tree contains no tracked `tests/` or `test/` paths, but `pyproject.toml` configures `testpaths = ["tests"]`. Main CI run #556 and strategy PR run #557 fail at pytest's no-files warning, before functional tests run. Restore or reconstruct real tests and keep a non-zero collection requirement.
 - Re-audit the latest target branch, real code paths, project fixtures, current CI and platform evidence after test collection is restored.
 - Build one source → consumer → test/coverage → platform → human-acceptance matrix for each M27–M34 claim. Source presence, automated coverage and artistic acceptance are separate fields.
@@ -60,6 +63,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 - Produce a small representative listening/evaluation corpus with source hashes and permission notes.
 
 ### Acceptance criteria
+
 - Pytest collects and executes a non-zero, meaningful suite on Linux Python 3.10, 3.11 and 3.12 and Windows Python 3.11. CI records test counts and a successful exit; zero-test success is not accepted.
 - One authoritative M27–M34 status table maps each claim to source symbols, actual consumers, test evidence or explicit missing coverage, open work and next action.
 - M27's delivered Generator / GenerationConfig path and unimplemented local mutation scheduling are distinguished explicitly.
@@ -68,6 +72,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 - No new model dependency is introduced as part of this milestone.
 
 ### Non-goals
+
 - No new generator family.
 - No app rewrite.
 - No ML/LLM integration.
@@ -83,6 +88,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 **Risk:** Medium; schema and UI transaction boundaries need care.
 
 ### Scope
+
 - Start with one phrase-level vertical slice using existing M28 phrase/candidate operations: select a source phrase, generate one bounded transformation candidate, inspect changed/preserved dimensions, audition source and candidate in the same adjacent Score context, record explicit accept/reject, then freeze or branch the accepted result.
 - Add only the versioned proposal/validation/revision transaction needed for this slice; reuse existing phrase, candidate, audition and freeze services instead of creating a parallel generator.
 - Define versioned proposal, validation report, approved plan, candidate and experiment contracts.
@@ -95,6 +101,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 - Provide a capability registry with an unavailable state for optional providers.
 
 ### Acceptance criteria
+
 - Invalid, stale, unbounded or unauthorized proposals cannot execute.
 - Approving one candidate leaves all unrelated Score regions and frozen phrases unchanged.
 - Candidate rendering is reproducible under the declared engine/environment contract.
@@ -103,6 +110,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 - Undo/restore and archive round-trip work.
 
 ### Non-goals
+
 - No unconstrained tool-using agent.
 - No free-form code execution.
 - No automatic edit of the active project.
@@ -118,6 +126,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 **Risk:** Medium due to model runtime, storage, licensing and feature semantics.
 
 ### Scope
+
 - Audit existing NumPy descriptors and SQLite weighted similarity in `library/features.py` and `library/store.py` first; do not duplicate current features.
 - Standardise/version deterministic descriptors and analysis provenance: source hash, extractor/version, configuration, sample rate/window settings, backend and confidence/limitations.
 - Keep tags and human annotations distinct from computed descriptors; show retrieval evidence by dimension.
@@ -127,6 +136,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 - Make indexing cancellable, resumable and non-destructive.
 
 ### Acceptance criteria
+
 - Existing library works without model extras.
 - Feature extraction is repeatable for a fixed config and records analysis provenance.
 - Cache invalidates when source hash, extractor version or configuration changes.
@@ -136,6 +146,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 - Target-Windows indexing cost and storage are benchmarked on a representative library.
 
 ### Non-goals
+
 - No generative audio model in the default app.
 - No external upload of private material.
 - No automatic training/fine-tuning on the user's library.
@@ -151,6 +162,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 **Risk:** Medium-to-high because musical usefulness cannot be established by tests alone.
 
 ### Scope
+
 - Extend M27 mutation permissions from generation-level fields to explicitly supported event/pattern/phrase/section scales.
 - Maintain distinct memory, seed streams, update cadence and decision boundaries per stable role/object/scale.
 - Use identity descriptors to protect motif invariants while proposing contrastive changes.
@@ -161,6 +173,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 - Make no-change repetition an explicit valid proposal.
 
 ### Acceptance criteria
+
 - Re-generating one role or phrase cannot change frozen or unrelated material.
 - Every proposal lists changed and preserved identity dimensions.
 - Same brief + same snapshot + same generator + same seed reproduces candidate plans.
@@ -169,6 +182,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 - Human listening sessions assess identity, pacing, surprise, development and negative space.
 
 ### Non-goals
+
 - No neural model decides the form.
 - No fixed bar-count grammar.
 - No universal structure template.
@@ -184,6 +198,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 **Risk:** Medium; avoid overfitting to sparse user ratings.
 
 ### Scope
+
 - Unify candidate genealogy, critical listening sessions, A/B contexts, technical diagnostics and human decisions.
 - Add experiments with one clearly stated question, a baseline, controlled change, expected observation and review.
 - Support role subtraction, invariance probes, counterfactual variants and context-aware listening.
@@ -192,6 +207,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 - Keep human notes distinct from model-generated summaries.
 
 ### Acceptance criteria
+
 - Experiment records round-trip and point to exact candidate and project revisions.
 - A past decision can be reproduced or auditioned from the archived artifacts.
 - Blind A/B and context order are recorded without exposing candidate labels during the blind pass.
@@ -199,6 +215,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 - A composer can export a readable experiment report and continue the work offline.
 
 ### Non-goals
+
 - No reinforcement learning from a small number of clicks.
 - No opaque user profile.
 - No single scalar artistic preference model.
@@ -214,6 +231,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 **Risk:** High; keep this narrow.
 
 ### Scope
+
 - First use case: an **offline visual-form study from a frozen Score and Arrangement**. Map selected phrase/section boundaries, motif recurrence, attention hand-offs and the ending into a small deterministic visual scene/clip plan.
 - Define only the Creative Work Graph subset required to reference material, identity, role, native temporal span, transformation, candidate and provenance.
 - Keep the Score and audio renderer unchanged. Preserve exact beat references in the mapping; let the visual plan own frame-rate/timecode and native visual objects.
@@ -224,6 +242,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 - Verify exact alignment against rendered audio and preserve source clip references/hashes.
 
 ### Acceptance criteria
+
 - A short audiovisual vertical slice can be reopened and rendered from the saved project.
 - Visual changes are traceable to musical phrase/role/gesture refs.
 - Audio remains byte-/event-identical when only visual parameters change.
@@ -232,6 +251,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 - No mandatory video-generation model or external service is required.
 
 ### Non-goals
+
 - No replacement for the dedicated real-time AV Translator project.
 - No general video editor or NLE.
 - No video diffusion model in the first slice.
@@ -247,6 +267,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 **Risk:** High, especially timing, device, safety and runtime reliability.
 
 ### Scope
+
 - Separate offline authoring from runtime execution.
 - Compile approved creative plans into bounded state machines and event bindings.
 - Define external event sources, clocks, debounce/hysteresis, reset/panic, timeout and resource budgets.
@@ -255,6 +276,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 - Integrate with OSC/MIDI/lighting or a game engine only after one concrete target is selected.
 
 ### Acceptance criteria
+
 - Same initial state, seed and event stream reproduce the same state/output sequence.
 - Invalid or excessive events are handled safely.
 - Reset/panic and graceful shutdown are tested.
@@ -262,6 +284,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 - Offline authored version and interactive runtime version retain shared provenance.
 
 ### Non-goals
+
 - No general game engine.
 - No arbitrary generated scripts.
 - No unbounded real-time model inference.
@@ -277,6 +300,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 **Risk:** Very high.
 
 ### Candidate research
+
 - Cross-modal audio/text/image/video embeddings for material retrieval.
 - Audio-conditioned visual generation and visual-conditioned sound-object design.
 - Active learning or Bayesian search to select the next useful candidate to audition.
@@ -286,6 +310,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 - Optional generative audio model as a source-material generator, not as a substitute for Score.
 
 ### Acceptance criteria
+
 - A concrete problem cannot be solved adequately with current rules/descriptors.
 - A reproducible baseline and representative test set exist.
 - Model, weights, licenses, data provenance and hardware needs are verified.
@@ -294,6 +319,7 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 - Performance and privacy costs are acceptable.
 
 ### Non-goals
+
 - No blanket “AI mode”.
 - No cloud-first architecture.
 - No mandatory fine-tuning.
@@ -318,6 +344,7 @@ This proves the core value proposition without requiring a neural model. A local
 ## 13. Cross-milestone evidence gates
 
 Before moving from one phase to the next, attach:
+
 - source-code audit and module ownership map;
 - schema and migration notes;
 - unit/property/regression test results;
@@ -345,6 +372,7 @@ Before moving from one phase to the next, attach:
 ## 15. Strategy metrics
 
 Use engineering/product measures that do not masquerade as artistic quality:
+
 - time from brief to first useful candidate;
 - proportion of candidates that are valid under mutation contracts;
 - number of unrelated events changed (target zero);

@@ -99,7 +99,8 @@ class ImpulseResponse:
             raise ValueError(
                 f"unsupported impulse-response schema: {self.schema_version}"
             )
-        samples, _mono_vector = _audio_channels(self.samples, "impulse response")
+        samples, _mono_vector = _audio_channels(
+            self.samples, "impulse response")
         if len(samples) < 1:
             raise ValueError("impulse response cannot be empty")
         if len(samples) > int(self.sample_rate * _MAX_IR_SECONDS):
@@ -178,7 +179,8 @@ class ImpulseResponse:
         source = Path(path).expanduser()
         with np.load(source, allow_pickle=False) as archive:
             if set(archive.files) != {"manifest", "samples"}:
-                raise ValueError("impulse-response archive has unexpected members")
+                raise ValueError(
+                    "impulse-response archive has unexpected members")
             manifest = json.loads(str(archive["manifest"].item()))
             samples = np.asarray(archive["samples"], dtype=np.float32).copy()
         if manifest.get("format") != IR_FORMAT:
@@ -186,7 +188,8 @@ class ImpulseResponse:
         if int(manifest.get("schema_version", -1)) != IR_SCHEMA_VERSION:
             raise ValueError("unsupported impulse-response schema version")
         if int(manifest.get("frame_count", -1)) != len(samples):
-            raise ValueError("impulse-response frame count does not match its manifest")
+            raise ValueError(
+                "impulse-response frame count does not match its manifest")
         channel_count = 1 if samples.ndim == 1 else samples.shape[1]
         if int(manifest.get("channels", -1)) != channel_count:
             raise ValueError(
@@ -205,10 +208,12 @@ class ImpulseResponse:
             ),
             seed=int(manifest.get("seed", 0)),
             design=dict(manifest.get("design", {})),
-            schema_version=int(manifest.get("schema_version", IR_SCHEMA_VERSION)),
+            schema_version=int(manifest.get(
+                "schema_version", IR_SCHEMA_VERSION)),
         )
         if result.sha256 != str(manifest.get("sha256", "")):
-            raise ValueError("impulse-response audio hash does not match its manifest")
+            raise ValueError(
+                "impulse-response audio hash does not match its manifest")
         return result
 
 
@@ -245,7 +250,8 @@ def design_resonant_ir(
     if isinstance(seed, bool) or not isinstance(seed, int):
         raise ValueError("seed must be an integer")
     if not modes or len(modes) > _MAX_MODES:
-        raise ValueError(f"modes must contain between 1 and {_MAX_MODES} entries")
+        raise ValueError(
+            f"modes must contain between 1 and {_MAX_MODES} entries")
     noise_amount = _finite_number(diffuse_noise, "diffuse_noise", 0.0, 1.0)
     spread = _finite_number(stereo_spread, "stereo_spread", 0.0, 0.05)
     frames = max(1, int(round(rate * duration)))
@@ -264,7 +270,8 @@ def design_resonant_ir(
             0.1,
             rate * 0.499 / (1.0 + spread),
         )
-        gain = _finite_number(item.get("gain", 1.0), f"modes[{index}].gain", 0.0, 4.0)
+        gain = _finite_number(item.get("gain", 1.0),
+                              f"modes[{index}].gain", 0.0, 4.0)
         decay = _finite_number(
             item.get("decay_seconds", 0.5),
             f"modes[{index}].decay_seconds",
@@ -288,23 +295,27 @@ def design_resonant_ir(
         envelope = np.exp(-time_axis / decay)
         if channels == 1:
             output[:, 0] += (
-                gain * np.sin(math.tau * frequency * time_axis + phase) * envelope
+                gain * np.sin(math.tau * frequency *
+                              time_axis + phase) * envelope
             )
         else:
             left_frequency = frequency * (1.0 - spread)
             right_frequency = frequency * (1.0 + spread)
             output[:, 0] += (
-                gain * np.sin(math.tau * left_frequency * time_axis + phase) * envelope
+                gain * np.sin(math.tau * left_frequency *
+                              time_axis + phase) * envelope
             )
             output[:, 1] += (
-                gain * np.sin(math.tau * right_frequency * time_axis + phase) * envelope
+                gain * np.sin(math.tau * right_frequency *
+                              time_axis + phase) * envelope
             )
 
     if noise_amount > 0.0:
         noise = rng.standard_normal((frames, channels), dtype=np.float64)
         noise_decay = max(duration * 0.32, 0.01)
         output += (
-            noise_amount * 0.08 * noise * np.exp(-time_axis[:, None] / noise_decay)
+            noise_amount * 0.08 * noise *
+            np.exp(-time_axis[:, None] / noise_decay)
         )
 
     return ImpulseResponse(
@@ -385,7 +396,8 @@ def convolve_partitioned(
         )
 
     if impulse_response is None:
-        raise ValueError("an impulse response is required unless bypass is enabled")
+        raise ValueError(
+            "an impulse response is required unless bypass is enabled")
     if isinstance(impulse_response, ImpulseResponse):
         response = impulse_response
         if response.sample_rate != rate:
@@ -417,13 +429,15 @@ def convolve_partitioned(
     elif input_channels == ir_channels:
         source_channels, filter_channels, output_channels = source, ir, input_channels
     else:
-        raise ValueError("input and impulse response channel layouts are incompatible")
+        raise ValueError(
+            "input and impulse response channel layouts are incompatible")
 
     input_frames = int(len(source_channels))
     ir_frames = int(len(filter_channels))
     if input_frames == 0:
         empty = np.zeros((0, output_channels), dtype=np.float32)
-        output = empty[:, 0] if source_was_vector and output_channels == 1 else empty
+        output = empty[:,
+                       0] if source_was_vector and output_channels == 1 else empty
         return ConvolutionResult(
             audio=output,
             diagnostics={
@@ -445,7 +459,7 @@ def convolve_partitioned(
         )
 
     partitions = [
-        filter_channels[offset : offset + block_size]
+        filter_channels[offset: offset + block_size]
         for offset in range(0, ir_frames, block_size)
     ]
     fft_size, bins = block_size * 2, block_size + 1
@@ -461,39 +475,47 @@ def convolve_partitioned(
     input_blocks = int(math.ceil(input_frames / block_size))
     output_frames = input_frames + ir_frames - 1
     output_blocks = int(math.ceil(output_frames / block_size))
-    history = np.zeros((partition_count, bins, output_channels), dtype=np.complex128)
-    wet_accumulator = np.zeros((output_frames, output_channels), dtype=np.float64)
+    history = np.zeros(
+        (partition_count, bins, output_channels), dtype=np.complex128)
+    wet_accumulator = np.zeros(
+        (output_frames, output_channels), dtype=np.float64)
 
     # For output block k, sum X[k-p] * H[p], then overlap-add the 2B-1 result.
     for output_block in range(output_blocks):
         if output_block < input_blocks:
             offset = output_block * block_size
-            chunk = source_channels[offset : offset + block_size]
-            padded_input = np.zeros((fft_size, output_channels), dtype=np.float64)
+            chunk = source_channels[offset: offset + block_size]
+            padded_input = np.zeros(
+                (fft_size, output_channels), dtype=np.float64)
             padded_input[: len(chunk)] = chunk
-            history[output_block % partition_count] = np.fft.rfft(padded_input, axis=0)
+            history[output_block % partition_count] = np.fft.rfft(
+                padded_input, axis=0)
 
-        accumulated_spectrum = np.zeros((bins, output_channels), dtype=np.complex128)
+        accumulated_spectrum = np.zeros(
+            (bins, output_channels), dtype=np.complex128)
         max_partition = min(partition_count, output_block + 1)
         for partition_index in range(max_partition):
             input_index = output_block - partition_index
             if input_index >= input_blocks:
                 continue
             accumulated_spectrum += (
-                history[input_index % partition_count] * filter_spectra[partition_index]
+                history[input_index % partition_count] *
+                filter_spectra[partition_index]
             )
 
-        convolved_block = np.fft.irfft(accumulated_spectrum, n=fft_size, axis=0)
+        convolved_block = np.fft.irfft(
+            accumulated_spectrum, n=fft_size, axis=0)
         output_offset = output_block * block_size
         count = min(fft_size, output_frames - output_offset)
         if count > 0:
-            wet_accumulator[output_offset : output_offset + count] += convolved_block[
+            wet_accumulator[output_offset: output_offset + count] += convolved_block[
                 :count
             ]
 
     wet_audio = np.asarray(wet_accumulator, dtype=np.float32)
     if amount < 1.0:
-        dry_padded = np.zeros((output_frames, output_channels), dtype=np.float32)
+        dry_padded = np.zeros(
+            (output_frames, output_channels), dtype=np.float32)
         dry_padded[:input_frames] = source_channels
         mixed = dry_padded + (wet_audio - dry_padded) * np.float32(amount)
     else:

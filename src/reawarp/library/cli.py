@@ -37,7 +37,8 @@ def build_parser() -> argparse.ArgumentParser:
     search.add_argument(
         "--type", dest="asset_type", choices=("sample", "stem", "master")
     )
-    search.add_argument("--role", help="asset role, e.g. kick, snare, melody, ambience")
+    search.add_argument(
+        "--role", help="asset role, e.g. kick, snare, melody, ambience")
     search.add_argument(
         "--tag", action="append", default=[], help="required tag (repeatable)"
     )
@@ -58,10 +59,12 @@ def build_parser() -> argparse.ArgumentParser:
     create.add_argument("name")
     create.add_argument("--description", default="")
     collection_commands.add_parser("list", help="list collections")
-    add = collection_commands.add_parser("add", help="add assets to a collection")
+    add = collection_commands.add_parser(
+        "add", help="add assets to a collection")
     add.add_argument("name")
     add.add_argument("asset_ids", nargs="+")
-    show = collection_commands.add_parser("show", help="show assets in a collection")
+    show = collection_commands.add_parser(
+        "show", help="show assets in a collection")
     show.add_argument("name")
     remove = collection_commands.add_parser(
         "remove", help="remove assets from a collection"
@@ -133,20 +136,24 @@ def main(argv: Sequence[str] | None = None) -> None:
 
         if args.command == "collections":
             if args.collection_command == "create":
-                collection_id = library.create_collection(args.name, args.description)
+                collection_id = library.create_collection(
+                    args.name, args.description)
                 print(f"{args.name}: {collection_id}")
             elif args.collection_command == "list":
-                print(json.dumps(library.collections(), indent=2, ensure_ascii=False))
+                print(json.dumps(library.collections(),
+                      indent=2, ensure_ascii=False))
             elif args.collection_command == "add":
                 added = library.add_to_collection(args.name, args.asset_ids)
                 print(f"Added {added} asset(s) to {args.name}")
             elif args.collection_command == "show":
                 assets = library.collection_assets(args.name)
                 for asset in assets:
-                    print(f"{asset.asset_id}  {asset.asset_type}  {asset.file_name}")
+                    print(
+                        f"{asset.asset_id}  {asset.asset_type}  {asset.file_name}")
                 print(f"{len(assets)} asset(s)")
             elif args.collection_command == "remove":
-                removed = library.remove_from_collection(args.name, args.asset_ids)
+                removed = library.remove_from_collection(
+                    args.name, args.asset_ids)
                 print(f"Removed {removed} asset(s) from {args.name}")
             return
 

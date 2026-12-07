@@ -268,7 +268,8 @@ def _json_copy(value: Any, field_name: str) -> Any:
     try:
         return json.loads(json.dumps(value, ensure_ascii=False, allow_nan=False))
     except (TypeError, ValueError) as exc:
-        raise ValueError(f"{field_name} must be finite JSON-compatible data") from exc
+        raise ValueError(
+            f"{field_name} must be finite JSON-compatible data") from exc
 
 
 def _path_key(value: str) -> str:
@@ -288,7 +289,8 @@ def _reference_id(asset_id: str | None, sha256: str | None, path: str | None) ->
         return f"sha256:{sha256.lower()}"
     if path:
         return _stable_path_id(path)
-    raise ValueError("a source reference needs an asset ID, SHA-256 hash, or path")
+    raise ValueError(
+        "a source reference needs an asset ID, SHA-256 hash, or path")
 
 
 @dataclass(frozen=True, slots=True)
@@ -302,7 +304,8 @@ class SourceAssetReference:
 
     def __post_init__(self) -> None:
         object.__setattr__(
-            self, "reference_id", _text(self.reference_id, "source reference_id")
+            self, "reference_id", _text(
+                self.reference_id, "source reference_id")
         )
         role = _text(self.role, "source role")
         if role not in BRIEF_ROLES:
@@ -317,13 +320,15 @@ class SourceAssetReference:
             if len(digest) != 64 or any(
                 char not in "0123456789abcdef" for char in digest
             ):
-                raise ValueError("source SHA-256 must be 64 hexadecimal characters")
+                raise ValueError(
+                    "source SHA-256 must be 64 hexadecimal characters")
             object.__setattr__(self, "sha256", digest)
         if self.path is not None:
             path = _text(self.path, "source path")
             object.__setattr__(self, "path", str(Path(path).expanduser()))
         if self.asset_id is None and self.sha256 is None and self.path is None:
-            raise ValueError("source reference requires asset_id, sha256, or path")
+            raise ValueError(
+                "source reference requires asset_id, sha256, or path")
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -341,12 +346,14 @@ class SourceFamily:
     assets: tuple[SourceAssetReference, ...] = ()
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "family_id", _text(self.family_id, "source family_id"))
+        object.__setattr__(self, "family_id", _text(
+            self.family_id, "source family_id"))
         role = _text(self.role, "source family role")
         if role not in BRIEF_ROLES:
             raise ValueError(f"unsupported source family role: {role}")
         object.__setattr__(self, "role", role)
-        object.__setattr__(self, "label", _text(self.label, "source family label"))
+        object.__setattr__(self, "label", _text(
+            self.label, "source family label"))
         assets = tuple(
             (
                 item
@@ -394,7 +401,8 @@ class MaterialIdentity:
     tags: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "material_id", _text(self.material_id, "material_id"))
+        object.__setattr__(self, "material_id", _text(
+            self.material_id, "material_id"))
         object.__setattr__(self, "label", _text(self.label, "material label"))
         if self.function not in {"anchor", "response", "destabiliser", "free"}:
             raise ValueError(f"unsupported material function: {self.function}")
@@ -412,7 +420,8 @@ class MaterialIdentity:
             )
         object.__setattr__(self, "source_asset_ids", sources)
         object.__setattr__(
-            self, "tags", tuple(_text(item, "material tag") for item in self.tags)
+            self, "tags", tuple(_text(item, "material tag")
+                                for item in self.tags)
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -447,7 +456,8 @@ class AnchorSpec:
             raise ValueError(f"unsupported anchor kind: {self.kind}")
         if self.material_id is not None:
             object.__setattr__(
-                self, "material_id", _text(self.material_id, "anchor material_id")
+                self, "material_id", _text(
+                    self.material_id, "anchor material_id")
             )
         if self.role is not None:
             role = _text(self.role, "anchor role")
@@ -466,7 +476,8 @@ class AnchorSpec:
         if self.kind != "none" and not (
             self.material_id or self.role or self.description
         ):
-            raise ValueError("a declared anchor needs a material, role, or description")
+            raise ValueError(
+                "a declared anchor needs a material, role, or description")
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -490,20 +501,24 @@ class PitchWorld:
         if self.scale not in SCALE_STEPS:
             raise ValueError(f"unsupported pitch-world scale: {self.scale}")
         if isinstance(self.root, bool) or not 0 <= int(self.root) <= 11:
-            raise ValueError("pitch-world root must be a pitch class from 0 to 11")
+            raise ValueError(
+                "pitch-world root must be a pitch class from 0 to 11")
         object.__setattr__(self, "root", int(self.root))
-        object.__setattr__(self, "tuning_id", _text(self.tuning_id, "tuning_id"))
+        object.__setattr__(self, "tuning_id", _text(
+            self.tuning_id, "tuning_id"))
         reference_pitch = float(self.reference_pitch)
         reference_hz = float(self.reference_frequency_hz)
         if not math.isfinite(reference_pitch):
             raise ValueError("pitch-world reference pitch must be finite")
         if not math.isfinite(reference_hz) or reference_hz <= 0:
-            raise ValueError("pitch-world reference frequency must be positive")
+            raise ValueError(
+                "pitch-world reference frequency must be positive")
         if (
             isinstance(self.divisions_per_period, bool)
             or int(self.divisions_per_period) < 1
         ):
-            raise ValueError("pitch-world divisions_per_period must be positive")
+            raise ValueError(
+                "pitch-world divisions_per_period must be positive")
         object.__setattr__(self, "reference_pitch", reference_pitch)
         object.__setattr__(self, "reference_frequency_hz", reference_hz)
         period_ratio = float(self.period_ratio)
@@ -511,7 +526,8 @@ class PitchWorld:
             raise ValueError(
                 "pitch-world period ratio must be finite and greater than one"
             )
-        object.__setattr__(self, "divisions_per_period", int(self.divisions_per_period))
+        object.__setattr__(self, "divisions_per_period",
+                           int(self.divisions_per_period))
         object.__setattr__(self, "period_ratio", period_ratio)
 
     def to_dict(self) -> dict[str, Any]:
@@ -587,7 +603,8 @@ class EndingIntent:
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "EndingIntent":
         record = dict(data)
-        record["preserve_material_ids"] = tuple(record.get("preserve_material_ids", ()))
+        record["preserve_material_ids"] = tuple(
+            record.get("preserve_material_ids", ()))
         return cls(**record)
 
 
@@ -629,7 +646,8 @@ class TempoFormPolicy:
     def from_dict(cls, data: Mapping[str, Any]) -> "TempoFormPolicy":
         record = dict(data)
         record["bpm_bounds"] = tuple(record.get("bpm_bounds", (60.0, 220.0)))
-        record["duration_bounds"] = tuple(record.get("duration_bounds", (5.0, 180.0)))
+        record["duration_bounds"] = tuple(
+            record.get("duration_bounds", (5.0, 180.0)))
         return cls(**record)
 
 
@@ -649,16 +667,21 @@ class MutationContract:
     freeze_condition: str = ""
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "contract_id", _text(self.contract_id, "contract_id"))
+        object.__setattr__(self, "contract_id", _text(
+            self.contract_id, "contract_id"))
         object.__setattr__(
             self, "target_id", _text(self.target_id, "contract target_id")
         )
         if self.scale not in MUTATION_SCALES:
-            raise ValueError(f"mutation scale must be one of {sorted(MUTATION_SCALES)}")
-        mutable = tuple(_text(item, "mutable field") for item in self.mutable_fields)
-        invariants = tuple(_text(item, "invariant field") for item in self.invariants)
+            raise ValueError(
+                f"mutation scale must be one of {sorted(MUTATION_SCALES)}")
+        mutable = tuple(_text(item, "mutable field")
+                        for item in self.mutable_fields)
+        invariants = tuple(_text(item, "invariant field")
+                           for item in self.invariants)
         if len(mutable) != len(set(mutable)) or len(invariants) != len(set(invariants)):
-            raise ValueError(f"contract {self.contract_id!r} contains duplicate fields")
+            raise ValueError(
+                f"contract {self.contract_id!r} contains duplicate fields")
         conflict = set(mutable) & set(invariants)
         if conflict:
             raise ValueError(
@@ -674,7 +697,8 @@ class MutationContract:
                 + ", ".join(sorted(unknown_invariants))
             )
         object.__setattr__(self, "invariants", invariants)
-        object.__setattr__(self, "cadence", _text(self.cadence, "mutation cadence"))
+        object.__setattr__(self, "cadence", _text(
+            self.cadence, "mutation cadence"))
         object.__setattr__(
             self,
             "decision_boundaries",
@@ -693,23 +717,29 @@ class MutationContract:
             raise ValueError(
                 f"contract {self.contract_id!r} has a decision boundary invalid for {self.scale} scale"
             )
-        stops = tuple(_text(item, "stop condition") for item in self.stop_conditions)
+        stops = tuple(_text(item, "stop condition")
+                      for item in self.stop_conditions)
         if not stops:
-            raise ValueError("a mutation contract needs at least one stop condition")
+            raise ValueError(
+                "a mutation contract needs at least one stop condition")
         object.__setattr__(self, "stop_conditions", stops)
         if self.max_mutations is not None:
             if isinstance(self.max_mutations, bool) or int(self.max_mutations) < 1:
-                raise ValueError("max_mutations must be a positive integer or None")
+                raise ValueError(
+                    "max_mutations must be a positive integer or None")
             object.__setattr__(self, "max_mutations", int(self.max_mutations))
-        object.__setattr__(self, "freeze_condition", str(self.freeze_condition).strip())
+        object.__setattr__(self, "freeze_condition",
+                           str(self.freeze_condition).strip())
 
         bounds: dict[str, tuple[float, float]] = {}
         for key, pair in dict(self.bounds or {}).items():
             if key not in mutable:
-                raise ValueError(f"bounds supplied for non-mutable field {key!r}")
+                raise ValueError(
+                    f"bounds supplied for non-mutable field {key!r}")
             values = tuple(float(value) for value in pair)
             if len(values) != 2 or not all(math.isfinite(value) for value in values):
-                raise ValueError(f"bounds for {key!r} must contain two finite values")
+                raise ValueError(
+                    f"bounds for {key!r} must contain two finite values")
             if values[0] > values[1]:
                 raise ValueError(f"bounds for {key!r} must be ordered")
             bounds[str(key)] = values
@@ -725,7 +755,8 @@ class MutationContract:
                 raise ValueError(
                     f"{key!r} cannot have both numeric bounds and allowed_values"
                 )
-            options = tuple(_json_copy(list(values), f"allowed values for {key}"))
+            options = tuple(_json_copy(
+                list(values), f"allowed values for {key}"))
             if not options:
                 raise ValueError(f"allowed_values for {key!r} cannot be empty")
             allowed[str(key)] = options
@@ -768,7 +799,8 @@ class MutationContract:
         record = dict(data)
         record["mutable_fields"] = tuple(record.get("mutable_fields", ()))
         record["invariants"] = tuple(record.get("invariants", ()))
-        record["decision_boundaries"] = tuple(record.get("decision_boundaries", ()))
+        record["decision_boundaries"] = tuple(
+            record.get("decision_boundaries", ()))
         record["stop_conditions"] = tuple(
             record.get("stop_conditions", ("manual_freeze",))
         )
@@ -805,7 +837,8 @@ class CompositionBrief:
         object.__setattr__(
             self, "artistic_question", str(self.artistic_question).strip()
         )
-        object.__setattr__(self, "listening_mode", str(self.listening_mode).strip())
+        object.__setattr__(self, "listening_mode",
+                           str(self.listening_mode).strip())
         object.__setattr__(self, "notes", str(self.notes).strip())
         materials = tuple(
             (
@@ -841,7 +874,8 @@ class CompositionBrief:
             raise ValueError("pitch_world_explicit must be a boolean")
         object.__setattr__(self, "pitch_world", pitch)
         families = tuple(
-            item if isinstance(item, SourceFamily) else SourceFamily.from_dict(item)
+            item if isinstance(
+                item, SourceFamily) else SourceFamily.from_dict(item)
             for item in self.source_families
         )
         family_ids = [item.family_id for item in families]
@@ -860,7 +894,8 @@ class CompositionBrief:
         object.__setattr__(self, "source_families", families)
 
         contrasts = tuple(
-            item if isinstance(item, ContrastTarget) else ContrastTarget.from_dict(item)
+            item if isinstance(
+                item, ContrastTarget) else ContrastTarget.from_dict(item)
             for item in self.target_contrasts
         )
         for contrast in contrasts:
@@ -893,9 +928,11 @@ class CompositionBrief:
         if len(contract_ids) != len(set(contract_ids)):
             raise ValueError("mutation contract IDs must be unique")
         known_targets = (
-            set(BRIEF_ROLES) | {"composition"} | set(material_ids) | set(family_ids)
+            set(BRIEF_ROLES) | {"composition"} | set(
+                material_ids) | set(family_ids)
         )
-        unknown_targets = {item.target_id for item in contracts} - known_targets
+        unknown_targets = {
+            item.target_id for item in contracts} - known_targets
         if unknown_targets:
             raise ValueError(
                 "mutation contracts target unknown IDs: "
@@ -951,7 +988,8 @@ class CompositionBrief:
             raise ValueError("CompositionBrief must be a JSON object")
         record = dict(data)
         if record.pop("format", None) != BRIEF_FORMAT:
-            raise ValueError("not an eli_lab_reawarp_composition_brief document")
+            raise ValueError(
+                "not an eli_lab_reawarp_composition_brief document")
         if record.get("schema_version") != BRIEF_SCHEMA_VERSION:
             raise ValueError(
                 f"unsupported CompositionBrief schema version: {record.get('schema_version')!r}"
@@ -977,7 +1015,8 @@ class CompositionBrief:
         unknown = set(record) - allowed
         if unknown:
             raise ValueError(
-                "unknown CompositionBrief fields: " + ", ".join(sorted(unknown))
+                "unknown CompositionBrief fields: " +
+                ", ".join(sorted(unknown))
             )
         return cls(
             **{
@@ -1118,7 +1157,8 @@ def source_families_from_config(config: GenerationConfig) -> tuple[SourceFamily,
                     sha256=sha,
                     path=path,
                     selected=bool(
-                        selected_path and _path_key(path) == _path_key(selected_path)
+                        selected_path and _path_key(
+                            path) == _path_key(selected_path)
                     ),
                 )
             )
@@ -1222,7 +1262,8 @@ def resolve_composition_brief(
                 matched.append(candidate)
         resolved.append(
             ResolvedSourceFamily(
-                family_id=family.family_id, role=family.role, assets=tuple(matched)
+                family_id=family.family_id, role=family.role, assets=tuple(
+                    matched)
             )
         )
     if missing:
@@ -1286,8 +1327,10 @@ def _validate_target_field(
         if material.role
     }
     resolved_target = material_roles.get(target, target)
-    family_roles = {family.family_id: family.role for family in brief.source_families}
-    resolved_target = material_roles.get(target, family_roles.get(target, target))
+    family_roles = {
+        family.family_id: family.role for family in brief.source_families}
+    resolved_target = material_roles.get(
+        target, family_roles.get(target, target))
     if resolved_target != "composition":
         matches = expected_target == resolved_target
         if expected_target == "percussion" and resolved_target in {
@@ -1362,7 +1405,8 @@ def _draw_mutated_value(
     policy: TempoFormPolicy,
 ) -> Any:
     if field_name in HARD_INVARIANTS:
-        raise ValueError(f"{field_name!r} is an immutable source/clock invariant")
+        raise ValueError(
+            f"{field_name!r} is an immutable source/clock invariant")
     if field_name in {"bpm", "duration"}:
         mode = policy.bpm_mode if field_name == "bpm" else policy.duration_mode
         if mode != "explore":
@@ -1386,9 +1430,11 @@ def _draw_mutated_value(
         default_bounds = None
 
     if field_name == "break_transforms":
-        options = tuple(contract.allowed_values.get(field_name, BREAK_TRANSFORMS))
+        options = tuple(contract.allowed_values.get(
+            field_name, BREAK_TRANSFORMS))
         if not options:
-            raise ValueError("break_transforms has no allowed transform operations")
+            raise ValueError(
+                "break_transforms has no allowed transform operations")
         invalid = set(options) - set(BREAK_TRANSFORMS)
         if invalid:
             raise ValueError(
@@ -1416,7 +1462,8 @@ def _draw_mutated_value(
             "include_ambience",
         }:
             if any(not isinstance(item, bool) for item in options):
-                raise ValueError(f"allowed values for {field_name!r} must be booleans")
+                raise ValueError(
+                    f"allowed values for {field_name!r} must be booleans")
         if field_name in NUMERIC_DOMAINS:
             lower, upper, _kind = NUMERIC_DOMAINS[field_name]
             if any(

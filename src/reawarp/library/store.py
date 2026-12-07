@@ -98,7 +98,8 @@ def _similarity_distance(left: dict[str, Any], right: dict[str, Any]) -> float:
     components.append(
         (
             abs(
-                number(left, "zero_crossing_rate") - number(right, "zero_crossing_rate")
+                number(left, "zero_crossing_rate") -
+                number(right, "zero_crossing_rate")
             )
             / 0.25,
             0.5,
@@ -124,7 +125,8 @@ def _similarity_distance(left: dict[str, Any], right: dict[str, Any]) -> float:
     components.append((tempo_distance, 0.9))
     components.append(
         (
-            abs(number(left, "onset_interval_cv") - number(right, "onset_interval_cv"))
+            abs(number(left, "onset_interval_cv") -
+                number(right, "onset_interval_cv"))
             / 2.5,
             0.65,
         )
@@ -171,7 +173,8 @@ class SampleLibrary:
     """Index audio assets in SQLite and search them by text or audio similarity."""
 
     def __init__(self, database: str | Path | None = None) -> None:
-        selected = str(database if database is not None else default_database_path())
+        selected = str(
+            database if database is not None else default_database_path())
         if selected != ":memory:":
             expanded = Path(selected).expanduser()
             expanded.parent.mkdir(parents=True, exist_ok=True)
@@ -320,7 +323,8 @@ class SampleLibrary:
     @staticmethod
     def _normalize_tags(tags: Iterable[str]) -> tuple[str, ...]:
         return tuple(
-            sorted({str(tag).strip().casefold() for tag in tags if str(tag).strip()})
+            sorted({str(tag).strip().casefold()
+                   for tag in tags if str(tag).strip()})
         )
 
     def index_file(
@@ -474,12 +478,15 @@ class SampleLibrary:
         )
         project_id = hashlib.sha256(
             (
-                str(project_file.parent).casefold() + "\0" + _sha256_file(project_file)
+                str(project_file.parent).casefold() +
+                "\0" + _sha256_file(project_file)
             ).encode("utf-8")
         ).hexdigest()[:24]
-        root_seed = str(config.get("seed")) if config.get("seed") is not None else None
+        root_seed = str(config.get("seed")) if config.get(
+            "seed") is not None else None
         variation_stem = (
-            str(variation.get("stem")) if variation and variation.get("stem") else None
+            str(variation.get("stem")) if variation and variation.get(
+                "stem") else None
         )
         variation_index = int(variation.get("index", 0)) if variation else None
         if candidate:
@@ -499,7 +506,8 @@ class SampleLibrary:
             (family_id, project_id),
         ).fetchone()
         parent_id = (
-            str(parent["project_id"]) if parent is not None and variation else None
+            str(parent["project_id"]
+                ) if parent is not None and variation else None
         )
         indexed_at = datetime.now(timezone.utc).isoformat()
 
@@ -674,7 +682,8 @@ class SampleLibrary:
                 projects_indexed += 1
                 assets_indexed += int(result["assets_indexed"])
             except Exception as exc:
-                errors.append({"path": str(project_file.parent), "error": str(exc)})
+                errors.append(
+                    {"path": str(project_file.parent), "error": str(exc)})
 
         files = sorted(
             path
@@ -719,7 +728,8 @@ class SampleLibrary:
                     "SELECT * FROM assets WHERE path = ?",
                     (str(Path(similar_to).expanduser().resolve()),),
                 ).fetchone()
-                reference = self._asset_from_row(row) if row is not None else None
+                reference = self._asset_from_row(
+                    row) if row is not None else None
             if reference is None:
                 raise KeyError(f"similarity reference not found: {similar_to}")
 
@@ -748,7 +758,8 @@ class SampleLibrary:
                 if needle not in searchable:
                     continue
             if reference is not None:
-                distance = _similarity_distance(reference.features, item.features)
+                distance = _similarity_distance(
+                    reference.features, item.features)
                 item = LibraryAsset(
                     **{
                         **item.to_dict(),
@@ -759,7 +770,8 @@ class SampleLibrary:
 
         if reference is not None:
             results.sort(
-                key=lambda item: (-(item.similarity or 0.0), item.file_name.casefold())
+                key=lambda item: (-(item.similarity or 0.0),
+                                  item.file_name.casefold())
             )
         else:
             results.sort(
@@ -791,7 +803,8 @@ class SampleLibrary:
         )
         self._connection.commit()
         row = self._connection.execute(
-            "SELECT collection_id FROM collections WHERE name = ?", (normalized_name,)
+            "SELECT collection_id FROM collections WHERE name = ?", (
+                normalized_name,)
         ).fetchone()
         assert row is not None
         return str(row["collection_id"])
@@ -809,7 +822,8 @@ class SampleLibrary:
 
     def add_to_collection(self, name: str, asset_ids: Iterable[str]) -> int:
         collection = self._connection.execute(
-            "SELECT collection_id FROM collections WHERE name = ?", (str(name),)
+            "SELECT collection_id FROM collections WHERE name = ?", (str(
+                name),)
         ).fetchone()
         if collection is None:
             raise KeyError(f"collection not found: {name}")
@@ -844,7 +858,8 @@ class SampleLibrary:
 
     def remove_from_collection(self, name: str, asset_ids: Iterable[str]) -> int:
         collection = self._connection.execute(
-            "SELECT collection_id FROM collections WHERE name = ?", (str(name),)
+            "SELECT collection_id FROM collections WHERE name = ?", (str(
+                name),)
         ).fetchone()
         if collection is None:
             raise KeyError(f"collection not found: {name}")
@@ -860,7 +875,8 @@ class SampleLibrary:
 
     def collection_assets(self, name: str) -> list[LibraryAsset]:
         collection = self._connection.execute(
-            "SELECT collection_id FROM collections WHERE name = ?", (str(name),)
+            "SELECT collection_id FROM collections WHERE name = ?", (str(
+                name),)
         ).fetchone()
         if collection is None:
             raise KeyError(f"collection not found: {name}")
@@ -993,7 +1009,8 @@ class SampleLibrary:
                     version_id, patch_id, revision, content_sha256, patch_json, created_at
                 ) VALUES (?, ?, ?, ?, ?, ?)
                 """,
-                (version_id, value.patch_id, revision, digest, canonical, indexed_at),
+                (version_id, value.patch_id, revision,
+                 digest, canonical, indexed_at),
             )
         self._connection.commit()
         return digest
@@ -1133,7 +1150,8 @@ class SampleLibrary:
             len(value) != 64 or any(ch not in "0123456789abcdef" for ch in value)
             for value in hashes
         ):
-            raise ValueError("variant source_hashes must contain SHA-256 digests")
+            raise ValueError(
+                "variant source_hashes must contain SHA-256 digests")
         records = []
         for item in transformations:
             record = (

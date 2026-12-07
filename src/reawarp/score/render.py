@@ -133,7 +133,8 @@ ScoreVoiceRenderer = Callable[
 def _stable_event_seed(event: MusicalEvent) -> int:
     if event.seed is not None:
         return int(event.seed)
-    digest = hashlib.blake2b(event.event_id.encode("utf-8"), digest_size=8).digest()
+    digest = hashlib.blake2b(event.event_id.encode(
+        "utf-8"), digest_size=8).digest()
     return int.from_bytes(digest, "little", signed=False)
 
 
@@ -144,7 +145,7 @@ def _stable_event_probability_seed(event: MusicalEvent) -> int:
     event_id = event.event_id
     for prefix in ("sample-trigger-", "sample-break-"):
         if event_id.startswith(prefix):
-            event_id = event_id[len(prefix) :]
+            event_id = event_id[len(prefix):]
             break
     digest = hashlib.blake2b(event_id.encode("utf-8"), digest_size=8).digest()
     return int.from_bytes(digest, "little", signed=False)
@@ -286,7 +287,8 @@ def _default_voice_renderer(
         if frequency is None and event.pitch is not None:
             frequency = 440.0 * (2.0 ** ((float(event.pitch) - 69.0) / 12.0))
         if frequency is None or not math.isfinite(float(frequency)) or frequency <= 0:
-            raise ValueError(f"note {event.event_id!r} has no usable frequency")
+            raise ValueError(
+                f"note {event.event_id!r} has no usable frequency")
         phase = time * float(frequency)
         waveform = str(parameters.get("waveform", "sine")).casefold()
         if waveform == "triangle":
@@ -307,7 +309,8 @@ def _default_voice_renderer(
     rng = np.random.default_rng(_stable_event_seed(event))
     frequency = float(parameters.get("frequency_hz", 110.0))
     if not math.isfinite(frequency) or frequency <= 0.0:
-        raise ValueError(f"event {event.event_id!r} has an invalid reference frequency")
+        raise ValueError(
+            f"event {event.event_id!r} has an invalid reference frequency")
     tone = np.sin(2.0 * np.pi * frequency * time)
     noise = rng.standard_normal(count)
     decay_seconds = max(0.008, float(parameters.get("decay_seconds", 0.075)))
@@ -376,7 +379,8 @@ class ScoreRenderer:
                     source_frames / float(source_sample_rate)
                 )
             event_end = max(
-                (timeline.beat_to_frame(event.end_beats) for event in score.events),
+                (timeline.beat_to_frame(event.end_beats)
+                 for event in score.events),
                 default=0,
             )
             automation_end = 0
@@ -387,10 +391,12 @@ class ScoreRenderer:
                 elif lane.time_basis == "seconds":
                     end = timeline.seconds_to_frame(float(last))
                 else:
-                    end = timeline.seconds_to_frame(float(last) / source_sample_rate)
+                    end = timeline.seconds_to_frame(
+                        float(last) / source_sample_rate)
                 automation_end = max(automation_end, end)
             for source in score.automation_sources:
-                automation_end = max(automation_end, timeline.beat_to_frame(source.end))
+                automation_end = max(
+                    automation_end, timeline.beat_to_frame(source.end))
             frame_count = max(inferred, event_end, automation_end, 1)
         if isinstance(frame_count, bool) or int(frame_count) <= 0:
             raise ValueError("frame_count must be a positive integer")
@@ -500,7 +506,8 @@ class ScoreRenderer:
                 callback_counts_by_voice.get(voice_id, 0) + 1
             )
             callback_seconds_by_kind[event_kind] = (
-                callback_seconds_by_kind.get(event_kind, 0.0) + callback_elapsed
+                callback_seconds_by_kind.get(
+                    event_kind, 0.0) + callback_elapsed
             )
             callback_counts_by_kind[event_kind] = (
                 callback_counts_by_kind.get(event_kind, 0) + 1
@@ -569,7 +576,8 @@ class ScoreRenderer:
                     )
                     width = float(np.clip(width * gesture_width, 0.0, 2.0))
                     mid = 0.5 * (rendered_stereo[:, 0] + rendered_stereo[:, 1])
-                    side = 0.5 * (rendered_stereo[:, 0] - rendered_stereo[:, 1]) * width
+                    side = 0.5 * \
+                        (rendered_stereo[:, 0] - rendered_stereo[:, 1]) * width
                     rendered_stereo = np.column_stack((mid + side, mid - side)).astype(
                         np.float32, copy=False
                     )
@@ -578,7 +586,7 @@ class ScoreRenderer:
                 event.voice_id, np.zeros((frame_count, 2), dtype=np.float32)
             )
             start = scheduled.start_frame
-            target[start : scheduled.end_frame] += rendered_stereo * event_gain
+            target[start: scheduled.end_frame] += rendered_stereo * event_gain
             event_accumulation_seconds += perf_counter() - accumulation_started
 
         performance = {

@@ -36,7 +36,8 @@ def _json_object(value: Mapping[str, Any], field_name: str) -> dict[str, Any]:
             json.dumps(dict(value), ensure_ascii=False, allow_nan=False)
         )
     except (TypeError, ValueError) as exc:
-        raise ValueError(f"{field_name} must be finite JSON-compatible data") from exc
+        raise ValueError(
+            f"{field_name} must be finite JSON-compatible data") from exc
     return result
 
 
@@ -107,7 +108,8 @@ class SoundObjectSource:
     source_model: str | None = None
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "source_id", _identifier(self.source_id, "source_id"))
+        object.__setattr__(self, "source_id", _identifier(
+            self.source_id, "source_id"))
         if self.source_kind not in {"asset", "procedural"}:
             raise ValueError("source_kind must be asset or procedural")
         if isinstance(self.sample_rate, bool) or int(self.sample_rate) <= 0:
@@ -120,14 +122,17 @@ class SoundObjectSource:
             if not self.asset_sha256 or not re.fullmatch(
                 r"[0-9a-fA-F]{64}", self.asset_sha256
             ):
-                raise ValueError("asset sources require a valid SHA-256 digest")
+                raise ValueError(
+                    "asset sources require a valid SHA-256 digest")
             if not (self.asset_id or self.uri):
                 raise ValueError("asset sources require asset_id or uri")
-            object.__setattr__(self, "asset_sha256", self.asset_sha256.casefold())
+            object.__setattr__(self, "asset_sha256",
+                               self.asset_sha256.casefold())
         elif not (self.source_model or "").strip():
             raise ValueError("procedural sources require source_model")
         if self.asset_id is not None:
-            object.__setattr__(self, "asset_id", _identifier(self.asset_id, "asset_id"))
+            object.__setattr__(self, "asset_id", _identifier(
+                self.asset_id, "asset_id"))
         if self.uri is not None:
             object.__setattr__(self, "uri", _identifier(self.uri, "uri"))
 
@@ -156,28 +161,36 @@ class SoundObjectLayer:
     identity_tags: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "layer_id", _identifier(self.layer_id, "layer_id"))
-        object.__setattr__(self, "source_id", _identifier(self.source_id, "source_id"))
+        object.__setattr__(self, "layer_id", _identifier(
+            self.layer_id, "layer_id"))
+        object.__setattr__(self, "source_id", _identifier(
+            self.source_id, "source_id"))
         if self.role not in LAYER_ROLES:
-            raise ValueError(f"unsupported sound-object layer role: {self.role}")
+            raise ValueError(
+                f"unsupported sound-object layer role: {self.role}")
         for name in ("start_frame", "end_frame", "source_start_frame"):
             value = getattr(self, name)
             if isinstance(value, bool) or not isinstance(value, int) or value < 0:
                 raise ValueError(f"{name} must be a non-negative integer")
         if self.end_frame <= self.start_frame:
             raise ValueError("layer end_frame must be after start_frame")
-        object.__setattr__(self, "gain", _number(self.gain, "layer gain", 0.0, 4.0))
-        object.__setattr__(self, "pan", _number(self.pan, "layer pan", -1.0, 1.0))
+        object.__setattr__(self, "gain", _number(
+            self.gain, "layer gain", 0.0, 4.0))
+        object.__setattr__(self, "pan", _number(
+            self.pan, "layer pan", -1.0, 1.0))
         if not isinstance(self.envelope, EnvelopeSpec):
-            object.__setattr__(self, "envelope", EnvelopeSpec.from_dict(self.envelope))
+            object.__setattr__(
+                self, "envelope", EnvelopeSpec.from_dict(self.envelope))
         if self.phase_group is not None:
             object.__setattr__(
-                self, "phase_group", _identifier(self.phase_group, "phase_group")
+                self, "phase_group", _identifier(
+                    self.phase_group, "phase_group")
             )
         object.__setattr__(
             self,
             "identity_tags",
-            tuple(_identifier(tag, "identity tag") for tag in self.identity_tags),
+            tuple(_identifier(tag, "identity tag")
+                  for tag in self.identity_tags),
         )
 
     @property
@@ -222,7 +235,8 @@ class TransformationRecord:
 
     def __post_init__(self) -> None:
         object.__setattr__(
-            self, "operation", _identifier(self.operation, "transformation operation")
+            self, "operation", _identifier(
+                self.operation, "transformation operation")
         )
         if isinstance(self.seed, bool) or not isinstance(self.seed, int):
             raise ValueError("transformation seed must be an integer")
@@ -238,7 +252,8 @@ class TransformationRecord:
             if value is not None:
                 object.__setattr__(self, name, str(value).casefold())
         if not self.non_destructive:
-            raise ValueError("sound-object transformations must be non-destructive")
+            raise ValueError(
+                "sound-object transformations must be non-destructive")
         for name in ("preserved_dimensions", "changed_dimensions"):
             object.__setattr__(
                 self,
@@ -261,8 +276,10 @@ class TransformationRecord:
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> "TransformationRecord":
         values = dict(data)
-        values["preserved_dimensions"] = tuple(values.get("preserved_dimensions", ()))
-        values["changed_dimensions"] = tuple(values.get("changed_dimensions", ()))
+        values["preserved_dimensions"] = tuple(
+            values.get("preserved_dimensions", ()))
+        values["changed_dimensions"] = tuple(
+            values.get("changed_dimensions", ()))
         return cls(**values)
 
 
@@ -286,8 +303,10 @@ class SoundObjectPatch:
     schema_version: int = SOUND_OBJECT_SCHEMA_VERSION
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "patch_id", _identifier(self.patch_id, "patch_id"))
-        object.__setattr__(self, "name", _identifier(self.name, "sound-object name"))
+        object.__setattr__(self, "patch_id", _identifier(
+            self.patch_id, "patch_id"))
+        object.__setattr__(self, "name", _identifier(
+            self.name, "sound-object name"))
         object.__setattr__(
             self,
             "source_identity_id",
@@ -307,7 +326,8 @@ class SoundObjectPatch:
             or not isinstance(self.sample_rate, int)
             or self.sample_rate <= 0
         ):
-            raise ValueError("sound-object sample_rate must be a positive integer")
+            raise ValueError(
+                "sound-object sample_rate must be a positive integer")
         if isinstance(self.seed, bool) or not isinstance(self.seed, int):
             raise ValueError("sound-object seed must be an integer")
         if self.schema_version != SOUND_OBJECT_SCHEMA_VERSION:
@@ -382,12 +402,15 @@ class SoundObjectPatch:
             _number(partial.get("ratio", 0), "partial ratio", 0.0001)
             _number(partial.get("gain", 0), "partial gain", 0.0, 4.0)
             if partial.get("decay_seconds") is not None:
-                _number(partial["decay_seconds"], "partial decay_seconds", 0.0, 60.0)
+                _number(partial["decay_seconds"],
+                        "partial decay_seconds", 0.0, 60.0)
         if modulation:
-            _number(modulation.get("rate_hz", 0.0), "modulation.rate_hz", 0.0, 40.0)
+            _number(modulation.get("rate_hz", 0.0),
+                    "modulation.rate_hz", 0.0, 40.0)
             _number(modulation.get("depth", 0.0), "modulation.depth", 0.0, 1.0)
             if modulation.get("waveform", "sine") not in MODULATION_WAVES:
-                raise ValueError("unsupported sound-object modulation waveform")
+                raise ValueError(
+                    "unsupported sound-object modulation waveform")
         if spatial:
             _number(spatial.get("pan", 0.0), "spatial.pan", -1.0, 1.0)
             _number(spatial.get("width", 1.0), "spatial.width", 0.0, 2.0)
@@ -522,7 +545,8 @@ def build_envelope_curve(
 ) -> np.ndarray:
     """Render an exact-length ADSR curve; all segment lengths are frame-addressed."""
     if frames < 0 or sample_rate <= 0:
-        raise ValueError("frames must be non-negative and sample_rate positive")
+        raise ValueError(
+            "frames must be non-negative and sample_rate positive")
     if frames == 0:
         return np.empty(0, dtype=np.float32)
     attack = min(frames, int(round(spec.attack_seconds * sample_rate)))
@@ -540,7 +564,7 @@ def build_envelope_curve(
         cursor = attack
     if decay:
         decay_curve = _curve(decay, spec.decay_curve, rising=False)
-        result[cursor : cursor + decay] = (
+        result[cursor: cursor + decay] = (
             spec.sustain_level + (1.0 - spec.sustain_level) * decay_curve
         )
         cursor += decay
@@ -556,7 +580,7 @@ def _phase_warnings(layer_audio: Mapping[str, np.ndarray]) -> list[dict[str, Any
     warnings: list[dict[str, Any]] = []
     names = sorted(layer_audio)
     for i, left_name in enumerate(names):
-        for right_name in names[i + 1 :]:
+        for right_name in names[i + 1:]:
             left = layer_audio[left_name]
             right = layer_audio[right_name]
             count = min(len(left), len(right))
@@ -598,9 +622,11 @@ class HybridVoiceRenderer:
     ) -> HybridRenderResult:
         if not isinstance(patch, SoundObjectPatch):
             patch = SoundObjectPatch.from_dict(patch)
-        frames = patch.duration_frames if frame_count is None else int(frame_count)
+        frames = patch.duration_frames if frame_count is None else int(
+            frame_count)
         if frames < patch.duration_frames:
-            raise ValueError("frame_count cannot truncate any declared layer span")
+            raise ValueError(
+                "frame_count cannot truncate any declared layer span")
         if frames < 0:
             raise ValueError("frame_count must be non-negative")
         controls = dict(control_values or {})
@@ -612,19 +638,22 @@ class HybridVoiceRenderer:
         )
         prefix = f"sound_object.{patch.patch_id}"
         global_pan = _number(
-            controls.get(f"{prefix}.spatial.pan", patch.spatial.get("pan", 0.0)),
+            controls.get(f"{prefix}.spatial.pan",
+                         patch.spatial.get("pan", 0.0)),
             "spatial.pan",
             -1.0,
             1.0,
         )
         width = _number(
-            controls.get(f"{prefix}.spatial.width", patch.spatial.get("width", 1.0)),
+            controls.get(f"{prefix}.spatial.width",
+                         patch.spatial.get("width", 1.0)),
             "spatial.width",
             0.0,
             2.0,
         )
         pitch_semitones = _number(
-            controls.get(f"{prefix}.pitch", 0.0), "sound-object pitch", -48.0, 48.0
+            controls.get(f"{prefix}.pitch",
+                         0.0), "sound-object pitch", -48.0, 48.0
         )
         attack_override = controls.get(f"{prefix}.attack")
         decay_override = controls.get(f"{prefix}.decay")
@@ -634,7 +663,8 @@ class HybridVoiceRenderer:
 
         modulation_depth = _number(
             controls.get(
-                f"{prefix}.modulation.depth", patch.modulation.get("depth", 0.0)
+                f"{prefix}.modulation.depth", patch.modulation.get(
+                    "depth", 0.0)
             ),
             "modulation.depth",
             0.0,
@@ -642,7 +672,8 @@ class HybridVoiceRenderer:
         )
         modulation_rate = _number(
             controls.get(
-                f"{prefix}.modulation.rate", patch.modulation.get("rate_hz", 0.0)
+                f"{prefix}.modulation.rate", patch.modulation.get(
+                    "rate_hz", 0.0)
             ),
             "modulation.rate_hz",
             0.0,
@@ -664,7 +695,8 @@ class HybridVoiceRenderer:
                 lfo = np.where(cycles < 0.5, 1.0, -1.0)
             else:
                 lfo = np.sin(2.0 * math.pi * cycles)
-            modulation = (1.0 - modulation_depth) + modulation_depth * (0.5 + 0.5 * lfo)
+            modulation = (1.0 - modulation_depth) + \
+                modulation_depth * (0.5 + 0.5 * lfo)
         else:
             modulation = np.ones(frames, dtype=np.float64)
 
@@ -676,7 +708,8 @@ class HybridVoiceRenderer:
                 raise ValueError(
                     "source and patch sample rates differ; explicit resampling is required"
                 )
-            source = np.asarray(source_audio[layer.source_id], dtype=np.float32)
+            source = np.asarray(
+                source_audio[layer.source_id], dtype=np.float32)
             if source.ndim == 2 and source.shape[1] == 1:
                 source = source[:, 0]
             if source.ndim not in {1, 2} or (source.ndim == 2 and source.shape[1] != 2):
@@ -690,14 +723,16 @@ class HybridVoiceRenderer:
                     f"but supplied audio has {actual_channels}"
                 )
             if not np.isfinite(source).all():
-                raise ValueError("source audio must contain only finite samples")
+                raise ValueError(
+                    "source audio must contain only finite samples")
             length = layer.frame_count
             source_begin = layer.source_start_frame
             pitch_ratio = 2.0 ** (pitch_semitones / 12.0)
             required_source_frames = max(
                 1, int(math.ceil(max(0, length - 1) * pitch_ratio)) + 1
             )
-            source_end = min(len(source), source_begin + required_source_frames)
+            source_end = min(len(source), source_begin +
+                             required_source_frames)
             segment = source[source_begin:source_end]
             if len(segment) < required_source_frames:
                 shape = (
@@ -709,7 +744,8 @@ class HybridVoiceRenderer:
                     (segment, np.zeros(shape, dtype=np.float32)), axis=0
                 )
             if abs(pitch_semitones) > 1e-9:
-                source_positions = np.arange(length, dtype=np.float64) * pitch_ratio
+                source_positions = np.arange(
+                    length, dtype=np.float64) * pitch_ratio
                 source_axis = np.arange(len(segment), dtype=np.float64)
                 if segment.ndim == 1:
                     segment = np.interp(
@@ -758,9 +794,11 @@ class HybridVoiceRenderer:
                     decay_curve=envelope_spec.decay_curve,
                     release_curve=envelope_spec.release_curve,
                 )
-            envelope = build_envelope_curve(length, patch.sample_rate, envelope_spec)
+            envelope = build_envelope_curve(
+                length, patch.sample_rate, envelope_spec)
             layer_gain = _number(
-                controls.get(f"{prefix}.layer.{layer.layer_id}.gain", layer.gain),
+                controls.get(
+                    f"{prefix}.layer.{layer.layer_id}.gain", layer.gain),
                 "layer gain",
                 0.0,
                 4.0,
@@ -771,14 +809,14 @@ class HybridVoiceRenderer:
             segment = (
                 segment
                 * float(layer_gain)
-                * modulation[layer.start_frame : layer.end_frame].reshape(
+                * modulation[layer.start_frame: layer.end_frame].reshape(
                     (-1,) if segment.ndim == 1 else (-1, 1)
                 )
             )
             pan = _number(global_pan + layer.pan, "combined pan", -2.0, 2.0)
             segment = _to_stereo(segment, max(-1.0, min(1.0, pan)), width)
             rendered = np.zeros((frames, 2), dtype=np.float32)
-            rendered[layer.start_frame : layer.end_frame] = segment
+            rendered[layer.start_frame: layer.end_frame] = segment
             spatial_stems[layer.layer_id] = rendered
 
         mix = np.zeros((frames, 2), dtype=np.float64)
@@ -787,7 +825,8 @@ class HybridVoiceRenderer:
         mix *= patch_gain
         pre_peak = float(np.max(np.abs(mix))) if mix.size else 0.0
         clip_count = int(np.count_nonzero(np.abs(mix) > 1.0))
-        headroom_gain = min(1.0, self.peak_ceiling / pre_peak) if pre_peak > 0 else 1.0
+        headroom_gain = min(1.0, self.peak_ceiling /
+                            pre_peak) if pre_peak > 0 else 1.0
         mix *= headroom_gain
         final = mix.astype(np.float32)
         mono = (final[:, 0] + final[:, 1]) * 0.5 if frames else np.empty(0)
@@ -842,7 +881,8 @@ class HybridVoiceRenderer:
                 "modulation_rate_hz": modulation_rate,
                 "modulation_depth": modulation_depth,
                 "audio_bytes": int(
-                    final.nbytes + sum(item.nbytes for item in spatial_stems.values())
+                    final.nbytes +
+                    sum(item.nbytes for item in spatial_stems.values())
                 ),
             },
         )
@@ -955,7 +995,8 @@ def render_modal_resonator_bank(
 ) -> np.ndarray:
     """CPU modal bank for metallic, bell-like or inharmonic resonant bodies."""
     if frames < 0 or sample_rate <= 0:
-        raise ValueError("frames must be non-negative and sample_rate positive")
+        raise ValueError(
+            "frames must be non-negative and sample_rate positive")
     frequencies = np.asarray(frequencies_hz, dtype=np.float64)
     gains = np.asarray(amplitudes, dtype=np.float64)
     if (
@@ -971,13 +1012,15 @@ def render_modal_resonator_bank(
         or np.any(frequencies <= 0)
         or np.any(frequencies >= sample_rate / 2)
     ):
-        raise ValueError("modal frequencies must be positive and below Nyquist")
+        raise ValueError(
+            "modal frequencies must be positive and below Nyquist")
     if not np.isfinite(gains).all() or np.any(gains < 0) or not np.any(gains > 0):
         raise ValueError(
             "modal amplitudes must be finite, non-negative and not all zero"
         )
     decays = np.asarray(
-        decay_seconds if np.ndim(decay_seconds) else [decay_seconds] * len(frequencies),
+        decay_seconds if np.ndim(decay_seconds) else [
+            decay_seconds] * len(frequencies),
         dtype=np.float64,
     )
     if (
@@ -996,7 +1039,8 @@ def render_modal_resonator_bank(
         frequencies, gains, decays, phases, strict=True
     ):
         audio += (
-            gain * np.sin(2.0 * math.pi * frequency * t + phase) * np.exp(-t / decay)
+            gain * np.sin(2.0 * math.pi * frequency *
+                          t + phase) * np.exp(-t / decay)
         )
     audio *= attack_curve
     peak = float(np.max(np.abs(audio))) if len(audio) else 0.0
@@ -1015,21 +1059,26 @@ def render_additive_partial_voice(
     attack_seconds: float = 0.005,
 ) -> np.ndarray:
     """Additive voice with independently decaying partials and deterministic phases."""
-    fundamental = _number(fundamental_hz, "fundamental_hz", 0.001, sample_rate / 2)
+    fundamental = _number(fundamental_hz, "fundamental_hz",
+                          0.001, sample_rate / 2)
     if frames < 0 or sample_rate <= 0:
-        raise ValueError("frames must be non-negative and sample_rate positive")
+        raise ValueError(
+            "frames must be non-negative and sample_rate positive")
     if not partials:
         raise ValueError("at least one additive partial is required")
     validated = []
     for item in partials:
         ratio = _number(item.get("ratio", 1.0), "partial ratio", 0.0001)
         gain = _number(item.get("gain", 0.0), "partial gain", 0.0, 4.0)
-        decay = _number(item.get("decay_seconds", 1.0), "partial decay", 0.001, 60.0)
+        decay = _number(item.get("decay_seconds", 1.0),
+                        "partial decay", 0.001, 60.0)
         frequency = fundamental * ratio
         if frequency >= sample_rate / 2:
-            raise ValueError("additive partial frequency must remain below Nyquist")
+            raise ValueError(
+                "additive partial frequency must remain below Nyquist")
         validated.append((frequency, gain, decay))
-    rng = np.random.default_rng(derive_sound_object_seed(seed, "additive-partials"))
+    rng = np.random.default_rng(
+        derive_sound_object_seed(seed, "additive-partials"))
     phases = rng.uniform(0.0, 2.0 * math.pi, len(validated))
     t = np.arange(frames, dtype=np.float64) / float(sample_rate)
     attack = _number(attack_seconds, "attack_seconds", 0.0, 30.0)
@@ -1037,7 +1086,8 @@ def render_additive_partial_voice(
     audio = np.zeros(frames, dtype=np.float64)
     for (frequency, gain, decay), phase in zip(validated, phases, strict=True):
         audio += (
-            gain * np.sin(2.0 * math.pi * frequency * t + phase) * np.exp(-t / decay)
+            gain * np.sin(2.0 * math.pi * frequency *
+                          t + phase) * np.exp(-t / decay)
         )
     audio *= envelope
     peak = float(np.max(np.abs(audio))) if len(audio) else 0.0
@@ -1063,10 +1113,12 @@ def resample_audio_non_destructive(
         raise ValueError("audio must be mono or stereo")
     if not np.isfinite(source).all():
         raise ValueError("audio must contain only finite samples")
-    out_frames = int(round(len(source) * target_sample_rate / source_sample_rate))
+    out_frames = int(
+        round(len(source) * target_sample_rate / source_sample_rate))
     if len(source) == 0 or out_frames == 0:
         output = np.zeros(
-            (out_frames,) if source.ndim == 1 else (out_frames, source.shape[1]),
+            (out_frames,) if source.ndim == 1 else (
+                out_frames, source.shape[1]),
             dtype=np.float32,
         )
     else:
@@ -1078,7 +1130,8 @@ def resample_audio_non_destructive(
         )
         new_positions = np.clip(new_positions, 0.0, max(0, len(source) - 1))
         if source.ndim == 1:
-            output = np.interp(new_positions, old_positions, source).astype(np.float32)
+            output = np.interp(new_positions, old_positions,
+                               source).astype(np.float32)
         else:
             output = np.column_stack(
                 [
@@ -1098,7 +1151,8 @@ def resample_audio_non_destructive(
         },
         source_sha256=_audio_hash(source),
         output_sha256=_audio_hash(output),
-        preserved_dimensions=("source_identity", "relative_timing", "channel_count"),
+        preserved_dimensions=(
+            "source_identity", "relative_timing", "channel_count"),
         changed_dimensions=("sample_rate", "frame_count"),
     )
     return output, record
@@ -1122,19 +1176,23 @@ def build_score_sound_object_renderer(
     source_specs = {item.source_id: item for item in patch.sources}
     for source_id, audio in source_audio.items():
         if source_id not in source_specs:
-            raise ValueError(f"audio supplied for undeclared source {source_id!r}")
+            raise ValueError(
+                f"audio supplied for undeclared source {source_id!r}")
         array = np.asarray(audio, dtype=np.float32)
         if array.ndim not in {1, 2} or (
             array.ndim == 2 and array.shape[1] not in {1, 2}
         ):
             raise ValueError(f"source {source_id!r} must be mono or stereo")
         if not np.isfinite(array).all():
-            raise ValueError(f"source {source_id!r} contains non-finite samples")
+            raise ValueError(
+                f"source {source_id!r} contains non-finite samples")
         frozen_sources[source_id] = np.ascontiguousarray(array).copy()
     missing = set(source_specs) - set(frozen_sources)
     if missing:
-        raise KeyError("missing sound-object source(s): " + ", ".join(sorted(missing)))
-    target_ids = {target.target_id for target in sound_object_automation_targets(patch)}
+        raise KeyError("missing sound-object source(s): " +
+                       ", ".join(sorted(missing)))
+    target_ids = {
+        target.target_id for target in sound_object_automation_targets(patch)}
     renderer = HybridVoiceRenderer()
 
     def render(scheduled, sample_rate: int, controls) -> np.ndarray:

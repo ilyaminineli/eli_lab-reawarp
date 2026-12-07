@@ -26,7 +26,8 @@ def _beat_from_seconds(seconds: float, bpm: float) -> Fraction:
 
 def _phase(seed: int | str, role: str) -> Fraction:
     payload = f"reawarp:m20-cycle-phase:v1:{seed}:{role}".encode("utf-8")
-    value = int.from_bytes(hashlib.blake2b(payload, digest_size=8).digest(), "little")
+    value = int.from_bytes(hashlib.blake2b(
+        payload, digest_size=8).digest(), "little")
     return Fraction(value % 8, 8)
 
 
@@ -75,7 +76,8 @@ def build_perceptual_orchestration_plan(
     """
     bpm = float(composition_plan.bpm)
     directives = {int(item.index): item for item in phrase_directives}
-    role_plans = {int(item.section_index): item for item in section_orchestration}
+    role_plans = {int(item.section_index)
+                      : item for item in section_orchestration}
     motif_instances = {
         int(item.section_index): item for item in getattr(motif_plan, "instances", ())
     }
@@ -125,7 +127,8 @@ def build_perceptual_orchestration_plan(
                 length_beats=length,
                 phase_beats=_phase(composition_plan.seed, role),
                 start_beats=Fraction(0),
-                end_beats=_beat_from_seconds(composition_plan.duration_seconds, bpm),
+                end_beats=_beat_from_seconds(
+                    composition_plan.duration_seconds, bpm),
                 anchor_id=(
                     motif_plan.anchor.motif_id
                     if role == "melody" and motif_plan is not None
@@ -161,7 +164,8 @@ def build_perceptual_orchestration_plan(
         role_plan = role_plans[section_index]
         start, end = phrase.start_beats, phrase.end_beats
         transition = transition_by_source.get(section_index)
-        transition_name = None if transition is None else str(transition.gesture)
+        transition_name = None if transition is None else str(
+            transition.gesture)
         pair = {
             "unison": ("kick", "snare", "unison", Fraction(0)),
             "interlock": ("kick", "snare", "interlock", Fraction(1, 2)),
@@ -238,7 +242,8 @@ def build_perceptual_orchestration_plan(
 
     # Rank only categorical attention depth, never a quality score. Activity is
     # used as the director's declared prominence input; ties resolve by ROLE_NAMES order.
-    role_order = ("melody", "break", "kick", "snare", "hat", "texture", "ambience")
+    role_order = ("melody", "break", "kick", "snare",
+                  "hat", "texture", "ambience")
     foreground_by_section: dict[int, str | None] = {}
     depth_by_section: dict[int, dict[str, str]] = {}
     for section in sections:
@@ -249,7 +254,8 @@ def build_perceptual_orchestration_plan(
             for role in role_order
             if role in roles and roles[role].active and roles[role].activity > 0.015
         ]
-        active.sort(key=lambda role: (-roles[role].activity, role_order.index(role)))
+        active.sort(
+            key=lambda role: (-roles[role].activity, role_order.index(role)))
         foreground = active[0] if active else None
         foreground_by_section[int(section.index)] = foreground
         depths: dict[str, str] = {}
@@ -338,7 +344,8 @@ def build_perceptual_orchestration_plan(
         directive = directives[section_index]
         instance = motif_instances.get(section_index)
         motif_id = instance.motif_id if instance is not None else None
-        preserved_motif = tuple(instance.preserved_dimensions) if instance else ()
+        preserved_motif = tuple(
+            instance.preserved_dimensions) if instance else ()
         changed_motif = tuple(instance.changed_dimensions) if instance else ()
         anchors = ["section-downbeat"]
         if motif_id:

@@ -73,7 +73,8 @@ class Motif:
             source_start_bar=int(data.get("source_start_bar", 0)),
             phrase_bars=int(data.get("phrase_bars", 1)),
             pitch_center=int(data.get("pitch_center", 60)),
-            notes=tuple(MotifNote.from_dict(item) for item in data.get("notes", ())),
+            notes=tuple(MotifNote.from_dict(item)
+                        for item in data.get("notes", ())),
         )
 
 
@@ -120,7 +121,8 @@ class MotifInstance:
             operation=str(data.get("operation", "repeat")),
             operations=tuple(str(item) for item in data.get("operations", ())),
             phrase_steps=int(data.get("phrase_steps", 16)),
-            notes=tuple(MotifNote.from_dict(item) for item in data.get("notes", ())),
+            notes=tuple(MotifNote.from_dict(item)
+                        for item in data.get("notes", ())),
             preserved_dimensions=tuple(
                 str(item) for item in data.get("preserved_dimensions", ())
             ),
@@ -281,7 +283,8 @@ def _extract_anchor_motif(
         )
         if len(selected) < 2:
             continue
-        function = str(getattr(directives.get(int(section.index)), "function", ""))
+        function = str(getattr(directives.get(
+            int(section.index)), "function", ""))
         priority = (
             3
             if function == "establishment"
@@ -304,13 +307,15 @@ def _extract_anchor_motif(
         source_name = str(source_section.name)
     else:
         ordered = sorted(
-            melody_events, key=lambda event: (int(event.step), int(event.midi_note))
+            melody_events, key=lambda event: (
+                int(event.step), int(event.midi_note))
         )
         if len(ordered) < 2:
             return None
         start_bar = int(ordered[0].step) // 16
         phrase_bars = max(
-            1, min(2, int(math.ceil((int(ordered[-1].step) - start_bar * 16 + 1) / 16)))
+            1, min(
+                2, int(math.ceil((int(ordered[-1].step) - start_bar * 16 + 1) / 16)))
         )
         end_step = start_bar * 16 + phrase_bars * 16
         selected = [
@@ -328,14 +333,16 @@ def _extract_anchor_motif(
         MotifNote(
             step=int(event.step) - start_bar * 16,
             midi_note=int(event.midi_note),
-            duration_steps=_clip(float(event.duration) / step_seconds, 0.5, 16.0),
+            duration_steps=_clip(float(event.duration) /
+                                 step_seconds, 0.5, 16.0),
             velocity=_clip(float(event.velocity), 0.0, 1.0),
             pan=_clip(float(event.pan), -1.0, 1.0),
             source_x=float(getattr(event, "source_x", 0.0)),
             source_y=float(getattr(event, "source_y", 0.0)),
             articulation=str(getattr(event, "articulation", "default")),
             timbre=str(
-                getattr(event, "timbre", getattr(event, "synthesis_profile", "default"))
+                getattr(event, "timbre", getattr(
+                    event, "synthesis_profile", "default"))
             ),
         )
         for event in selected
@@ -388,11 +395,13 @@ def transform_motif_with_identity(
     elif operation == "displacement":
         notes = [replace(n, step=(n.step + 1) % phrase_steps) for n in source]
     elif operation == "fragmentation":
-        notes = [n for index, n in enumerate(source) if index == 0 or index % 2 == 0]
+        notes = [n for index, n in enumerate(
+            source) if index == 0 or index % 2 == 0]
     elif operation == "augmentation":
         phrase_steps *= 2
         notes = [
-            replace(n, step=n.step * 2, duration_steps=min(24.0, n.duration_steps * 2))
+            replace(n, step=n.step * 2,
+                    duration_steps=min(24.0, n.duration_steps * 2))
             for n in source
         ]
     elif operation == "diminution":
@@ -416,7 +425,8 @@ def transform_motif_with_identity(
         ]
     elif operation == "rhythmic_shadow":
         notes = [
-            replace(n, step=(n.step + 2) % phrase_steps, velocity=n.velocity * 0.82)
+            replace(n, step=(n.step + 2) %
+                    phrase_steps, velocity=n.velocity * 0.82)
             for n in source
         ]
     elif operation == "call_response":
@@ -464,7 +474,8 @@ def transform_motif_with_identity(
 
 def transform_motif(motif: Motif, operation: str) -> tuple[tuple[MotifNote, ...], int]:
     """Backwards-compatible motif transform; identity detail is available separately."""
-    notes, phrase_steps, _contract = transform_motif_with_identity(motif, operation)
+    notes, phrase_steps, _contract = transform_motif_with_identity(
+        motif, operation)
     return notes, phrase_steps
 
 
@@ -500,7 +511,8 @@ def _operation_for_section(section: Any, directive: Any, seed: int | str) -> str
             "rhythmic_shadow",
         )
         return options[
-            _stable_index(seed, int(section.index), "development", len(options))
+            _stable_index(seed, int(section.index),
+                          "development", len(options))
         ]
     return "repeat"
 
@@ -524,7 +536,8 @@ def build_motif_plan(
     for section in composition_plan.sections:
         directive = directives.get(int(section.index))
         operation = _operation_for_section(section, directive, seed)
-        notes, phrase_steps, contract = transform_motif_with_identity(anchor, operation)
+        notes, phrase_steps, contract = transform_motif_with_identity(
+            anchor, operation)
         instances.append(
             MotifInstance(
                 motif_id=anchor.motif_id,
@@ -570,7 +583,8 @@ def render_motif_events(
                 time_seconds = absolute_step * step_seconds
                 if time_seconds >= duration_seconds:
                     continue
-                duration = max(step_seconds * 0.35, note.duration_steps * step_seconds)
+                duration = max(step_seconds * 0.35,
+                               note.duration_steps * step_seconds)
                 duration = min(
                     duration,
                     duration_seconds - time_seconds,
@@ -616,7 +630,8 @@ def build_motif_role_accents(
             continue
         start_step = instance.start_bar * 16
         end_step = min(
-            instance.end_bar * 16, int(math.ceil(duration_seconds / step_seconds))
+            instance.end_bar *
+            16, int(math.ceil(duration_seconds / step_seconds))
         )
         period = max(1, instance.phrase_steps)
         cursor = 0
@@ -639,7 +654,8 @@ def build_motif_role_accents(
                             )
                         )
                 if instance.operation == "call_response" and index % 2 == 0:
-                    step = start_step + cursor + note.step + max(4, period // 2)
+                    step = start_step + cursor + \
+                        note.step + max(4, period // 2)
                     if step < end_step and ("snare", step) not in seen:
                         seen.add(("snare", step))
                         accents.append(

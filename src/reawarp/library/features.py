@@ -72,14 +72,15 @@ def _spectral_descriptors(
     else:
         starts_array = np.arange(0, audio.size - frame_length + 1, hop_length)
         if starts_array.size > 512:
-            selected = np.linspace(0, starts_array.size - 1, 512).round().astype(int)
+            selected = np.linspace(
+                0, starts_array.size - 1, 512).round().astype(int)
             starts_array = starts_array[np.unique(selected)]
         starts = starts_array.tolist()
 
     window = np.hanning(frame_length).astype(np.float64)
     frames = np.zeros((len(starts), frame_length), dtype=np.float64)
     for index, start in enumerate(starts):
-        chunk = audio[start : start + frame_length]
+        chunk = audio[start: start + frame_length]
         frames[index, : len(chunk)] = chunk
     power = np.abs(np.fft.rfft(frames * window[None, :], axis=1)) ** 2
     frequencies = np.fft.rfftfreq(frame_length, 1.0 / float(sample_rate))
@@ -107,7 +108,8 @@ def _rhythm_descriptors(
     duration_seconds: float,
 ) -> tuple[float, float, float | None, tuple[float, ...]]:
     if len(onsets) >= 2:
-        intervals = np.diff(np.asarray(onsets, dtype=np.float64)) / float(sample_rate)
+        intervals = np.diff(np.asarray(
+            onsets, dtype=np.float64)) / float(sample_rate)
         median_interval = float(np.median(intervals))
         interval_cv = float(np.std(intervals) / (np.mean(intervals) + 1e-12))
         tempo = 60.0 / max(median_interval, 1e-9)
@@ -115,7 +117,8 @@ def _rhythm_descriptors(
             tempo *= 2.0
         while tempo > 180.0:
             tempo /= 2.0
-        tempo_bpm: float | None = float(tempo) if 60.0 <= tempo <= 180.0 else None
+        tempo_bpm: float | None = float(
+            tempo) if 60.0 <= tempo <= 180.0 else None
     else:
         interval_cv = 0.0
         tempo_bpm = None
@@ -126,7 +129,8 @@ def _rhythm_descriptors(
             cycle_seconds = 240.0 / tempo_bpm
         else:
             cycle_seconds = max(duration_seconds, 1e-9)
-        onset_seconds = np.asarray(onsets, dtype=np.float64) / float(sample_rate)
+        onset_seconds = np.asarray(
+            onsets, dtype=np.float64) / float(sample_rate)
         phase = np.mod(onset_seconds, cycle_seconds) / cycle_seconds
         bins = np.minimum(15, np.floor(phase * 16.0).astype(int))
         np.add.at(histogram, bins, 1.0)
@@ -145,7 +149,8 @@ def analyze_audio_file(path: str | Path) -> tuple[dict[str, int], AudioFeatures]
     audio = read_sample(source, ANALYSIS_SAMPLE_RATE)
     if audio.size == 0:
         raise ValueError(f"audio asset is empty: {source}")
-    audio = np.nan_to_num(audio, nan=0.0, posinf=0.0, neginf=0.0).astype(np.float32)
+    audio = np.nan_to_num(audio, nan=0.0, posinf=0.0,
+                          neginf=0.0).astype(np.float32)
     frames = int(audio.size)
     duration = frames / float(ANALYSIS_SAMPLE_RATE)
     peak = float(np.max(np.abs(audio)))
@@ -157,7 +162,8 @@ def analyze_audio_file(path: str | Path) -> tuple[dict[str, int], AudioFeatures]
         if frames > 1
         else 0.0
     )
-    centroid, rolloff, flatness = _spectral_descriptors(audio, ANALYSIS_SAMPLE_RATE)
+    centroid, rolloff, flatness = _spectral_descriptors(
+        audio, ANALYSIS_SAMPLE_RATE)
     onsets = detect_transients(
         audio, ANALYSIS_SAMPLE_RATE, threshold=0.20, min_interval_ms=40.0
     )
@@ -172,7 +178,8 @@ def analyze_audio_file(path: str | Path) -> tuple[dict[str, int], AudioFeatures]
         import librosa
 
         harmonic, percussive = librosa.effects.hpss(audio)
-        harmonic_rms = float(np.sqrt(np.mean(np.square(harmonic, dtype=np.float64))))
+        harmonic_rms = float(
+            np.sqrt(np.mean(np.square(harmonic, dtype=np.float64))))
         percussive_rms = float(
             np.sqrt(np.mean(np.square(percussive, dtype=np.float64)))
         )

@@ -43,7 +43,8 @@ class Score:
         if not 24 <= int(self.ppq) <= 32_767:
             raise ValueError("ppq must be between 24 and 32767")
         if self.schema_version != 1:
-            raise ValueError(f"unsupported score schema version: {self.schema_version}")
+            raise ValueError(
+                f"unsupported score schema version: {self.schema_version}")
         if not self.tuning_id.strip():
             raise ValueError("tuning_id cannot be empty")
         if not math.isfinite(float(self.tuning_reference_pitch)):
@@ -66,7 +67,8 @@ class Score:
                 "tuning period ratio must be finite and greater than one"
             ) from exc
         if not math.isfinite(tuning_period_ratio) or tuning_period_ratio <= 1.0:
-            raise ValueError("tuning period ratio must be finite and greater than one")
+            raise ValueError(
+                "tuning period ratio must be finite and greater than one")
         object.__setattr__(self, "tuning_period_ratio", tuning_period_ratio)
         events = tuple(self.events)
         ids = [event.event_id for event in events]
@@ -79,14 +81,17 @@ class Score:
             tuple(
                 sorted(
                     events,
-                    key=lambda item: (item.onset_beats, item.voice_id, item.event_id),
+                    key=lambda item: (item.onset_beats,
+                                      item.voice_id, item.event_id),
                 )
             ),
         )
         automation = tuple(self.automation)
-        lane_keys = [(lane.target_id, lane.scope, lane.scope_id) for lane in automation]
+        lane_keys = [(lane.target_id, lane.scope, lane.scope_id)
+                     for lane in automation]
         if len(lane_keys) != len(set(lane_keys)):
-            raise ValueError("automation target/scope combinations must be unique")
+            raise ValueError(
+                "automation target/scope combinations must be unique")
         sources = tuple(self.automation_sources)
         source_ids = [source.source_id for source in sources]
         if len(source_ids) != len(set(source_ids)):
@@ -96,7 +101,8 @@ class Score:
             if not isinstance(harmonic_context, dict):
                 raise ValueError("harmonic_context must be an object or None")
             harmonic_context = json.loads(
-                json.dumps(harmonic_context, ensure_ascii=False, allow_nan=False)
+                json.dumps(harmonic_context,
+                           ensure_ascii=False, allow_nan=False)
             )
             from reawarp.score.pitch import PitchField
 
@@ -149,11 +155,13 @@ class Score:
             if not isinstance(planned_boundaries, list) or any(
                 not isinstance(item, dict) for item in planned_boundaries
             ):
-                raise ValueError("sonority_plan boundaries must be a list of objects")
+                raise ValueError(
+                    "sonority_plan boundaries must be a list of objects")
             planned_ids = [
                 str(item.get("sonority_id", "")) for item in planned_boundaries
             ]
-            score_ids = [str(item.get("sonority_id", "")) for item in sonorities]
+            score_ids = [str(item.get("sonority_id", ""))
+                         for item in sonorities]
             if planned_ids and planned_ids != score_ids:
                 raise ValueError(
                     "sonority_plan boundary IDs must match Score.sonorities order"
@@ -163,12 +171,15 @@ class Score:
             from reawarp.score.orchestration_intent import OrchestrationPlan
 
             if not isinstance(orchestration_plan, dict):
-                raise ValueError("orchestration_plan must be an object or None")
+                raise ValueError(
+                    "orchestration_plan must be an object or None")
             try:
                 payload = json.loads(
-                    json.dumps(orchestration_plan, ensure_ascii=False, allow_nan=False)
+                    json.dumps(orchestration_plan,
+                               ensure_ascii=False, allow_nan=False)
                 )
-                orchestration_plan = OrchestrationPlan.from_dict(payload).to_dict()
+                orchestration_plan = OrchestrationPlan.from_dict(
+                    payload).to_dict()
             except (TypeError, ValueError, KeyError, OverflowError) as exc:
                 raise ValueError(f"invalid orchestration_plan: {exc}") from exc
         bass_plan = self.bass_plan
@@ -200,14 +211,16 @@ class Score:
                 or any(not item for item in boundary_ids)
                 or len(boundary_ids) != len(set(boundary_ids))
             ):
-                raise ValueError("bass_plan boundary IDs must be unique and non-empty")
+                raise ValueError(
+                    "bass_plan boundary IDs must be unique and non-empty")
             bass_ids = bass_plan.get("event_ids", [])
             if (
                 not isinstance(bass_ids, list)
                 or any(not isinstance(value, str) or not value for value in bass_ids)
                 or len(bass_ids) != len(set(bass_ids))
             ):
-                raise ValueError("bass_plan event_ids must be unique non-empty strings")
+                raise ValueError(
+                    "bass_plan event_ids must be unique non-empty strings")
             score_event_ids = {event.event_id for event in events}
             missing_bass_ids = set(bass_ids) - score_event_ids
             if missing_bass_ids:
@@ -216,12 +229,14 @@ class Score:
                     + ", ".join(sorted(missing_bass_ids))
                 )
             expected_voice = str(bass_config.get("voice_id", "bass"))
-            bass_events = [event for event in events if event.event_id in set(bass_ids)]
+            bass_events = [
+                event for event in events if event.event_id in set(bass_ids)]
             if any(
                 event.voice_id != expected_voice or event.kind != "note"
                 for event in bass_events
             ):
-                raise ValueError("bass_plan event IDs must reference its note voice")
+                raise ValueError(
+                    "bass_plan event IDs must reference its note voice")
             kick_ids = bass_plan.get("kick_event_ids", [])
             if (
                 not isinstance(kick_ids, list)
@@ -246,11 +261,13 @@ class Score:
                     raise ValueError(
                         "bass_plan kick provenance references a non-kick event"
                     )
-        sonority_ids = [str(item.get("sonority_id", "")) for item in sonorities]
+        sonority_ids = [str(item.get("sonority_id", ""))
+                        for item in sonorities]
         if any(not value for value in sonority_ids) or len(sonority_ids) != len(
             set(sonority_ids)
         ):
-            raise ValueError("sonorities require unique non-empty sonority_id values")
+            raise ValueError(
+                "sonorities require unique non-empty sonority_id values")
         for item in sonorities:
             from reawarp.score.time import as_fraction
 
@@ -286,7 +303,8 @@ class Score:
                 raise ValueError("sonority tension must be finite")
             transform = item.get("transform", "original")
             if not isinstance(transform, str) or not transform.strip():
-                raise ValueError("sonority transform must be a non-empty string")
+                raise ValueError(
+                    "sonority transform must be a non-empty string")
             source_id = item.get("source_sonority_id")
             if source_id is not None and (
                 not isinstance(source_id, str) or not source_id.strip()
@@ -296,7 +314,8 @@ class Score:
                 )
             parameters = item.get("transform_parameters", {})
             if not isinstance(parameters, dict):
-                raise ValueError("sonority transform_parameters must be an object")
+                raise ValueError(
+                    "sonority transform_parameters must be an object")
             as_fraction(item.get("onset_beats", 0))
             as_fraction(item.get("duration_beats", 1))
         modulations = tuple(self.modulations)
@@ -311,8 +330,10 @@ class Score:
             for item in modulations
         ]
         if len(modulation_keys) != len(set(modulation_keys)):
-            raise ValueError("automation modulation relationships must be unique")
-        unknown_sources = {item.source_id for item in modulations} - set(source_ids)
+            raise ValueError(
+                "automation modulation relationships must be unique")
+        unknown_sources = {
+            item.source_id for item in modulations} - set(source_ids)
         if unknown_sources:
             raise ValueError(
                 "automation modulation references unknown source(s): "
@@ -329,7 +350,8 @@ class Score:
         object.__setattr__(
             self,
             "metadata",
-            json.loads(json.dumps(self.metadata, ensure_ascii=False, allow_nan=False)),
+            json.loads(json.dumps(self.metadata,
+                       ensure_ascii=False, allow_nan=False)),
         )
 
     @property
@@ -342,7 +364,8 @@ class Score:
             ),
             default=0,
         )
-        source_end = max((source.end for source in self.automation_sources), default=0)
+        source_end = max(
+            (source.end for source in self.automation_sources), default=0)
         sonority_end = max(
             (
                 as_fraction(item.get("onset_beats", 0))
@@ -413,7 +436,8 @@ class Score:
             ),
             meter_map=MeterMap.from_dict(
                 data.get(
-                    "meter_map", [{"at_beats": "0", "numerator": 4, "denominator": 4}]
+                    "meter_map", [
+                        {"at_beats": "0", "numerator": 4, "denominator": 4}]
                 )
             ),
             events=tuple(
@@ -440,7 +464,8 @@ class Score:
             tuning_reference_frequency_hz=float(
                 tuning.get("reference_frequency_hz", 440.0)
             ),
-            tuning_divisions_per_period=int(tuning.get("divisions_per_period", 12)),
+            tuning_divisions_per_period=int(
+                tuning.get("divisions_per_period", 12)),
             tuning_period_ratio=float(tuning.get("period_ratio", 2.0)),
             metadata=dict(data.get("metadata", {})),
             schema_version=int(data.get("schema_version", 1)),
@@ -451,7 +476,8 @@ class Score:
         output.parent.mkdir(parents=True, exist_ok=True)
         temporary = output.with_suffix(output.suffix + ".tmp")
         temporary.write_text(
-            json.dumps(self.to_dict(), indent=2, ensure_ascii=False, allow_nan=False),
+            json.dumps(self.to_dict(), indent=2,
+                       ensure_ascii=False, allow_nan=False),
             encoding="utf-8",
         )
         temporary.replace(output)

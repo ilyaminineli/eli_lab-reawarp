@@ -41,7 +41,8 @@ RELATION_KINDS = frozenset(
         "convergence",
     }
 )
-ATTENTION_DEPTHS = frozenset({"foreground", "midground", "background", "absence"})
+ATTENTION_DEPTHS = frozenset(
+    {"foreground", "midground", "background", "absence"})
 ATTENTION_ROLES = frozenset(
     {
         "unassigned",
@@ -106,7 +107,8 @@ class PhraseSpan:
     tags: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "phrase_id", _text(self.phrase_id, "phrase_id"))
+        object.__setattr__(self, "phrase_id", _text(
+            self.phrase_id, "phrase_id"))
         start = _time(self.start_beats, "phrase start")
         end = _time(self.end_beats, "phrase end")
         if end <= start:
@@ -115,12 +117,15 @@ class PhraseSpan:
             raise ValueError(f"unsupported phrase function: {self.function}")
         object.__setattr__(self, "start_beats", start)
         object.__setattr__(self, "end_beats", end)
-        object.__setattr__(self, "section_id", _text(self.section_id, "section_id"))
+        object.__setattr__(self, "section_id", _text(
+            self.section_id, "section_id"))
         if self.overlap_group is not None:
             object.__setattr__(
-                self, "overlap_group", _text(self.overlap_group, "overlap_group")
+                self, "overlap_group", _text(
+                    self.overlap_group, "overlap_group")
             )
-        object.__setattr__(self, "tags", tuple(str(item) for item in self.tags))
+        object.__setattr__(self, "tags", tuple(str(item)
+                           for item in self.tags))
 
     @property
     def duration_beats(self) -> Beat:
@@ -160,15 +165,18 @@ class CycleSpec:
         if length <= 0:
             raise ValueError("cycle length must be positive")
         object.__setattr__(self, "length_beats", length)
-        object.__setattr__(self, "phase_beats", _time(self.phase_beats, "cycle phase"))
-        object.__setattr__(self, "start_beats", _time(self.start_beats, "cycle start"))
+        object.__setattr__(self, "phase_beats", _time(
+            self.phase_beats, "cycle phase"))
+        object.__setattr__(self, "start_beats", _time(
+            self.start_beats, "cycle start"))
         if self.end_beats is not None:
             end = _time(self.end_beats, "cycle end")
             if end <= self.start_beats:
                 raise ValueError("cycle end must be after cycle start")
             object.__setattr__(self, "end_beats", end)
         if self.anchor_id is not None:
-            object.__setattr__(self, "anchor_id", _text(self.anchor_id, "anchor_id"))
+            object.__setattr__(self, "anchor_id", _text(
+                self.anchor_id, "anchor_id"))
 
     @property
     def normalized_phase(self) -> Beat:
@@ -182,7 +190,8 @@ class CycleSpec:
     ) -> tuple[Beat, ...]:
         """Enumerate exact cycle-grid onsets in the half-open interval [start, stop)."""
         stop = _time(until, "until")
-        start = self.start_beats if from_beat is None else _time(from_beat, "from_beat")
+        start = self.start_beats if from_beat is None else _time(
+            from_beat, "from_beat")
         if self.end_beats is not None:
             stop = min(stop, self.end_beats)
         if stop <= start:
@@ -242,7 +251,8 @@ class RoleRelationship:
             _time(self.offset_beats, "relationship offset", allow_negative=True),
         )
         object.__setattr__(
-            self, "response_gap_beats", _time(self.response_gap_beats, "response gap")
+            self, "response_gap_beats", _time(
+                self.response_gap_beats, "response gap")
         )
         if self.end_beats is not None:
             end = _time(self.end_beats, "relationship end")
@@ -251,7 +261,8 @@ class RoleRelationship:
             object.__setattr__(self, "end_beats", end)
         if self.transition_intent is not None:
             object.__setattr__(
-                self, "transition_intent", str(self.transition_intent).strip() or None
+                self, "transition_intent", str(
+                    self.transition_intent).strip() or None
             )
 
     def target_onsets(
@@ -338,7 +349,8 @@ class AttentionSpan:
         object.__setattr__(self, "start_beats", start)
         object.__setattr__(self, "end_beats", end)
         if self.handoff_id is not None:
-            object.__setattr__(self, "handoff_id", _text(self.handoff_id, "handoff_id"))
+            object.__setattr__(self, "handoff_id", _text(
+                self.handoff_id, "handoff_id"))
         for name in ("register_low", "register_high"):
             value = getattr(self, name)
             if value is not None:
@@ -354,7 +366,8 @@ class AttentionSpan:
             raise ValueError("register_high must be >= register_low")
         if self.spectral_band is not None:
             object.__setattr__(
-                self, "spectral_band", _text(self.spectral_band, "spectral_band")
+                self, "spectral_band", _text(
+                    self.spectral_band, "spectral_band")
             )
         if self.attention_role not in ATTENTION_ROLES:
             raise ValueError(
@@ -384,7 +397,8 @@ class AttentionSpan:
                     raise ValueError("onset_density cannot be negative")
             elif name == "spatial_position":
                 if not -1.0 <= value <= 1.0:
-                    raise ValueError("spatial_position must be between -1 and 1")
+                    raise ValueError(
+                        "spatial_position must be between -1 and 1")
             elif not 0.0 <= value <= 1.0:
                 raise ValueError(f"{name} must be between zero and one")
             object.__setattr__(self, name, value)
@@ -442,14 +456,16 @@ class MutationPolicy:
             "allow_sound",
         ):
             object.__setattr__(
-                self, name, tuple(_text(value, name) for value in getattr(self, name))
+                self, name, tuple(_text(value, name)
+                                  for value in getattr(self, name))
             )
         if (
             isinstance(self.principal_developments, bool)
             or not isinstance(self.principal_developments, int)
             or self.principal_developments < 0
         ):
-            raise ValueError("principal_developments must be a non-negative integer")
+            raise ValueError(
+                "principal_developments must be a non-negative integer")
         if self.principal_developments > 1 and not self.deliberate_rupture:
             raise ValueError(
                 "multiple principal developments require deliberate_rupture"
@@ -515,18 +531,21 @@ class TransitionSpan:
             raise ValueError(f"unsupported transition gesture: {self.gesture}")
         intensity = float(self.intensity)
         if not 0.0 <= intensity <= 1.0:
-            raise ValueError("transition intensity must be between zero and one")
+            raise ValueError(
+                "transition intensity must be between zero and one")
         object.__setattr__(self, "start_beats", start)
         object.__setattr__(self, "end_beats", end)
         object.__setattr__(self, "intensity", intensity)
         object.__setattr__(
             self,
             "affected_roles",
-            tuple(_text(role, "affected role") for role in self.affected_roles),
+            tuple(_text(role, "affected role")
+                  for role in self.affected_roles),
         )
         if self.transition_intent is not None:
             object.__setattr__(
-                self, "transition_intent", str(self.transition_intent).strip() or None
+                self, "transition_intent", str(
+                    self.transition_intent).strip() or None
             )
 
     def to_dict(self) -> dict[str, Any]:
@@ -589,10 +608,11 @@ class OrchestrationPlan:
                 raise ValueError("transition references an unknown phrase")
         ordered = sorted(
             self.phrases,
-            key=lambda item: (item.start_beats, item.end_beats, item.phrase_id),
+            key=lambda item: (item.start_beats,
+                              item.end_beats, item.phrase_id),
         )
         for index, left in enumerate(ordered):
-            for right in ordered[index + 1 :]:
+            for right in ordered[index + 1:]:
                 if right.start_beats >= left.end_beats:
                     break
                 permitted = (
@@ -660,10 +680,12 @@ class OrchestrationPlan:
         if left_cycle_id not in by_id or right_cycle_id not in by_id:
             raise KeyError("unknown cycle ID")
         left = set(
-            by_id[left_cycle_id].onset_beats(from_beat=start_beats, until=end_beats)
+            by_id[left_cycle_id].onset_beats(
+                from_beat=start_beats, until=end_beats)
         )
         right = set(
-            by_id[right_cycle_id].onset_beats(from_beat=start_beats, until=end_beats)
+            by_id[right_cycle_id].onset_beats(
+                from_beat=start_beats, until=end_beats)
         )
         return tuple(sorted(left & right))
 
@@ -694,7 +716,8 @@ class OrchestrationPlan:
             phrases=tuple(
                 PhraseSpan.from_dict(item) for item in data.get("phrases", ())
             ),
-            cycles=tuple(CycleSpec.from_dict(item) for item in data.get("cycles", ())),
+            cycles=tuple(CycleSpec.from_dict(item)
+                         for item in data.get("cycles", ())),
             relationships=tuple(
                 RoleRelationship.from_dict(item)
                 for item in data.get("relationships", ())
@@ -801,10 +824,11 @@ def inspect_attention_conflicts(plan: OrchestrationPlan) -> tuple[dict[str, Any]
     """
     warnings: list[dict[str, Any]] = []
     spans = sorted(
-        plan.attention, key=lambda item: (item.start_beats, item.role, item.end_beats)
+        plan.attention, key=lambda item: (
+            item.start_beats, item.role, item.end_beats)
     )
     for index, left in enumerate(spans):
-        for right in spans[index + 1 :]:
+        for right in spans[index + 1:]:
             if right.start_beats >= left.end_beats:
                 break
             if left.role == right.role:
@@ -900,8 +924,10 @@ def inspect_event_onset_conflicts(
     """List near-simultaneous events from different roles as review prompts."""
     tolerance = _time(tolerance_beats, "onset tolerance")
     ordered = sorted(
-        (event for event in events if getattr(event, "kind", None) not in ignore_kinds),
-        key=lambda event: (as_fraction(event.onset_beats), str(event.event_id)),
+        (event for event in events if getattr(
+            event, "kind", None) not in ignore_kinds),
+        key=lambda event: (as_fraction(event.onset_beats),
+                           str(event.event_id)),
     )
     groups: list[list[Any]] = []
     for event in ordered:

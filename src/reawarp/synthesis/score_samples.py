@@ -85,9 +85,11 @@ def _load_bank(config: GenerationConfig, role: str) -> list[dict[str, Any]]:
     for raw in _bank_entries(config, role):
         path = Path(str(raw.get("path", ""))).expanduser()
         if not path.is_file():
-            raise FileNotFoundError(f"{role} sample-bank file does not exist: {path}")
+            raise FileNotFoundError(
+                f"{role} sample-bank file does not exist: {path}")
         audio = read_sample(path, config.sample_rate)
-        digest = str(raw.get("sha256") or hashlib.sha256(path.read_bytes()).hexdigest())
+        digest = str(raw.get("sha256") or hashlib.sha256(
+            path.read_bytes()).hexdigest())
         metadata = dict(raw.get("metadata") or {})
         features = dict(raw.get("features") or {})
         loaded.append(
@@ -96,7 +98,8 @@ def _load_bank(config: GenerationConfig, role: str) -> list[dict[str, Any]]:
                 "audio": audio,
                 "sha256": digest,
                 "asset_id": str(
-                    raw.get("asset_id") or metadata.get("asset_id") or digest[:16]
+                    raw.get("asset_id") or metadata.get(
+                        "asset_id") or digest[:16]
                 ),
                 "label": str(raw.get("label") or path.name),
                 "metadata": metadata,
@@ -182,7 +185,8 @@ def _source_levels(
     if mode == "automatic":
         sample_mix = float(
             np.clip(
-                sample_mix * _AUTOMATIC_SAMPLE_FACTORS.get(phrase_function, 0.8),
+                sample_mix *
+                _AUTOMATIC_SAMPLE_FACTORS.get(phrase_function, 0.8),
                 0.0,
                 0.90,
             )
@@ -198,7 +202,8 @@ def _sample_duration_beats(
     duration_seconds: float,
 ) -> Fraction:
     start_seconds = score.tempo_map.beat_to_seconds(onset)
-    end_beat = score.tempo_map.seconds_to_beat(start_seconds + float(duration_seconds))
+    end_beat = score.tempo_map.seconds_to_beat(
+        start_seconds + float(duration_seconds))
     return max(Fraction(1, 64), end_beat - onset)
 
 
@@ -206,10 +211,13 @@ def _fade_edges(
     audio: np.ndarray, sample_rate: int, fade_ms: float = 2.0
 ) -> np.ndarray:
     result = np.asarray(audio, dtype=np.float32).reshape(-1).copy()
-    fade = min(max(1, int(round(sample_rate * fade_ms / 1000.0))), len(result) // 2)
+    fade = min(max(1, int(round(sample_rate * fade_ms / 1000.0))),
+               len(result) // 2)
     if fade:
-        result[:fade] *= np.linspace(0.0, 1.0, fade, endpoint=False, dtype=np.float32)
-        result[-fade:] *= np.linspace(1.0, 0.0, fade, endpoint=False, dtype=np.float32)
+        result[:fade] *= np.linspace(0.0, 1.0, fade,
+                                     endpoint=False, dtype=np.float32)
+        result[-fade:] *= np.linspace(1.0, 0.0,
+                                      fade, endpoint=False, dtype=np.float32)
     return result
 
 
@@ -230,7 +238,8 @@ def _select_bank_variants(
     banks: dict[str, list[dict[str, Any]]],
 ) -> tuple[dict[str, int], dict[str, list[dict[str, Any]]]]:
     selected_by_event: dict[str, int] = {}
-    switch_history: dict[str, list[dict[str, Any]]] = {role: [] for role in banks}
+    switch_history: dict[str, list[dict[str, Any]]] = {
+        role: [] for role in banks}
     for role, bank in banks.items():
         current_index = 0
         selection_cache: dict[tuple[int, int], int] = {}
@@ -318,7 +327,8 @@ def _prepare_break(
             audio,
             config.sample_rate,
             transforms,
-            np.random.default_rng(derive_seed(config.seed, "score-break-processing")),
+            np.random.default_rng(derive_seed(
+                config.seed, "score-break-processing")),
             bpm=config.bpm,
             slice_count=config.break_slice_count,
             stutter_repeats=config.break_stutter_repeats,
@@ -337,7 +347,8 @@ def _prepare_break(
     ranges = [(int(item.start), int(item.end)) for item in detected]
     if len(ranges) < 2:
         requested = min(config.break_slice_count, max(2, len(audio) // 128))
-        boundaries = np.linspace(0, len(audio), requested + 1).round().astype(int)
+        boundaries = np.linspace(
+            0, len(audio), requested + 1).round().astype(int)
         ranges = [
             (int(left), int(right))
             for left, right in zip(boundaries[:-1], boundaries[1:])
@@ -370,7 +381,8 @@ def _feature_synthesis_parameters(
     )
     transient_density = float(np.clip(onset_density / 12.0, 0.0, 1.0))
     pitch_ratio = float(2.0 ** ((brightness - 0.5) * 4.0 / 12.0))
-    velocity_scale = float(np.clip(0.88 + 0.18 * transient_density, 0.84, 1.08))
+    velocity_scale = float(
+        np.clip(0.88 + 0.18 * transient_density, 0.84, 1.08))
     voice = {
         "kick": "dry_thump" if flatness >= 0.30 else "soft_kick",
         "snare": "muted_rim" if flatness < 0.28 else "paper_snare",
@@ -409,7 +421,8 @@ def prepare_score_sample_renderers(
         and _bank_entries(config, role)
     ]
     banks = {role: _load_bank(config, role) for role in active_roles}
-    timeline = RenderTimeline(config.sample_rate, score.tempo_map, score.meter_map)
+    timeline = RenderTimeline(
+        config.sample_rate, score.tempo_map, score.meter_map)
     percussion_events = [
         event
         for event in score.events
@@ -492,7 +505,8 @@ def prepare_score_sample_renderers(
         if f"sample-trigger-{event.event_id}" in existing_generated_triggers:
             prepared_events.append(event)
             continue
-        section = _section_context(score, event, timeline, config.drum_part_cycle_bars)
+        section = _section_context(
+            score, event, timeline, config.drum_part_cycle_bars)
         synth_gain, sample_gain = _source_levels(config, section["function"])
         variant_index = selected[event.event_id]
         asset = banks[role][variant_index]
@@ -515,7 +529,8 @@ def prepare_score_sample_renderers(
             config.percussion_hybrid_architecture == "feature_guided"
             and source_mode != "sample"
         ):
-            parameters.update(_feature_synthesis_parameters(role, asset["features"]))
+            parameters.update(_feature_synthesis_parameters(
+                role, asset["features"]))
         prepared_events.append(replace(event, parameters=parameters))
         if sample_gain <= 1e-8:
             continue
@@ -525,7 +540,8 @@ def prepare_score_sample_renderers(
             and source_mode != "sample"
         ):
             crest = float(asset["features"].get("crest_factor_db", 6.0))
-            transient_seconds *= float(np.clip(0.72 + crest / 35.0, 0.65, 1.35))
+            transient_seconds *= float(np.clip(0.72 +
+                                       crest / 35.0, 0.65, 1.35))
         if source_mode != "sample" and config.percussion_hybrid_architecture in {
             "transient_body",
             "feature_guided",
@@ -557,7 +573,8 @@ def prepare_score_sample_renderers(
                 velocity=event.velocity,
                 articulation="sample-trigger",
                 parameters=trigger_parameters,
-                tags=tuple(dict.fromkeys((*event.tags, "sample", "sample-trigger"))),
+                tags=tuple(dict.fromkeys(
+                    (*event.tags, "sample", "sample-trigger"))),
                 source_id=asset["asset_id"],
                 seed=event.seed,
                 channel=event.channel,
@@ -586,7 +603,8 @@ def prepare_score_sample_renderers(
             if f"sample-break-{event.event_id}" in existing_generated_triggers:
                 continue
             meter = score.meter_map.at(event.onset_beats)
-            bar_beats = Fraction(int(meter.numerator) * 4, int(meter.denominator))
+            bar_beats = Fraction(int(meter.numerator) * 4,
+                                 int(meter.denominator))
             _bar_number, beat_in_bar = timeline.bar_and_beat(event.onset_beats)
             bar_start_beat = event.onset_beats - beat_in_bar
             bar_start_frame, bar_end_frame = timeline.beat_span_to_frames(
@@ -594,9 +612,11 @@ def prepare_score_sample_renderers(
                 bar_beats,
             )
             bar_length_frames = max(1, bar_end_frame - bar_start_frame)
-            source_bars = max(1, int(round(len(break_audio) / bar_length_frames)))
+            source_bars = max(
+                1, int(round(len(break_audio) / bar_length_frames)))
             step = int(
-                event.parameters.get("step", round(float(event.onset_beats) * 4.0))
+                event.parameters.get("step", round(
+                    float(event.onset_beats) * 4.0))
             )
             source_slot = ((step // 16) % source_bars) * 16 + (step % 16)
             slice_index = min(
@@ -634,7 +654,8 @@ def prepare_score_sample_renderers(
                     velocity=event.velocity,
                     articulation="break-slice",
                     parameters=parameters,
-                    tags=tuple(dict.fromkeys((*event.tags, "sample", "break-slice"))),
+                    tags=tuple(dict.fromkeys(
+                        (*event.tags, "sample", "break-slice"))),
                     source_id=break_manifest["sha256"],
                     seed=event.seed,
                     channel=event.channel,
@@ -686,7 +707,8 @@ def prepare_score_sample_renderers(
                     "references an asset that was not loaded"
                 )
             segment = asset["audio"]
-            transient_seconds = float(params.get("sample_transient_seconds", 0.0))
+            transient_seconds = float(params.get(
+                "sample_transient_seconds", 0.0))
             transient_mode = params.get(
                 "sample_source_mode"
             ) != "sample" and params.get("sample_architecture") in {
@@ -694,11 +716,13 @@ def prepare_score_sample_renderers(
                 "feature_guided",
             }
             if transient_mode and transient_seconds > 0.0:
-                transient_frames = max(1, int(round(sample_rate * transient_seconds)))
+                transient_frames = max(
+                    1, int(round(sample_rate * transient_seconds)))
                 segment = segment[:transient_frames]
             segment = segment[: scheduled.duration_frames]
             segment = _fade_edges(segment, sample_rate)
-            sample_gain = float(np.clip(params.get("sample_gain", 1.0), 0.0, 1.0))
+            sample_gain = float(
+                np.clip(params.get("sample_gain", 1.0), 0.0, 1.0))
             if "sample.mix" in controls.target_ids:
                 sample_gain = controls.value_for_context(
                     "sample.mix",

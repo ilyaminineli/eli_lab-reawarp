@@ -70,7 +70,8 @@ def discover_bundled_samples(
     role: str | None = None,
 ) -> list[BundledSample]:
     """Return bundled audio sources, optionally restricted to one drum role."""
-    sample_root = Path(root).expanduser().resolve() if root is not None else SAMPLE_ROOT
+    sample_root = Path(root).expanduser().resolve(
+    ) if root is not None else SAMPLE_ROOT
     if not sample_root.is_dir():
         return []
     records: list[BundledSample] = []

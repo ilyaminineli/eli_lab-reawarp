@@ -46,6 +46,7 @@ Target commit at handoff: [SHA]
 ## Completion definition
 
 A task is not complete merely because the code compiles. Completion requires:
+
 - accepted scope implemented;
 - hard invariants tested;
 - schema/archive round-trip tested;

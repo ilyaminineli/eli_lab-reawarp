@@ -83,14 +83,16 @@ def random_generation_config(
         include_texture=bool(rng.integers(0, 2)),
         include_ambience=bool(rng.integers(0, 2)),
         ambience_level=unit(0.02, 0.50),
-        drum_sample_automation=choose(("fixed", "section", "cycle", "automatic")),
+        drum_sample_automation=choose(
+            ("fixed", "section", "cycle", "automatic")),
         kick_profile=choose(("auto", *KICK_PROFILES)),
         snare_profile=choose(("auto", *SNARE_PROFILES)),
         hat_profile=choose(("auto", *HAT_PROFILES)),
         melody_profile=choose(("auto", *MELODY_PROFILES)),
         synth_palette=choose(SYNTH_PALETTES),
         percussion_synthesis=choose(("minimal", "extended", "samples")),
-        percussion_source_mode=choose(("automatic", "synth", "sample", "hybrid")),
+        percussion_source_mode=choose(
+            ("automatic", "synth", "sample", "hybrid")),
         percussion_hybrid_architecture=choose(
             ("transient_body", "layered", "feature_guided")
         ),
@@ -98,7 +100,8 @@ def random_generation_config(
         hybrid_transient_ms=float(rng.uniform(5.0, 200.0)),
         melody_scale=choose(SCALE_STEPS),
         melody_root=int(rng.integers(0, 12)),
-        break_style=choose(("auto", "broken_funk", "half_time", "straight", "sparse")),
+        break_style=choose(
+            ("auto", "broken_funk", "half_time", "straight", "sparse")),
         break_density=unit(0.08, 0.95),
         break_variation=unit(0.05, 0.95),
         break_cycle_bars=choose((1, 2, 4)),

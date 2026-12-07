@@ -217,7 +217,8 @@ def _stable_role_value(
     kind: str,
     purpose: str,
 ) -> float:
-    payload = f"{seed}:{role}:{section_index}:{step}:{kind}:{purpose}".encode("utf-8")
+    payload = f"{seed}:{role}:{section_index}:{step}:{kind}:{purpose}".encode(
+        "utf-8")
     digest = hashlib.blake2b(payload, digest_size=8).digest()
     return int.from_bytes(digest, "little") / float(2**64)
 
@@ -248,7 +249,8 @@ def shape_role_events(
         section = section_for_time(composition_plan, float(event.time))
         plan = plans.get(int(section.index))
         if plan is None:
-            raise ValueError(f"no orchestration plan for section {section.index}")
+            raise ValueError(
+                f"no orchestration plan for section {section.index}")
         intent = plan.role(role)
         step = int(event.step)
         position = step % 16
@@ -310,15 +312,18 @@ def build_section_orchestration_plan(
     for section in composition_plan.sections:
         directive = directives[int(section.index)]
         function = str(directive.function)
-        base = _FUNCTION_ACTIVITY.get(function, _FUNCTION_ACTIVITY["continuation"])
+        base = _FUNCTION_ACTIVITY.get(
+            function, _FUNCTION_ACTIVITY["continuation"])
         motif = motifs.get(int(section.index))
         roles = []
         for role in ROLE_NAMES:
             initial = float(base[role])
             if role in {"kick", "snare"}:
-                activity = initial * (0.45 + 0.55 * float(config.arrangement_density))
+                activity = initial * \
+                    (0.45 + 0.55 * float(config.arrangement_density))
             elif role == "hat":
-                activity = initial * (0.35 + 0.65 * float(config.rhythmic_syncopation))
+                activity = initial * \
+                    (0.35 + 0.65 * float(config.rhythmic_syncopation))
             elif role == "break":
                 activity = initial * (
                     0.50
@@ -332,7 +337,8 @@ def build_section_orchestration_plan(
                     0.35 + 0.65 * float(config.arrangement_instability)
                 )
             else:
-                activity = initial * (0.35 + 0.65 * float(config.spatial_intent))
+                activity = initial * \
+                    (0.35 + 0.65 * float(config.spatial_intent))
 
             register = int(config.melody_register_semitones)
             if role == "melody" and function != "return":
@@ -347,14 +353,16 @@ def build_section_orchestration_plan(
             )
             space = float(
                 np.clip(
-                    0.58 * float(config.spatial_intent) + 0.42 * float(section.space),
+                    0.58 * float(config.spatial_intent) +
+                    0.42 * float(section.space),
                     0.0,
                     1.0,
                 )
             )
             role_density = float(
                 np.clip(
-                    float(config.arrangement_density) * (0.45 + 0.55 * initial),
+                    float(config.arrangement_density) *
+                    (0.45 + 0.55 * initial),
                     0.0,
                     1.0,
                 )
@@ -454,10 +462,12 @@ def build_transition_plan(
             continue
         start_bar = max(int(section.start_bar), int(section.end_bar) - 1)
         start_seconds = max(
-            float(section.start_seconds), float(section.end_seconds) - bar_seconds
+            float(section.start_seconds), float(
+                section.end_seconds) - bar_seconds
         )
         end_seconds = min(
-            float(composition_plan.duration_seconds), float(section.end_seconds)
+            float(composition_plan.duration_seconds), float(
+                section.end_seconds)
         )
         if end_seconds <= start_seconds:
             continue
@@ -590,11 +600,13 @@ def role_activity_at_time(
             role in transition.affected_roles
             and transition.start_seconds <= time_seconds < transition.end_seconds
         ):
-            duration = max(1e-9, transition.end_seconds - transition.start_seconds)
+            duration = max(1e-9, transition.end_seconds -
+                           transition.start_seconds)
             phase = (time_seconds - transition.start_seconds) / duration
             multiplier *= float(
                 _transition_multiplier(
-                    role, transition.gesture, np.asarray([phase]), transition.intensity
+                    role, transition.gesture, np.asarray(
+                        [phase]), transition.intensity
                 )[0]
             )
     return float(np.clip(intent.activity * multiplier, 0.0, 1.35))
@@ -612,22 +624,26 @@ def render_role_envelope(
     if role not in ROLE_NAMES:
         raise KeyError(f"unknown composition role: {role}")
     if frame_count < 0 or sample_rate <= 0:
-        raise ValueError("frame_count must be non-negative and sample_rate positive")
+        raise ValueError(
+            "frame_count must be non-negative and sample_rate positive")
     by_index = {item.section_index: item for item in orchestration_plan}
     envelope = np.zeros(frame_count, dtype=np.float32)
     for section in composition_plan.sections:
         start = max(0, int(round(section.start_seconds * sample_rate)))
         end = min(frame_count, int(round(section.end_seconds * sample_rate)))
         if end > start:
-            envelope[start:end] = by_index[int(section.index)].role(role).activity
+            envelope[start:end] = by_index[int(
+                section.index)].role(role).activity
     for transition in transitions:
         if role not in transition.affected_roles:
             continue
         start = max(0, int(round(transition.start_seconds * sample_rate)))
-        end = min(frame_count, int(round(transition.end_seconds * sample_rate)))
+        end = min(frame_count, int(
+            round(transition.end_seconds * sample_rate)))
         if end <= start:
             continue
-        phase = np.linspace(0.0, 1.0, end - start, endpoint=False, dtype=np.float64)
+        phase = np.linspace(0.0, 1.0, end - start,
+                            endpoint=False, dtype=np.float64)
         envelope[start:end] *= _transition_multiplier(
             role, transition.gesture, phase, transition.intensity
         ).astype(np.float32)

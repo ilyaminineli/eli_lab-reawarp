@@ -25,7 +25,8 @@ def _mono(audio: np.ndarray) -> np.ndarray:
         return samples
     if samples.ndim == 2 and samples.shape[1] in (1, 2):
         return samples.mean(axis=1, dtype=np.float32)
-    raise ValueError("audio must have shape (frames,), (frames, 1), or (frames, 2)")
+    raise ValueError(
+        "audio must have shape (frames,), (frames, 1), or (frames, 2)")
 
 
 def detect_transients(
@@ -57,10 +58,11 @@ def detect_transients(
     window = max(8, int(round(sample_rate * window_ms / 1000.0)))
     hop = max(1, int(round(sample_rate * hop_ms / 1000.0)))
     frame_count = max(1, int(np.ceil(max(0, signal.size - window) / hop)) + 1)
-    padded = np.pad(signal, (0, max(0, (frame_count - 1) * hop + window - signal.size)))
+    padded = np.pad(
+        signal, (0, max(0, (frame_count - 1) * hop + window - signal.size)))
     rms = np.empty(frame_count, dtype=np.float64)
     for index in range(frame_count):
-        frame = padded[index * hop : index * hop + window].astype(np.float64)
+        frame = padded[index * hop: index * hop + window].astype(np.float64)
         rms[index] = np.sqrt(np.mean(frame * frame) + 1e-15)
 
     flux = np.maximum(0.0, np.diff(rms, prepend=rms[0]))
@@ -74,7 +76,8 @@ def detect_transients(
         current = flux[index]
         following = flux[index + 1] if index + 1 < len(flux) else 0.0
         if current >= cutoff and current >= previous and current > following:
-            candidates.append((min(signal.size - 1, index * hop), float(current)))
+            candidates.append(
+                (min(signal.size - 1, index * hop), float(current)))
 
     min_gap = int(round(sample_rate * min_interval_ms / 1000.0))
     selected: list[tuple[int, float]] = []
@@ -92,7 +95,8 @@ def slice_audio(
     """Split audio at frame boundaries; zero and the final frame are implicit."""
     samples = np.asarray(audio)
     if samples.ndim not in (1, 2):
-        raise ValueError("audio must be mono or frame-major multichannel audio")
+        raise ValueError(
+            "audio must be mono or frame-major multichannel audio")
     if samples.shape[0] == 0:
         return []
     points = sorted({0, samples.shape[0], *(int(x) for x in boundaries)})
@@ -112,7 +116,8 @@ def auto_slice(
     """Detect transients and return ordered, non-overlapping slice ranges."""
     samples = np.asarray(audio)
     if samples.ndim not in (1, 2):
-        raise ValueError("audio must be mono or frame-major multichannel audio")
+        raise ValueError(
+            "audio must be mono or frame-major multichannel audio")
     length = samples.shape[0]
     if length == 0:
         return []
@@ -127,7 +132,8 @@ def auto_slice(
             interior = np.asarray(points[1:-1], dtype=np.int64)
             keep = max(0, max_slices - 1)
             if keep:
-                indices = np.linspace(0, len(interior) - 1, keep).round().astype(int)
+                indices = np.linspace(
+                    0, len(interior) - 1, keep).round().astype(int)
                 points = [0, *interior[np.unique(indices)].tolist(), length]
             else:
                 points = [0, length]

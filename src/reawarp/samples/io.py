@@ -18,7 +18,8 @@ def _read_pcm_wave(path: Path) -> tuple[np.ndarray, int]:
         compression = wav.getcomptype()
         raw = wav.readframes(frame_count)
     if compression != "NONE":
-        raise ValueError(f"unsupported WAV compression in {path}: {compression}")
+        raise ValueError(
+            f"unsupported WAV compression in {path}: {compression}")
     if channels < 1:
         raise ValueError(f"WAV has no channels: {path}")
 
@@ -33,12 +34,15 @@ def _read_pcm_wave(path: Path) -> tuple[np.ndarray, int]:
             raise ValueError(f"malformed 24-bit PCM data in {path}")
         packed = packed.reshape(-1, 3).astype(np.int32)
         integers = packed[:, 0] | (packed[:, 1] << 8) | (packed[:, 2] << 16)
-        integers = np.where(integers & 0x800000, integers - 0x1000000, integers)
+        integers = np.where(integers & 0x800000,
+                            integers - 0x1000000, integers)
         values = integers.astype(np.float32) / 8388608.0
     elif sample_width == 4:
-        values = np.frombuffer(raw, dtype="<i4").astype(np.float32) / 2147483648.0
+        values = np.frombuffer(raw, dtype="<i4").astype(
+            np.float32) / 2147483648.0
     else:
-        raise ValueError(f"unsupported PCM bit depth ({sample_width * 8}) in {path}")
+        raise ValueError(
+            f"unsupported PCM bit depth ({sample_width * 8}) in {path}")
 
     if values.size % channels:
         raise ValueError(f"malformed channel data in {path}")
@@ -55,7 +59,8 @@ def read_sample(path: str | Path, target_sample_rate: int) -> np.ndarray:
     try:
         import soundfile as sf
 
-        audio, source_rate = sf.read(str(source), dtype="float32", always_2d=True)
+        audio, source_rate = sf.read(
+            str(source), dtype="float32", always_2d=True)
         audio = audio.mean(axis=1)
     except ImportError:
         if source.suffix.lower() != ".wav":
@@ -71,14 +76,16 @@ def read_sample(path: str | Path, target_sample_rate: int) -> np.ndarray:
     audio = np.clip(audio, -1.0, 1.0).astype(np.float32, copy=False)
 
     if source_rate != target_sample_rate:
-        new_length = max(1, int(round(len(audio) * target_sample_rate / source_rate)))
+        new_length = max(
+            1, int(round(len(audio) * target_sample_rate / source_rate)))
         try:
             from scipy.signal import resample_poly
 
             divisor = math.gcd(int(source_rate), int(target_sample_rate))
             up = int(target_sample_rate) // divisor
             down = int(source_rate) // divisor
-            resampled = resample_poly(audio, up, down).astype(np.float32, copy=False)
+            resampled = resample_poly(audio, up, down).astype(
+                np.float32, copy=False)
             if len(resampled) >= new_length:
                 audio = resampled[:new_length]
             else:
@@ -89,6 +96,8 @@ def read_sample(path: str | Path, target_sample_rate: int) -> np.ndarray:
             # NumPy remains the mandatory baseline; SciPy is an optional,
             # higher-quality polyphase anti-aliasing resampler.
             old_positions = np.arange(len(audio), dtype=np.float64)
-            new_positions = np.linspace(0.0, max(0.0, len(audio) - 1.0), new_length)
-            audio = np.interp(new_positions, old_positions, audio).astype(np.float32)
+            new_positions = np.linspace(
+                0.0, max(0.0, len(audio) - 1.0), new_length)
+            audio = np.interp(new_positions, old_positions,
+                              audio).astype(np.float32)
     return audio

@@ -23,6 +23,7 @@ Related milestone: [INSERT M36–M42]
 ## Required contracts
 
 At minimum specify:
+
 - inputs and exact revision identity;
 - outputs and schema;
 - validation and hard invariants;

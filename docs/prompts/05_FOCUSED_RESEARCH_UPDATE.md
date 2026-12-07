@@ -22,6 +22,7 @@ Target platform: Windows desktop, Python 3.10+ baseline; CPU-first with optional
 ## Output
 
 Provide:
+
 1. Problem statement and baseline.
 2. Shortlist of technologies with primary-source links.
 3. Evidence table: capability, method, license, maturity, platforms, hardware, offline, risk.
