@@ -50,19 +50,21 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 **Risk:** Low-to-medium; risk comes from discovering hidden integration and status inconsistencies.
 
 ### Scope
-- Re-audit the latest target branch, actual code paths, tests, project fixtures and latest CI.
-- Reconcile the inconsistency between the high-level milestone table and the 26 November re-audit—especially M27 brief integration status.
-- Create an accurate feature matrix separating implemented, partial, planned, research-gated and human-acceptance-open capabilities.
-- Verify M27 end-to-end before claiming it is usable: brief → UI/API → material resolution → mutation permissions → project persistence → proposal/generation → provenance.
-- Recheck M28 phrase edge cases and sound-object-aware integration; M29 focus/recede and figure-ground semantics; M30 transitions/endings; M31 object print lineage; M32 full-FX context and diagnostics; M33 arrangement/print suitability.
-- Complete or explicitly schedule target-Windows 30/180-second 48 kHz profiling, Pyo listening and the human music review sessions.
+- **First: restore meaningful test collection.** The audited main tree contains no tracked `tests/` or `test/` paths, but `pyproject.toml` configures `testpaths = ["tests"]`. Main CI run #556 and strategy PR run #557 fail at pytest's no-files warning, before functional tests run. Restore or reconstruct real tests and keep a non-zero collection requirement.
+- Re-audit the latest target branch, real code paths, project fixtures, current CI and platform evidence after test collection is restored.
+- Build one source → consumer → test/coverage → platform → human-acceptance matrix for each M27–M34 claim. Source presence, automated coverage and artistic acceptance are separate fields.
+- **M27 Generator integration is present.** `CompositionIntentEditor` is mounted in `MainWindow`; generation compiles and passes the brief and bounded-exploration state to `ReawarpEngine.generate`; project metadata can store resolved intent; saved intent is restored on load. Do not rebuild this path.
+- Record the remaining M27 boundary: the executable adapter applies permitted `GenerationConfig` fields once per generation. Event/pattern/phrase/section-local scheduled mutations inside an arrangement remain follow-on work.
+- Recheck M28 phrase edge cases and sound-object-aware integration; M29 gesture/MIDI parity and figure/ground listening; M30 transition/ending consumers and audible behaviour; M31 object print lineage; M32 full-FX contextual evaluation; M33 arrangement/print suitability.
+- Complete or explicitly schedule target-Windows 30/180-second 48 kHz profiling, Pyo listening and structured human music-review sessions.
 - Produce a small representative listening/evaluation corpus with source hashes and permission notes.
 
 ### Acceptance criteria
-- One authoritative status table is correct against implementation and tests.
-- Every M27–M33 row has evidence, open work and a named owner/next action.
+- Pytest collects and executes a non-zero, meaningful suite on Linux Python 3.10, 3.11 and 3.12 and Windows Python 3.11. CI records test counts and a successful exit; zero-test success is not accepted.
+- One authoritative M27–M34 status table maps each claim to source symbols, actual consumers, test evidence or explicit missing coverage, open work and next action.
+- M27's delivered Generator / GenerationConfig path and unimplemented local mutation scheduling are distinguished explicitly.
 - Existing project fixtures open without data loss; no schema migration occurs without a fixture and rollback plan.
-- Target-Windows performance and Pyo/human listening status is reported honestly (passed, failed, blocked or not run).
+- Target-Windows performance, Pyo and human-listening status is reported as passed, failed, blocked or not run.
 - No new model dependency is introduced as part of this milestone.
 
 ### Non-goals
@@ -81,8 +83,10 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 **Risk:** Medium; schema and UI transaction boundaries need care.
 
 ### Scope
+- Start with one phrase-level vertical slice using existing M28 phrase/candidate operations: select a source phrase, generate one bounded transformation candidate, inspect changed/preserved dimensions, audition source and candidate in the same adjacent Score context, record explicit accept/reject, then freeze or branch the accepted result.
+- Add only the versioned proposal/validation/revision transaction needed for this slice; reuse existing phrase, candidate, audition and freeze services instead of creating a parallel generator.
 - Define versioned proposal, validation report, approved plan, candidate and experiment contracts.
-- Create a proposal service that can be deterministic/rule-based at first.
+- Create a proposal service that is deterministic/rule-based at first.
 - Validate target revision, source identity, mutation permissions, seed policy, allowed fields and resource bounds.
 - Show human-readable and machine-readable diffs in the UI.
 - Add explicit preview, approve, reject, apply, freeze, branch and restore actions.
@@ -114,10 +118,10 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 **Risk:** Medium due to model runtime, storage, licensing and feature semantics.
 
 ### Scope
-- Audit existing sample descriptors and similarity search first; do not duplicate features already present.
-- Standardise deterministic descriptors: duration, sample rate/channels, peak/RMS, onset/transient profile, spectral envelope, centroid/bandwidth/flatness, pitch/noise summary and spatial properties.
-- Introduce versioned AnalysisRecord with source hash, extractor/version, settings, feature windows and confidence.
-- Add optional local audio embedding provider behind a provider interface.
+- Audit existing NumPy descriptors and SQLite weighted similarity in `library/features.py` and `library/store.py` first; do not duplicate current features.
+- Standardise/version deterministic descriptors and analysis provenance: source hash, extractor/version, configuration, sample rate/window settings, backend and confidence/limitations.
+- Keep tags and human annotations distinct from computed descriptors; show retrieval evidence by dimension.
+- Add an optional local audio embedding provider only after a curated evaluation demonstrates improvement over descriptor/tag baselines and license, data, wheel, Python, offline, CPU/GPU and memory requirements are verified.
 - Support searches by tags, descriptors, text query (if encoder installed), similarity to selected material and contrastive query pairs.
 - Show why a result was retrieved and let the user correct tags/annotations.
 - Make indexing cancellable, resumable and non-destructive.
@@ -210,9 +214,10 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 **Risk:** High; keep this narrow.
 
 ### Scope
-- Define a small Creative Work Graph subset for material, identity, role, temporal span, transformation, candidate and provenance.
-- Keep the Score and audio renderer unchanged.
-- Add a visual scene/clip plan with frame-rate/timecode and native visual objects.
+- First use case: an **offline visual-form study from a frozen Score and Arrangement**. Map selected phrase/section boundaries, motif recurrence, attention hand-offs and the ending into a small deterministic visual scene/clip plan.
+- Define only the Creative Work Graph subset required to reference material, identity, role, native temporal span, transformation, candidate and provenance.
+- Keep the Score and audio renderer unchanged. Preserve exact beat references in the mapping; let the visual plan own frame-rate/timecode and native visual objects.
+- Begin with a static/sequence render or edit-decision artifact, not a live GPU/reactive runtime.
 - Map phrase functions and role/attention changes to visual pacing and figure/ground.
 - Add artist-editable mappings from sound-object properties (transient, resonance, decay, spatial movement) to visual behaviours.
 - Render a deterministic offline visual study or edit decision list before implementing real-time GPU visuals.
