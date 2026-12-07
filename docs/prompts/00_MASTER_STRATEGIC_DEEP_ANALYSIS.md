@@ -21,10 +21,11 @@ Do not start from a generic AI-product template. The system should help a creato
 
 ## Required research procedure
 
-1. Inspect the actual current branch, commit SHA, recent commit history, repository tree, source modules, tests, fixtures, README, all relevant docs and CI workflows.
-2. Reconstruct an implementation/status matrix. For every claim label it implemented, partial, proposed, research-gated, blocked or human-acceptance-open. Cite file paths and symbols/tests.
+1. Inspect the actual current branch, commit SHA, recent commit history, repository tree, source modules, tracked test paths, fixtures, README, all relevant docs and CI workflows. Verify whether the pytest `testpaths` directory actually exists in the tracked tree.
+2. Inspect the latest main and relevant PR Actions runs, including job steps and logs. Distinguish install/compile success from pytest collection, test execution and downstream smoke steps. A no-tests-collected exit is a blocking test-suite/repository-integrity issue, not a passing regression run.
+3. Reconstruct an implementation/status matrix. For every claim label it implemented, partial, proposed, research-gated, blocked or human-acceptance-open. Cite file paths, actual consumers/call paths, tracked tests and current CI evidence. Source presence is not proof of end-to-end use or test coverage.
 3. Re-read the four IDM guides and derive each proposal from an explicit principle: identity, expectation, nested time, phrase grammar, motif relationships, sound-object identity, perceptual attention, masking, negative space, hierarchy, transformation, listening and closure.
-4. Inspect the existing M27–M34 implementation and outstanding acceptance gaps. Do not assume old roadmap summaries are current.
+4. Inspect the existing M27–M34 implementation and outstanding acceptance gaps. Trace the actual M27 CompositionIntentEditor → MainWindow → ReawarpEngine.generate path and project metadata save/restore path before proposing more M27 UI/engine integration. Distinguish the delivered GenerationConfig-level adapter from undeveloped local event/pattern/phrase/section mutation scheduling. Do not assume old roadmap summaries are current.
 5. Research current primary papers, model cards, open-source repositories, product documentation and creative works. Prefer 2024–2026 sources where relevant. Verify current availability and distinguish publication date, model/release date and event date.
 6. For every ML/DSP/software candidate, verify code license separately from weight/model terms, training-data disclosure, platform support, Python compatibility, offline operation, CPU/GPU requirements, wheel availability, maintenance and performance.
 7. Compare a rule-based baseline against any learned/LLM approach. Do not recommend a model unless it solves a named problem better than a transparent baseline.
