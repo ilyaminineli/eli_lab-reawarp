@@ -203,7 +203,7 @@ Run the target-Windows 30/180-second 48 kHz benchmark:
 python scripts/benchmark_m25.py --durations 30 180 --sample-rate 48000 --output output/m25-target-windows.json
 ```
 
-For budget-gated acceptance, add agreed `--max-rss-gb` and `--max-wall-seconds` limits. CI runs the full regression suite on Linux/Python 3.10–3.12 and Windows/Python 3.11, plus CLI, routing, M24 and M25 smoke checks. A short smoke run is not a substitute for target-machine performance or human listening.
+For budget-gated acceptance, add agreed `--max-rss-gb` and `--max-wall-seconds` limits. The CI workflow is configured for Linux/Python 3.10–3.12 and Windows/Python 3.11, but the audited 7 December 2026 main and strategy runs currently stop at pytest collection: the configured `tests/` path has no tracked test files, so no functional regression suite is executed and later smoke steps are skipped. See [the 7 December strategic reassessment](docs/STRATEGIC_REASSESSMENT_2026_12_07.md). M35-A0 must restore meaningful, non-zero test collection before CI can be described as passing regression coverage. A short smoke run is not a substitute for target-machine performance or human listening.
 
 ## Development
 
@@ -240,7 +240,8 @@ The IRO manifests and indexes are present in this repository, but the IRO WAV pa
 
 ## Strategic direction
 
+- [Strategic reassessment · 7 December 2026](docs/STRATEGIC_REASSESSMENT_2026_12_07.md) — repository evidence, CI blocker, M27 correction, architecture decisions and reprioritized milestones.
 - [Intelligent Creative Laboratory vision](docs/strategy/INTELLIGENT_CREATIVE_LAB_VISION.md) — product thesis, IDM-derived principles, intelligence modules and cross-domain workflows.
 - [Intelligence architecture](docs/strategy/INTELLIGENCE_ARCHITECTURE.md) — proposed contracts, module boundaries, AI safety, determinism and evaluation.
-- [M35–M42 strategic roadmap](docs/strategy/ROADMAP_M35_M42.md) — phased milestones, gates, acceptance criteria and non-goals.
+- [M35–M42 strategic roadmap](docs/strategy/ROADMAP_M35_M42.md) — revised phased milestones, gates, acceptance criteria and non-goals.
 - [Strategy and development prompts](docs/prompts/README.md) — reusable Deep Research, audit, architecture, milestone and implementation prompts.
