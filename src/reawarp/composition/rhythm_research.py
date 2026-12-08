@@ -187,9 +187,17 @@ class PolymetricWeaveResult:
 
 
 def _rational_alignment_period(layers: Sequence[PolymetricLayer]) -> Fraction:
-    """Return the exact common cycle period for rational cycle lengths."""
-    numerators = [item.cycle_beats.numerator for item in layers]
-    denominators = [item.cycle_beats.denominator for item in layers]
+    """Return the exact full recurrence period, including phase drift."""
+    effective_periods = []
+    for item in layers:
+        cycles_until_phase_repeat = (
+            item.phase_drift_per_cycle / item.cycle_beats
+        ).denominator
+        effective_periods.append(
+            item.cycle_beats * cycles_until_phase_repeat
+        )
+    numerators = [item.numerator for item in effective_periods]
+    denominators = [item.denominator for item in effective_periods]
     return Fraction(math.lcm(*numerators), math.gcd(*denominators))
 
 

@@ -41,11 +41,15 @@ This is a phase trajectory, not a tempo change. The Score tempo map and meter re
 
 ### Exact alignment period
 
-For rational cycle lengths Cᵢ = aᵢ/bᵢ in reduced form, the common alignment period is:
+Phase drift extends the recurrence period. For layer i, let Cᵢ be its rational cycle length and δᵢ its rational per-cycle phase drift. The smallest positive number of cycles that restores the initial phase is:
+
+Nᵢ = denominator(δᵢ / Cᵢ)
+
+When δᵢ is zero, Nᵢ is one. The effective recurrence length for that layer is Pᵢ = Nᵢ Cᵢ. Reduce each Pᵢ to aᵢ/bᵢ; the complete pattern recurrence is:
 
 T = lcm(a₁, ..., aₘ) / gcd(b₁, ..., bₘ)
 
-The reported period is exact and helps reveal how long the complete interlock takes to repeat. It is not a requirement that a composition run until this alignment occurs.
+This is exact for the rational cycle and phase model. It is a structural recurrence descriptor, not a requirement that a composition run until full alignment occurs.
 
 ## 3. Reproducible example
 
@@ -57,7 +61,7 @@ Use a 32-beat window with three voices:
 | Snare | 5 beats | 10 | 3 | 1/4 | 1/8 per cycle |
 | Hat | 7/2 beats | 14 | 7 | 0 | 0 |
 
-The common alignment period is 140 beats, so the complete three-layer relationship does not resolve within the 32-beat excerpt. The excerpt nevertheless has a stable four-beat kick reference, a five-beat snare cycle that gradually shifts, and a faster seven-pulse upper layer.
+The raw cycle lengths align every 140 beats, but that is not yet a full pattern recurrence: the snare phase has advanced through 28 drift increments and has not returned to its starting phase. It takes 40 snare cycles for the additional 1/8-beat drift to return to a whole-cycle offset. The full three-layer pattern therefore recurs after 1,400 beats, well beyond the 32-beat excerpt. The excerpt nevertheless has a stable four-beat kick reference, a five-beat snare cycle that gradually shifts, and a faster seven-pulse upper layer.
 
 With no dropout or ghosts, the excerpt yields 32 kick, 19 snare and 64 hat events. The numbers describe event activity only; they are not a measure of musical complexity or quality.
 

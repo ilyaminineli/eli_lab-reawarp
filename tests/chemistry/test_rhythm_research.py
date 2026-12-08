@@ -52,7 +52,7 @@ def test_unequal_rational_cycles_keep_exact_score_time():
         ),
     )
     result = build_polymetric_weave(0, 32, layers, seed=4312)
-    assert result.alignment_period_beats == Fraction(140)
+    assert result.alignment_period_beats == Fraction(1400)
     assert all(isinstance(event.onset_beats, Fraction) for event in result.events)
     assert all(0 <= event.onset_beats < 32 for event in result.events)
     assert Counter(event.voice_id for event in result.events) == {
