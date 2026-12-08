@@ -43,7 +43,31 @@ class AudioFeatures:
     analysis_backends: tuple[str, ...] = ("numpy",)
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        return _finite_json_value(asdict(self))
+
+
+def _finite_optional(value: Any) -> float | None:
+    """Return a finite JSON-safe float, or None for undefined analysis output."""
+    try:
+        result = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return result if math.isfinite(result) else None
+
+
+def _finite_json_value(value: Any) -> Any:
+    """Recursively replace non-finite numeric values before persistence/export."""
+    if isinstance(value, dict):
+        return {str(key): _finite_json_value(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_finite_json_value(item) for item in value]
+    if isinstance(value, (float, np.floating)):
+        return _finite_optional(value)
+    if isinstance(value, (int, np.integer)) and not isinstance(value, bool):
+        return int(value)
+    if isinstance(value, np.bool_):
+        return bool(value)
+    return value
 
 
 def source_audio_info(path: str | Path) -> tuple[int, int]:
@@ -174,30 +198,38 @@ def analyze_audio_file(path: str | Path) -> tuple[dict[str, int], AudioFeatures]
     percussive_rms: float | None = None
     librosa_onset_density: float | None = None
     analysis_backends = ["numpy"]
-    try:
-        import librosa
+    # Librosa's default 2048-point STFT pads short one-shots and emits a
+    # warning for every tiny asset. HPSS/onset estimates are not meaningful
+    # below one analysis window, so leave these optional descriptors unset.
+    # The NumPy descriptors above remain available for every non-empty file.
+    if frames >= 2_048:
+        try:
+            import librosa
 
-        harmonic, percussive = librosa.effects.hpss(audio)
-        harmonic_rms = float(
-            np.sqrt(np.mean(np.square(harmonic, dtype=np.float64))))
-        percussive_rms = float(
-            np.sqrt(np.mean(np.square(percussive, dtype=np.float64)))
-        )
-        onset_envelope = librosa.onset.onset_strength(
-            y=audio, sr=ANALYSIS_SAMPLE_RATE, hop_length=512
-        )
-        onset_frames = librosa.onset.onset_detect(
-            onset_envelope=onset_envelope,
-            sr=ANALYSIS_SAMPLE_RATE,
-            hop_length=512,
-            backtrack=False,
-        )
-        librosa_onset_density = float(len(onset_frames) / max(duration, 1e-9))
-        analysis_backends.append("librosa_hpss_onset")
-    except Exception:
-        # Analysis must remain available on NumPy-only installs and when an
-        # optional librosa backend cannot initialise on a target machine.
-        pass
+            harmonic, percussive = librosa.effects.hpss(audio)
+            harmonic_rms = _finite_optional(
+                np.sqrt(np.mean(np.square(harmonic, dtype=np.float64)))
+            )
+            percussive_rms = _finite_optional(
+                np.sqrt(np.mean(np.square(percussive, dtype=np.float64)))
+            )
+            onset_envelope = librosa.onset.onset_strength(
+                y=audio, sr=ANALYSIS_SAMPLE_RATE, hop_length=512
+            )
+            onset_frames = librosa.onset.onset_detect(
+                onset_envelope=onset_envelope,
+                sr=ANALYSIS_SAMPLE_RATE,
+                hop_length=512,
+                backtrack=False,
+            )
+            librosa_onset_density = _finite_optional(
+                len(onset_frames) / max(duration, 1e-9)
+            )
+            analysis_backends.append("librosa_hpss_onset")
+        except Exception:
+            # Analysis must remain available on NumPy-only installs and when
+            # the optional librosa backend cannot initialise on a target.
+            pass
     info = {
         "source_sample_rate": int(source_rate),
         "channels": int(channels),
