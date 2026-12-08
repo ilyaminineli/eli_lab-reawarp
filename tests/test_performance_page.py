@@ -272,3 +272,37 @@ def test_performance_page_preserves_large_seed_in_decision_history_item_data():
     assert restored["parameters"]["nested"]["candidate_seed"] == seed
     page.close()
 
+def test_performance_page_exposes_audition_only_after_a_result_is_available():
+    from types import SimpleNamespace
+
+    _app()
+    page = PerformancePage()
+    assert not page.audition_button.isEnabled()
+
+    result = SimpleNamespace(
+        state=PerformanceState(
+            performance_id="audition-session",
+            status="completed",
+            decision_index=0,
+            stop_reason="policy_complete",
+        ),
+        record=SimpleNamespace(decisions=()),
+        checkpoint_path=None,
+        checkpoint_error=None,
+    )
+    page.set_result(result)
+
+    requested = []
+    page.auditionRequested.connect(lambda: requested.append(True))
+    assert page.audition_button.isEnabled()
+    assert "offline render ready" in page.status.text()
+    page.audition_button.click()
+    assert requested == [True]
+
+    page.set_initial_state(PerformanceState(
+        performance_id="next-session",
+        status="validating",
+    ))
+    assert not page.audition_button.isEnabled()
+    page.close()
+
