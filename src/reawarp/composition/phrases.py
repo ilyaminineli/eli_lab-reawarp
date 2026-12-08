@@ -918,15 +918,29 @@ def _transform_events(
         ]
         output = [event for event in output if event.duration_beats > 0]
     else:  # displacement
+        # Rotate each onset within the phrase, but keep the complete event
+        # inside the phrase as well. Modulo by the phrase span alone is not
+        # sufficient: a late, sustained hit can wrap to an onset that still
+        # leaves its tail beyond the phrase boundary.
         shift = Fraction(1, 2)
-        output = [
-            replace(
-                event,
-                onset_beats=phrase.start_beats
-                + (event.onset_beats - phrase.start_beats + shift) % span,
+        output = []
+        clipped_duration_ids: list[str] = []
+        for event in source:
+            duration = min(event.duration_beats, span)
+            if duration != event.duration_beats:
+                clipped_duration_ids.append(event.event_id)
+            shifted_offset = (
+                event.onset_beats - phrase.start_beats + shift
+            ) % span
+            latest_safe_offset = span - duration
+            safe_offset = min(shifted_offset, latest_safe_offset)
+            output.append(
+                replace(
+                    event,
+                    onset_beats=phrase.start_beats + safe_offset,
+                    duration_beats=duration,
+                )
             )
-            for event in source
-        ]
 
     output.sort(key=lambda item: (
         item.onset_beats, item.voice_id, item.event_id))
@@ -950,7 +964,16 @@ def _transform_events(
         preserved_dimensions=tuple(
             item for item in MOTIF_DIMENSIONS if item not in changed_set
         ),
-        amount={"development_policy": policy},
+        amount=(
+            {
+                "development_policy": policy,
+                "shift_beats": "1/2",
+                "boundary_policy": "clamp_onset_to_fit_event_duration",
+                "clipped_duration_event_ids": clipped_duration_ids,
+            }
+            if operation == "displacement"
+            else {"development_policy": policy}
+        ),
         seed=seed,
         source_event_ids=tuple(item.event_id for item in source),
         target_event_ids=target_ids,
