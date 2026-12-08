@@ -395,7 +395,7 @@ class PerformancePage(QWidget):
         for decision in result.record.decisions:
             self.add_decision(decision)
         if result.checkpoint_path is not None:
-            self.checkpoint_path.setText(str(result.checkpoint_path.parent.parent))
+            self.checkpoint_path.setText(str(Path(result.checkpoint_path).parent.parent))
         self.promote_button.setEnabled(result.state.status == "completed")
         self.status.setText(
             f"PERFORMANCE {result.state.status.upper()}  ·  "
@@ -467,6 +467,10 @@ class PerformancePage(QWidget):
             # Reuse the domain validator before sending data to the controller.
             preview = dict(payload)
             preview["performance_id"] = "performance-ui-validation"
+            if preview.get("source_mode") == "from_material":
+                # MainWindow injects the real fingerprint from the loaded project.
+                # This placeholder is only for local shape/range validation.
+                preview["source_project_fingerprint"] = "0" * 64
             PerformanceBrief.from_dict(preview)
         except Exception as exc:
             self.set_error(f"Invalid performance setup: {exc}")

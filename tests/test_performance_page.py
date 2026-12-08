@@ -163,3 +163,42 @@ def test_performance_page_emits_start_cancel_resume_and_promote_actions(tmp_path
     page.promote_button.setEnabled(True)
     page.promote_button.click()
     assert promoted == [True]
+
+
+
+def test_performance_page_emits_from_material_setup_for_controller_fingerprint_injection():
+    _app()
+    page = PerformancePage()
+    page.set_source_available(True)
+    page.set_capabilities(("ORGANIC",), ("rhythm_evolution@1",))
+    page.source_mode.setCurrentIndex(page.source_mode.findData("from_material"))
+    emitted = []
+    page.startRequested.connect(emitted.append)
+
+    page.start_button.click()
+
+    assert len(emitted) == 1
+    assert emitted[0]["source_mode"] == "from_material"
+    assert "source_project_fingerprint" not in emitted[0]
+
+
+def test_performance_page_accepts_string_checkpoint_path_on_resume_result(tmp_path):
+    from types import SimpleNamespace
+
+    _app()
+    page = PerformancePage()
+    state = PerformanceState(
+        performance_id="resume-page-session",
+        status="completed",
+        stop_reason="policy_complete",
+    )
+    record = SimpleNamespace(decisions=())
+    result = SimpleNamespace(
+        state=state,
+        record=record,
+        checkpoint_path=str(tmp_path / "checkpoints" / "revision-00000000-123456789012-000000-abcdefabcdef"),
+    )
+
+    page.set_result(result)
+
+    assert page.checkpoint_path.text() == str(tmp_path)
