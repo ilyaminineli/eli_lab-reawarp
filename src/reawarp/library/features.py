@@ -6,14 +6,17 @@ import hashlib
 import json
 import math
 import wave
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from importlib import metadata as package_metadata
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 
-from reawarp.samples.io import read_sample
+from reawarp.samples.io import (
+    read_sample_with_info,
+    sample_io_backend_identity,
+)
 from reawarp.transforms.analysis import detect_transients
 
 
@@ -29,6 +32,17 @@ class AudioAnalysisConfig:
     extractor_id: str = "reawarp.numpy"
     extractor_version: str = "2"
     analysis_sample_rate: int = 22_050
+    audio_reader_preference: str = "soundfile_then_wave_pcm"
+    audio_decode_dtype: str = "float32"
+    audio_channel_mix: str = "arithmetic_mean_across_channels"
+    audio_non_finite_policy: str = "replace_nan_and_infinities_with_zero"
+    audio_clip_policy: str = "clip_to_minus1_plus1"
+    audio_resampler_preference: str = "scipy_polyphase_then_numpy_linear"
+    audio_target_length_policy: str = "round_source_frames_times_rate_ratio_minimum_one"
+    scipy_resample_window: str = "kaiser_5"
+    scipy_resample_padtype: str = "constant"
+    scipy_edge_policy: str = "trim_or_right_zero_pad_to_target_length"
+    numpy_interpolation_policy: str = "linear_between_endpoint_aligned_linspace_positions"
     spectral_frame_length: int = 2_048
     spectral_hop_length: int = 1_024
     spectral_max_frames: int = 512
@@ -152,6 +166,17 @@ class AudioAnalysisConfig:
         if self.librosa_onset_aggregate != "numpy.mean":
             raise ValueError("unsupported librosa onset aggregation")
         fixed_policies = {
+            "audio_reader_preference": "soundfile_then_wave_pcm",
+            "audio_decode_dtype": "float32",
+            "audio_channel_mix": "arithmetic_mean_across_channels",
+            "audio_non_finite_policy": "replace_nan_and_infinities_with_zero",
+            "audio_clip_policy": "clip_to_minus1_plus1",
+            "audio_resampler_preference": "scipy_polyphase_then_numpy_linear",
+            "audio_target_length_policy": "round_source_frames_times_rate_ratio_minimum_one",
+            "scipy_resample_window": "kaiser_5",
+            "scipy_resample_padtype": "constant",
+            "scipy_edge_policy": "trim_or_right_zero_pad_to_target_length",
+            "numpy_interpolation_policy": "linear_between_endpoint_aligned_linspace_positions",
             "spectral_window": "numpy.hanning_symmetric",
             "spectral_transform": "numpy.fft.rfft",
             "zero_crossing_definition": "adjacent_sign_changes_negative_is_below_zero",
@@ -230,10 +255,18 @@ def analysis_provenance_for(
             except package_metadata.PackageNotFoundError:
                 backend_versions[backend] = None
     available_backends: dict[str, str | None] = {"numpy": str(np.__version__)}
-    try:
-        available_backends["librosa"] = package_metadata.version("librosa")
-    except package_metadata.PackageNotFoundError:
-        available_backends["librosa"] = None
+    for optional_backend in ("soundfile", "scipy", "librosa"):
+        try:
+            available_backends[optional_backend] = package_metadata.version(
+                optional_backend
+            )
+        except package_metadata.PackageNotFoundError:
+            available_backends[optional_backend] = None
+    io_backend_identity = (
+        sample_io_backend_identity(source_sample_rate, config.analysis_sample_rate)
+        if source_sample_rate is not None
+        else None
+    )
     return {
         "schema_version": ANALYSIS_PROVENANCE_SCHEMA_VERSION,
         "extractor": config.extractor_id,
@@ -245,6 +278,7 @@ def analysis_provenance_for(
         "analysis_backends": list(analysis_backends),
         "backend_versions": backend_versions,
         "available_backends": available_backends,
+        "analysis_io_backends": io_backend_identity,
         "limitations": {
             "numpy_descriptors": "deterministic for a fixed config and NumPy/runtime contract",
             "librosa_descriptors": (
@@ -280,6 +314,7 @@ class AudioFeatures:
     percussive_rms: float | None = None
     librosa_onset_density: float | None = None
     analysis_backends: tuple[str, ...] = ("numpy",)
+    analysis_io: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return _finite_json_value(asdict(self))
@@ -575,5 +610,6 @@ def analyze_audio_file(
         percussive_rms=percussive_rms,
         librosa_onset_density=librosa_onset_density,
         analysis_backends=tuple(analysis_backends),
+        analysis_io=analysis_io,
     )
     return info, features
