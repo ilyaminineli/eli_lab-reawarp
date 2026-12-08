@@ -56,6 +56,8 @@ from reawarp.synthesis.profiles import (
     MELODY_PROFILES,
     SNARE_PROFILES,
     SUBTRACTIVE_VOICES,
+    automatic_melody_profile_choices,
+    melody_profile_catalogue_for_palette,
     select_profile_name,
 )
 
@@ -423,15 +425,16 @@ def build_score_generation_plan(
     }
     melody_profile = None
     if config.include_melody:
-        if config.synth_palette == "subtractive":
-            melody_catalogue = SUBTRACTIVE_VOICES
-        else:
-            melody_catalogue = MELODY_PROFILES
+        melody_catalogue = melody_profile_catalogue_for_palette(
+            config.synth_palette
+        )
         melody_profile = select_profile_name(
             config.melody_profile,
             melody_catalogue,
             streams.get("melody_profile"),
-            auto_choices=AUTO_MELODY_PROFILES,
+            auto_choices=automatic_melody_profile_choices(
+                config.synth_palette
+            ),
         )
 
     # Build score events from the planners' exact sixteenth-grid positions.
