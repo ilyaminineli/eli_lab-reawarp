@@ -378,6 +378,7 @@ class SampleLibrary:
             "analysis_config_sha256",
             "analysis_backends",
             "backend_versions",
+            "available_backends",
         )
         cache_matches = (
             prior is not None
