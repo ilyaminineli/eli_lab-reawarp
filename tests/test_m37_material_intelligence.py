@@ -264,8 +264,7 @@ def test_index_directory_indexes_mixed_assets_and_project_stems(tmp_path, monkey
         assert report["projects_indexed"] == 1
         assert report["assets_indexed"] == 3
         assert report["errors"] == []
-        indexed = [library.get_asset(asset_id) for asset_id in report.get("asset_ids", [])]
-        # index_directory reports counts; verify by canonical source paths instead.
+        # index_directory reports aggregate counts; verify canonical source paths.
         assets = library._connection.execute(
             "SELECT path, role, asset_type FROM assets ORDER BY path"
         ).fetchall()
@@ -325,3 +324,34 @@ def test_index_sample_corpus_preserves_bundled_and_iro_manifest_identity(
         assert iro_asset.metadata["articulation"] == "granulated"
         assert iro_asset.metadata["iro_asset_id"] == iro_record.asset_id
         assert iro_asset.metadata["iro_source_feature_index"] == 9
+
+
+def test_library_evidence_formatter_explains_descriptor_proximity():
+    from types import SimpleNamespace
+
+    from reawarp.ui.pages.library import LibraryPage
+
+    asset = SimpleNamespace(
+        similarity=0.82,
+        retrieval_evidence={
+            "distance": 0.2195,
+            "dimensions": {
+                "duration_seconds": 0.12,
+                "spectral_centroid_hz": 230.0,
+                "tempo_bpm": 4.0,
+            },
+        },
+        analysis_provenance={
+            "extractor": "reawarp.numpy",
+            "extractor_version": "2",
+            "analysis_config_sha256": "a" * 64,
+            "analysis_backends": ["numpy"],
+            "backend_versions": {"numpy": "2.0"},
+        },
+    )
+    text = LibraryPage._asset_evidence_text(asset)
+    assert "DESCRIPTOR PROXIMITY" in text
+    assert "not an artistic-quality rating" in text
+    assert "centroid: Δ 230.000 Hz" in text
+    assert "tempo: Δ 4.000 BPM" in text
+    assert "config aaaaaaaaaaaa" in text
