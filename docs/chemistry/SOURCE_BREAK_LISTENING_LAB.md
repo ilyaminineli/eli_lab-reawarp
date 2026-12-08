@@ -8,7 +8,7 @@
 
 This lab turns one imported break into a controlled listening experiment. It exports the source reference beside four established reassemblies and one isolated handoff comparison, makes the fragment map inspectable, and provides a place to record listening judgements.
 
-The five listens are:
+The six listens are:
 
 1. **Source reference** — original source order and timing; only a common playback gain is applied for output headroom.
 2. **Cutup** — opening and ending anchors remain fixed while the internal fragments are reordered.

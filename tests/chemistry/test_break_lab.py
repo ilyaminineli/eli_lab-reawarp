@@ -135,7 +135,9 @@ def test_lab_preserves_bundled_source_catalog_identity_in_manifest_and_report(tm
 
     assert manifest["source"]["catalog"] == catalog
     assert "Break family" in report
-    assert "org_2 / 07" in report
+    assert '"family":"org_2"' in report
+    assert 'metaPairs.splice(1,0,["Break family"' in report
+    assert 'padStart(2,"0")' in report
 
 
 def test_lab_rejects_non_wav_input_and_invalid_settings(tmp_path):

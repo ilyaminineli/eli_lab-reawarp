@@ -1,5 +1,6 @@
 """Tests for the repository's family-aware bundled break collection."""
 
+from reawarp.composition.break_lab import run_source_break_listening_lab
 from reawarp.samples.catalog import break_family_counts, discover_bundled_breaks
 
 
@@ -43,3 +44,22 @@ def test_family_counts_match_the_repository_break_corpus():
 def test_missing_break_collection_is_an_empty_catalogue(tmp_path):
     assert discover_bundled_breaks(tmp_path / "missing") == []
     assert break_family_counts(tmp_path / "missing") == {}
+
+
+
+def test_representative_recordings_from_each_family_render_complete_listening_sets(tmp_path):
+    records = discover_bundled_breaks()
+    for family in ("org_2", "org_3", "warp_1"):
+        source = next(item for item in records if item.family == family)
+        result = run_source_break_listening_lab(
+            source.path,
+            tmp_path / family,
+            seed=4312,
+            source_catalog=source.catalog_metadata(),
+        )
+
+        assert len(result["tracks"]) == 6
+        manifest = result["manifest_path"].read_text(encoding="utf-8")
+        assert '"family": "' + family + '"' in manifest
+        assert (result["output_dir"] / "source_reference.wav").is_file()
+        assert (result["output_dir"] / "05_cutup_handoff.wav").is_file()
