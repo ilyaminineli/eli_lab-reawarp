@@ -290,17 +290,26 @@ class RhythmEvolutionService:
 
         phrase_event_ids = set(phrase.event_ids)
         source_events = {item.event_id: item for item in source_score.events}
-        target_event_ids = {
+        phrase_role_event_ids = {
             event_id
             for event_id in phrase_event_ids
             if event_id in source_events
             and source_events[event_id].voice_id in set(spec.target_roles)
         }
-        if not target_event_ids:
+        if not phrase_role_event_ids:
             raise ValueError("target phrase contains no events for the selected roles")
         protected = set(spec.protected_event_ids)
-        if protected & target_event_ids:
-            raise ValueError("protected event IDs intersect the requested mutation scope")
+        unknown_protected = protected - phrase_role_event_ids
+        if unknown_protected:
+            raise ValueError(
+                "protected event IDs must belong to the selected phrase/roles: "
+                + ", ".join(sorted(unknown_protected))
+            )
+        target_event_ids = phrase_role_event_ids - protected
+        if not target_event_ids:
+            raise ValueError(
+                "target phrase has no mutable events after protected anchors"
+            )
 
         provider = self.registry.resolve(spec.algorithm_id, spec.algorithm_version)
         detached_score = Score.from_dict(copy.deepcopy(source_payload))

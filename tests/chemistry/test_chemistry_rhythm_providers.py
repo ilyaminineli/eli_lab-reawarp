@@ -70,3 +70,41 @@ def test_provider_honours_cancellation():
     ]})
     with pytest.raises(RuntimeError,match="cancelled"):
         PolymetricPhaseWeaveProvider().mutate(_score(),spec,Cancelled())
+
+
+
+def test_protected_event_inside_target_role_remains_a_context_anchor():
+    source = _score()
+    protected = next(item for item in source.events if item.event_id == "kick-a")
+    spec = _spec(
+        "polymetric_phase_weave",
+        {
+            "layers": [
+                {"voice_id": "kick", "cycle_beats": 4, "steps_per_cycle": 16, "pulses": 4},
+                {"voice_id": "snare", "cycle_beats": 5, "steps_per_cycle": 10, "pulses": 3},
+            ]
+        },
+        protected_event_ids=("kick-a",),
+    )
+
+    output = PolymetricPhaseWeaveProvider().mutate(source, spec)
+
+    assert next(item for item in output.events if item.event_id == "kick-a") == protected
+    assert "kick-b" not in {item.event_id for item in output.events}
+    assert next(item for item in source.events if item.event_id == "kick-a") == protected
+
+
+def test_protected_event_must_be_inside_selected_phrase_and_role():
+    source = _score()
+    spec = _spec(
+        "polymetric_phase_weave",
+        {
+            "layers": [
+                {"voice_id": "kick", "cycle_beats": 4, "steps_per_cycle": 16, "pulses": 4},
+                {"voice_id": "snare", "cycle_beats": 5, "steps_per_cycle": 10, "pulses": 3},
+            ]
+        },
+        protected_event_ids=("lead-a",),
+    )
+    with pytest.raises(ValueError, match="belong to the target phrase/roles"):
+        PolymetricPhaseWeaveProvider().mutate(source, spec)
