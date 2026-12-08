@@ -15,7 +15,6 @@ import json
 import os
 import platform
 import statistics
-import sys
 import tempfile
 import time
 from pathlib import Path
@@ -124,7 +123,15 @@ def run_benchmark(
                         "Similarity search ordering changed across repeated runs"
                     )
 
-            database_bytes = database.stat().st_size if database.exists() else 0
+            database_bytes = sum(
+                item.stat().st_size
+                for item in (
+                    database,
+                    Path(str(database) + "-wal"),
+                    Path(str(database) + "-shm"),
+                )
+                if item.exists()
+            )
             after_search_working_set = _working_set_bytes()
 
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -154,7 +161,7 @@ def run_benchmark(
                 if indexing_seconds > 0
                 else None
             ),
-            "sqlite_database_bytes": int(database_bytes),
+            "sqlite_database_and_wal_bytes": int(database_bytes),
         },
         "similarity_search": {
             "method": "weighted deterministic audio descriptors",
