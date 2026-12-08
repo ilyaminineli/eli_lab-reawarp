@@ -474,7 +474,7 @@ def analyze_audio_file(
     if not source.is_file():
         raise FileNotFoundError(source)
     source_rate, channels = source_audio_info(source)
-    audio = read_sample(source, config.analysis_sample_rate)
+    audio, analysis_io = read_sample_with_info(source, config.analysis_sample_rate)
     if audio.size == 0:
         raise ValueError(f"audio asset is empty: {source}")
     audio = np.nan_to_num(audio, nan=0.0, posinf=0.0, neginf=0.0).astype(np.float32)
