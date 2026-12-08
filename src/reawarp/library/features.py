@@ -134,6 +134,40 @@ class AudioAnalysisConfig:
             raise ValueError("unsupported librosa onset reference")
         if self.librosa_onset_aggregate != "numpy.mean":
             raise ValueError("unsupported librosa onset aggregation")
+        fixed_policies = {
+            "spectral_window": "numpy.hanning_symmetric",
+            "spectral_transform": "numpy.fft.rfft",
+            "zero_crossing_definition": "adjacent_sign_changes_negative_is_below_zero",
+            "interval_cv_definition": "standard_deviation_divided_by_mean",
+            "rhythm_phase_reference": "absolute_audio_time_mod_four_beat_cycle",
+            "rhythm_histogram_normalization": "probability_sum_to_one",
+            "non_finite_audio_policy": "replace_nan_and_infinities_with_zero",
+            "optional_backend_failure_policy": "keep_numpy_descriptors",
+        }
+        for field_name, supported_value in fixed_policies.items():
+            if getattr(self, field_name) != supported_value:
+                raise ValueError(
+                    f"unsupported {field_name}: {getattr(self, field_name)!r}"
+                )
+        if self.transient_minimum_window_samples < 1 or self.transient_minimum_hop_samples < 1:
+            raise ValueError("transient minimum sample counts must be positive")
+        if (
+            self.librosa_min_frames < 1
+            or self.librosa_hpss_kernel_size < 1
+            or self.librosa_hpss_power <= 0
+            or self.librosa_hpss_margin <= 0
+            or self.librosa_onset_fft_size < 2
+            or self.librosa_onset_hop_length < 1
+            or self.librosa_onset_lag < 1
+            or self.librosa_onset_max_size < 1
+            or self.librosa_detect_wait < 0
+            or self.librosa_detect_pre_max < 1
+            or self.librosa_detect_post_max < 1
+            or self.librosa_detect_pre_avg < 1
+            or self.librosa_detect_post_avg < 1
+            or self.librosa_detect_delta < 0
+        ):
+            raise ValueError("optional librosa analysis settings are invalid")
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
