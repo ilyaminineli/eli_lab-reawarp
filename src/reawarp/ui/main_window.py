@@ -897,6 +897,16 @@ class MainWindow(QMainWindow):
             )
             return
         try:
+            if (
+                self.player.is_playing
+                and self._performance_audition_sample_rate is not None
+            ):
+                self.player.stop()
+                self.performance_page.audition_button.setText("AUDITION OUTPUT")
+                self.performance_page.status.setText(
+                    "Performance audition stopped."
+                )
+                return
             audio = result.project.render_master()
             if audio.size == 0:
                 self.performance_page.set_error(
@@ -921,6 +931,7 @@ class MainWindow(QMainWindow):
             )
             self.play_button.setEnabled(True)
             self.play_button.setText("PAUSE")
+            self.performance_page.audition_button.setText("STOP AUDITION")
             self.statusBar().showMessage(
                 f"Auditioning detached performance output · {sample_rate:,} Hz · "
                 f"peak {peak:.3f}. The active project has not been replaced.",
@@ -7342,6 +7353,8 @@ class MainWindow(QMainWindow):
 
     def _playback_finished(self) -> None:
         self.play_button.setText("PLAY")
+        if self._performance_audition_sample_rate is not None:
+            self.performance_page.audition_button.setText("AUDITION OUTPUT")
         if self.player.duration_frames > 0:
             sample_rate = (
                 self._performance_audition_sample_rate
@@ -7355,6 +7368,8 @@ class MainWindow(QMainWindow):
 
     def _playback_stopped(self) -> None:
         self._performance_audition_sample_rate = None
+        if hasattr(self, "performance_page"):
+            self.performance_page.audition_button.setText("AUDITION OUTPUT")
         self.play_button.setText("PLAY")
         self.play_button.setEnabled(
             self.project is not None
