@@ -34,10 +34,12 @@ def test_performance_is_mounted_as_an_additional_workspace_without_replacing_exi
     _app()
     window = MainWindow()
 
-    assert window.workspace_stack.count() == 11
+    assert window.workspace_stack.count() == 13
     assert window.workspace_stack.widget(10) is window.performance_page
     assert window._workspace_info[10][0] == "AUTONOMOUS PERFORMANCE"
     assert window.performance_page.start_button.isEnabled() is False
+    assert window.workspace_stack.widget(11) is window.break_listening_lab
+    assert window.workspace_stack.widget(12) is window.rhythm_rupture_page
 
     window._set_workspace(10)
     assert window.workspace_stack.currentWidget() is window.performance_page

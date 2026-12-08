@@ -301,7 +301,6 @@ def _score_with_phrase():
                 end_beats=Fraction(4),
                 function="presentation",
                 roles=("lead", "kick"),
-                motif_ids=("motif-a",),
                 event_ids=("lead-hit", "lead-anchor", "kick-01"),
             ),
             PhraseSpan(

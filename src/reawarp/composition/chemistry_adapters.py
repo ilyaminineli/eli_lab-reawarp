@@ -315,10 +315,15 @@ class ChemistryBreakGenealogyProvider:
                 transform=(
                     f"{item.gesture}:{'reverse' if item.reverse else 'forward'}"
                 ),
-                placement_id=f"placement-{int(item.placement_index):04d}",
-                ancestry=tuple(str(value) for value in item.ancestry),
+                placement_id=(
+                    f"placement-{int(getattr(item, 'placement_index', index)):04d}"
+                ),
+                ancestry=tuple(
+                    str(value)
+                    for value in getattr(item, "ancestry", (item.fragment_id,))
+                ),
             )
-            for item in rendered.lineage
+            for index, item in enumerate(rendered.lineage)
         )
         if not placements:
             raise ValueError("chemistry break reassembly returned no fragment lineage")
