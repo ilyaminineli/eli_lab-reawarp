@@ -247,14 +247,14 @@ class BreakListeningLabPage(QWidget):
         audition_group = QGroupBox("FRAGMENT A/B AUDITION")
         audition_layout = QVBoxLayout(audition_group)
         audition_note = QLabel(
-            "Select a placement above. A plays its untouched source interval; "
-            "B plays the corresponding output placement."
+            "Select a placement above. A plays the level-matched source-reference interval; "
+            "B plays the corresponding reassembled output placement."
         )
         audition_note.setObjectName("muted")
         audition_note.setWordWrap(True)
         audition_layout.addWidget(audition_note)
         audition_buttons = QHBoxLayout()
-        self.play_source_fragment_button = QPushButton("PLAY A · SOURCE")
+        self.play_source_fragment_button = QPushButton("PLAY A · SOURCE REF")
         self.play_source_fragment_button.clicked.connect(
             self._play_source_fragment
         )
@@ -455,14 +455,21 @@ class BreakListeningLabPage(QWidget):
             return
 
         try:
-            if self._source_path is None or not self._source_path.is_file():
-                raise ValueError("The source WAV is no longer available.")
-            source_audio, source_sample_rate = read_wav(self._source_path)
+            output_dir = Path(result["output_dir"])
+            source_reference = next(
+                track for track in tracks
+                if track.get("mode") == "source_reference"
+            )
+            source_reference_path = output_dir / str(source_reference["filename"])
+            source_audio, source_sample_rate = read_wav(source_reference_path)
             expected_sample_rate = int(manifest.get("source", {}).get("sample_rate", 0))
+            expected_frames = int(manifest.get("source", {}).get("frame_count", 0))
             if source_sample_rate != expected_sample_rate:
-                raise ValueError("Source sample rate changed after the listening set was rendered.")
-        except (OSError, ValueError) as exc:
-            self._render_failed(f"Could not load source reference for A/B audition: {exc}")
+                raise ValueError("Source-reference sample rate does not match the manifest.")
+            if len(source_audio) != expected_frames:
+                raise ValueError("Source-reference frame count does not match the manifest.")
+        except (KeyError, StopIteration, OSError, ValueError) as exc:
+            self._render_failed(f"Could not load matched source reference for A/B audition: {exc}")
             return
 
         self._source_audio = source_audio
@@ -715,7 +722,7 @@ class BreakListeningLabPage(QWidget):
         buffers = self._get_fragment_a_b_buffers()
         if buffers is None:
             return
-        self._start_fragment_audition(buffers[0], "Playing A · untouched source fragment.")
+        self._start_fragment_audition(buffers[0], "Playing A · matched source-reference fragment.")
 
     def _play_output_fragment(self) -> None:
         buffers = self._get_fragment_a_b_buffers()
