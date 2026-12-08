@@ -139,3 +139,44 @@ Compare at the same playback level and in the same arrangement context. The four
 ## Current boundary
 
 This is a local analysis and listening aid, not a production UI, project format, source registry or M44 candidate service. It does not yet test multi-layer fragment stacks, multi-break genealogy, automatic role labels or high-quality time stretching. The single-boundary equal-power handoff is the first bounded overlap experiment; broader overlap grammars should still wait for listening evidence.
+
+
+## Family-wide audition matrix
+
+The family matrix reuses this same six-track renderer. It does not introduce a second analysis or gain-matching implementation.
+
+Run a balanced first pass:
+
+~~~powershell
+reawarp-break-matrix --output-dir "output/break-family-matrix" --per-family 3 --seed 4312
+~~~
+
+The default chooses three evenly spaced numbered variants per family (first, middle and last): nine recordings across org_2, org_3 and warp_1. To select one or more families:
+
+~~~powershell
+reawarp-break-matrix --family org_2 --family warp_1 --per-family 5 --output-dir "output/break-family-matrix"
+~~~
+
+To process the complete collection:
+
+~~~powershell
+reawarp-break-matrix --all-recordings --output-dir "output/break-family-matrix-all"
+~~~
+
+The output contains:
+
+| File | Contents |
+|---|---|
+| index.html | Combined family comparison with six audio players per recording and links to detailed fragment maps |
+| matrix.csv | One row per source/track with fragment, duration, placement, gap, overlap and level-match metrics |
+| matrix.json | Complete selection, shared settings, per-source results, technical rows and method declaration |
+| family_summary.json | Per-family technical aggregates by render mode |
+| sources/ | Individual six-track lab folders, source manifests and fragment-lineage reports |
+
+Selection is deterministic. With three per family it chooses evenly spaced numbered variants rather than simply taking the first three. The all-recordings option processes every WAV discovered below samples/Breaks. Failed sources remain explicit failed entries while the rest of the matrix continues.
+
+All sources use the same transient threshold, minimum interval, fragment limit, gap, stutter count, handoff duration, active-RMS gate, peak ceiling, makeup-gain cap and bit depth. The same root seed is used for each source, and each existing lab derives its mode seeds through the established deterministic seed stream.
+
+**Level comparison policy:** each source's six renders are matched to that source's own source reference. The original recordings are not normalised against one another. This preserves source-to-source level differences while keeping transformation comparisons internally controlled. A render that reaches a peak or makeup-gain limit remains labelled as such in the CSV and report.
+
+The family aggregates are technical observations, not musical rankings. They report fragment counts and durations, placement counts, intentional silence, overlap counts and RMS-match deviations. Use the individual audio players and lineage reports to decide whether a family merits experiments such as shorter adaptive crossfades, transient-aware handoffs, fragment-length-conditioned transitions or phrase-return grammars. The matrix does not automatically select or promote any of those algorithms.

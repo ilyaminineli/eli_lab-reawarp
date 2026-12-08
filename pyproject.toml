@@ -36,6 +36,7 @@ reawarp-library = "reawarp.library.cli:main"
 reawarp-fx = "reawarp.cli_fx:main"
 reawarp-routing = "reawarp.cli_routing:main"
 reawarp-break-lab = "reawarp.cli_break_lab:main"
+reawarp-break-matrix = "reawarp.cli_break_matrix:main"
 
 [tool.setuptools.package-data]
 reawarp = ["resources/icons/*.ico"]
