@@ -38,7 +38,7 @@ def test_listening_workspace_starts_in_a_safe_empty_state(app):
     assert not page.play_button.isEnabled()
     assert not page.open_report_button.isEnabled()
     assert not page.open_folder_button.isEnabled()
-    assert "SOURCE BREAK" in page.source_path.placeholderText().upper()
+    assert "WAV BREAK" in page.source_path.placeholderText().upper()
 
     page.close()
 
