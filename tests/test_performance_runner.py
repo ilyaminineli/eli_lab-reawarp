@@ -15,6 +15,7 @@ from reawarp.composition.performance_providers import (
 )
 from reawarp.core.performance_checkpoint import PerformanceCheckpointStore
 from reawarp.core.performance_runner import (
+    PerformanceExecutionResult,
     PerformanceOperationRegistry,
     PerformanceRunner,
     ReawarpPerformanceBackend,
@@ -300,3 +301,52 @@ def test_runner_preserves_fractional_beat_position_in_backend_result(small_proje
 
     # The production runner must not quantize its state clock to float frames.
     assert isinstance(result.state.position_beats, Fraction)
+
+
+class CandidateTickOperation(TickOperation):
+    def apply(self, project, decision, brief, state, cancel_event=None):
+        self.calls += 1
+        project.stems["kick"][0, 0] = np.float32(
+            decision.parameters["amount"]
+        )
+        return PerformanceExecutionResult(
+            project=project,
+            candidate_ids=("phrase-candidate-a", "phrase-candidate-b"),
+            selected_candidate_id="phrase-candidate-b",
+            diagnostics={
+                "quality_metrics": {
+                    "identity_retention": 0.8,
+                    "novelty": 0.4,
+                    "rhythmic_variety": 0.6,
+                    "density_fit": 0.7,
+                    "anchor_continuity": 0.9,
+                },
+                "quality_weights": {
+                    "identity_retention": 0.2,
+                    "novelty": 0.2,
+                    "rhythmic_variety": 0.2,
+                    "density_fit": 0.2,
+                    "anchor_continuity": 0.2,
+                },
+            },
+        )
+
+
+def test_runner_persists_selected_phrase_candidate_and_quality_history(small_project):
+    operation = CandidateTickOperation()
+    backend, _engine = _backend(small_project, operation)
+    runner = PerformanceRunner(_director(), backend)
+
+    result = runner.run(_brief())
+
+    decision = result.record.decisions[0]
+    assert decision.candidate_ids == (
+        "phrase-candidate-a", "phrase-candidate-b"
+    )
+    assert decision.selected_candidate_id == "phrase-candidate-b"
+    assert result.state.recent_operations[-1]["selected_candidate_id"] == (
+        "phrase-candidate-b"
+    )
+    assert result.state.recent_operations[-1]["quality_metrics"][
+        "anchor_continuity"
+    ] == 0.9
