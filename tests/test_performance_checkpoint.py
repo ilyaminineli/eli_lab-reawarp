@@ -218,6 +218,7 @@ def test_checkpoint_space_preflight_preserves_last_complete_checkpoint(
 
     next_state = replace(state, revision=state.revision + 1)
     next_record = replace(record, state=next_state)
+    pointer_before = (root / "latest.json").read_text(encoding="utf-8")
     monkeypatch.setattr(
         "reawarp.core.performance_checkpoint.shutil.disk_usage",
         lambda _path: SimpleNamespace(total=100, used=99, free=1),
@@ -227,7 +228,7 @@ def test_checkpoint_space_preflight_preserves_last_complete_checkpoint(
         store.save(small_project, next_state, next_record, root)
 
     assert first.is_dir()
-    assert not (root / "latest.json").read_text(encoding="utf-8") == ""
+    assert (root / "latest.json").read_text(encoding="utf-8") == pointer_before
     _, restored_state, restored_record = store.load_latest(root)
     assert restored_state == state
     assert restored_record == record
