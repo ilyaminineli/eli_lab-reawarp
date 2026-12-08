@@ -85,6 +85,12 @@ class LibraryPage(QWidget):
                 "melody",
                 "ambience",
                 "noise_texture",
+                "event_texture",
+                "event_loop",
+                "one_shot",
+                "rendered_loop",
+                "rendered_stem",
+                "math_entity",
             ]
         )
         search_row.addWidget(self.role)
@@ -157,6 +163,7 @@ class LibraryPage(QWidget):
             ("snare", "SNARE / CLAP"),
             ("hat", "HAT / CYMBAL"),
             ("break", "BREAK / PHRASE"),
+            ("sound_object", "SOUND OBJECT / FX / ENTITY"),
         ):
             self.use_role.addItem(label, role)
         use_row.addWidget(self.use_role)
@@ -229,6 +236,12 @@ class LibraryPage(QWidget):
                     f"Could not send sample to Generator: {exc}")
                 return
 
+        if selected_role == "sound_object":
+            self.sampleSelected.emit("sound_object", str(path))
+            self.details.setText(
+                f"SENT TO SOUND OBJECT WORKSHOP · {Path(path).name}"
+            )
+            return
         if selected_role == "auto":
             if inferred_role is None:
                 from reawarp.samples.catalog import classify_sample_role
