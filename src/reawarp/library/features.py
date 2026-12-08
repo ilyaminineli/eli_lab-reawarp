@@ -77,12 +77,12 @@ class AudioAnalysisConfig:
     librosa_onset_max_size: int = 3
     librosa_onset_detrend: bool = False
     librosa_onset_center: bool = True
-    librosa_onset_reference: str = "numpy.max"
+    librosa_onset_reference: str = "local_max_filter"
     librosa_onset_aggregate: str = "numpy.mean"
     librosa_detect_wait: int = 1
-    librosa_detect_pre_max: int = 3
-    librosa_detect_post_max: int = 3
-    librosa_detect_pre_avg: int = 3
+    librosa_detect_pre_max: int = 1
+    librosa_detect_post_max: int = 1
+    librosa_detect_pre_avg: int = 4
     librosa_detect_post_avg: int = 5
     librosa_detect_delta: float = 0.07
     librosa_detect_sparse: bool = True
@@ -130,7 +130,7 @@ class AudioAnalysisConfig:
             raise ValueError("tempo range must be positive and ordered")
         if not 0.0 < self.transient_threshold <= 1.0:
             raise ValueError("transient_threshold must be in (0, 1]")
-        if self.librosa_onset_reference != "numpy.max":
+        if self.librosa_onset_reference != "local_max_filter":
             raise ValueError("unsupported librosa onset reference")
         if self.librosa_onset_aggregate != "numpy.mean":
             raise ValueError("unsupported librosa onset aggregation")
@@ -473,7 +473,7 @@ def analyze_audio_file(
                 hop_length=config.librosa_onset_hop_length,
                 lag=config.librosa_onset_lag,
                 max_size=config.librosa_onset_max_size,
-                ref={"numpy.max": np.max}[config.librosa_onset_reference],
+                ref={"local_max_filter": None}[config.librosa_onset_reference],
                 detrend=config.librosa_onset_detrend,
                 center=config.librosa_onset_center,
                 aggregate={"numpy.mean": np.mean}[config.librosa_onset_aggregate],
