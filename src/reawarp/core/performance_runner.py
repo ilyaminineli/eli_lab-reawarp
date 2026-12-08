@@ -474,6 +474,7 @@ class PerformanceResult:
     state: PerformanceState
     record: PerformanceRecord
     checkpoint_path: Any | None = None
+    checkpoint_error: str | None = None
 
 
 class PerformanceRunner:
@@ -695,10 +696,11 @@ class PerformanceRunner:
         committed_state = state
         committed_decisions = tuple(decisions)
         latest_checkpoint = None
+        checkpoint_error: str | None = None
         notify = progress or self.progress
 
         def finish(status: str, reason: str) -> PerformanceResult:
-            nonlocal committed_state, latest_checkpoint
+            nonlocal committed_state, latest_checkpoint, checkpoint_error
             committed_state = replace(
                 committed_state,
                 status=status,
@@ -710,32 +712,44 @@ class PerformanceRunner:
                     "wall_seconds": round(perf_counter() - started, 6),
                 },
             )
-            # Persist the exact record returned to the caller. The checkpoint
-            # location is returned separately because embedding it in the
-            # checkpoint record would make the record self-referential.
-            record = self._record(
-                brief,
-                committed_state,
-                committed_decisions,
-                committed_project,
-                source_fingerprint,
-                diagnostics={
-                    "elapsed_wall_seconds": round(perf_counter() - started, 6),
-                },
-            )
-            if checkpoint_path is not None:
-                latest_checkpoint = self.checkpoint_store.save(
-                    committed_project,
+            elapsed = round(perf_counter() - started, 6)
+
+            def make_record() -> PerformanceRecord:
+                diagnostics = {"elapsed_wall_seconds": elapsed}
+                if checkpoint_error is not None:
+                    diagnostics["checkpoint_error"] = checkpoint_error
+                return self._record(
+                    brief,
                     committed_state,
-                    record,
-                    checkpoint_path,
-                    cancel_event=None,
+                    committed_decisions,
+                    committed_project,
+                    source_fingerprint,
+                    diagnostics=diagnostics,
                 )
+
+            # A checkpoint is a recovery aid, not the render itself. If its
+            # storage fails, retain the completed in-memory project and stop
+            # trying to write to the same full/unavailable volume.
+            record = make_record()
+            if checkpoint_path is not None and checkpoint_error is None:
+                try:
+                    latest_checkpoint = self.checkpoint_store.save(
+                        committed_project,
+                        committed_state,
+                        record,
+                        checkpoint_path,
+                        cancel_event=None,
+                    )
+                except Exception as exc:
+                    checkpoint_error = f"{type(exc).__name__}: {exc}"
+                    record = make_record()
+
             return PerformanceResult(
                 project=committed_project,
                 state=committed_state,
                 record=record,
                 checkpoint_path=latest_checkpoint,
+                checkpoint_error=checkpoint_error,
             )
 
         try:
@@ -933,14 +947,21 @@ class PerformanceRunner:
                     checkpoint_state = replace(
                         committed_state, status="checkpointed"
                     )
-                    latest_checkpoint = self._save_checkpoint(
-                        committed_project,
-                        brief,
-                        checkpoint_state,
-                        committed_decisions,
-                        source_fingerprint,
-                        checkpoint_path,
-                    )
+                    if checkpoint_error is None:
+                        try:
+                            latest_checkpoint = self._save_checkpoint(
+                                committed_project,
+                                brief,
+                                checkpoint_state,
+                                committed_decisions,
+                                source_fingerprint,
+                                checkpoint_path,
+                            )
+                        except Exception as exc:
+                            # Preserve the last committed project and continue
+                            # offline. The UI receives this warning with the
+                            # eventual result; no repeated writes are attempted.
+                            checkpoint_error = f"{type(exc).__name__}: {exc}"
                     committed_state = replace(
                         checkpoint_state, status="generating"
                     )
