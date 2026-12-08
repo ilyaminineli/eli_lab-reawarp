@@ -1838,6 +1838,16 @@ class MainWindow(QMainWindow):
             self.break_path_label.setText(Path(source_path).name)
             self.break_source_label.setText(source_path)
             self._analyze_break()
+        elif role == "sound_object":
+            self.sound_object_page.createRequested.emit(
+                source_path, Path(source_path).stem
+            )
+            self._set_workspace(8)
+            self.statusBar().showMessage(
+                f"Library source imported into Sound Object Workshop · {Path(source_path).name}",
+                10000,
+            )
+            return
         else:
             self._show_error(f"Unsupported Generator source role: {role}")
             return
