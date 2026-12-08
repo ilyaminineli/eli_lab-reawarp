@@ -165,3 +165,39 @@ def test_chaos_macro_shifts_profile_weights_toward_novelty_and_rhythmic_change()
     assert high_weights["novelty"] > low_weights["novelty"]
     assert high_weights["rhythmic_variety"] > low_weights["rhythmic_variety"]
     assert high_weights["identity_retention"] < low_weights["identity_retention"]
+
+
+def test_density_mutation_and_space_macros_shape_distinct_policy_controls():
+    registry = PerformancePolicyRegistry()
+    register_builtin_performance_policies(registry)
+    director = PerformanceDirector(registry)
+
+    def decide(**changes):
+        return director.next_decision(
+            replace(_brief("ORGANIC"), **changes),
+            _state(),
+            _snapshot(),
+        )
+
+    sparse = decide(density=0.15)
+    dense = decide(density=0.85)
+    assert sparse.parameters["target_density"] == 0.15
+    assert dense.parameters["target_density"] == 0.85
+    assert (
+        sparse.parameters["quality_weights"]["density_fit"]
+        != dense.parameters["quality_weights"]["density_fit"]
+    )
+
+    low_mutation = decide(mutation=0.1)
+    high_mutation = decide(mutation=0.9)
+    assert (
+        low_mutation.parameters["candidate_count"]
+        < high_mutation.parameters["candidate_count"]
+    )
+
+    close_space = decide(space=0.1)
+    open_space = decide(space=0.9)
+    assert (
+        close_space.parameters["quality_weights"]["anchor_continuity"]
+        < open_space.parameters["quality_weights"]["anchor_continuity"]
+    )
