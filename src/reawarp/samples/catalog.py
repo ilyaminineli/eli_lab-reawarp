@@ -133,7 +133,63 @@ def discover_bundled_samples(
                 relative_path=relative,
             )
         )
-    return records
+    # Generated IRO drum-kit hits are indexed by their manifest instrument,
+    # not necessarily by their filenames. Include them in the production role
+    # banks so the repository's generated kit is available without manual
+    # relinking. Keep all other IRO objects discoverable through SampleLibrary.
+    try:
+        from reawarp.samples.iro import load_drum_assets
+
+        role_map = {
+            "kick": "kick",
+            "bass_drum": "kick",
+            "sub_kick": "kick",
+            "snare": "snare",
+            "clap": "snare",
+            "rim": "snare",
+            "hat": "hat",
+            "closed_hat": "hat",
+            "open_hat": "hat",
+            "hihat": "hat",
+            "hi_hat": "hat",
+            "cymbal": "hat",
+            "ride": "hat",
+            "crash": "hat",
+        }
+        seen_paths = {str(item.path.resolve()) for item in records}
+        for asset in load_drum_assets():
+            mapped_role = role_map.get(str(asset.role).casefold())
+            if (
+                not asset.available
+                or mapped_role is None
+                or (role is not None and mapped_role != role)
+                or asset.path.suffix.casefold() not in SUPPORTED_SAMPLE_SUFFIXES
+            ):
+                continue
+            resolved = str(asset.path.resolve())
+            if resolved in seen_paths:
+                continue
+            seen_paths.add(resolved)
+            relative = asset.path.relative_to(sample_root).as_posix()
+            family = str(asset.family or asset.role)
+            articulation = str(asset.articulation or "")
+            detail = " / ".join(value for value in (family, articulation) if value)
+            records.append(
+                BundledSample(
+                    path=asset.path,
+                    role=mapped_role,
+                    label=f"{asset.path.name}  ·  IRO {detail or asset.pack}",
+                    relative_path=relative,
+                )
+            )
+    except (ImportError, OSError, ValueError):
+        # The core Generator remains usable without optional/missing IRO packs.
+        pass
+
+    return sorted(
+        records,
+        key=lambda item: (item.role, item.relative_path.casefold()),
+    )
 
 
 def discover_bundled_breaks(
