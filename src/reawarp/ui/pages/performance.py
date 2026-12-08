@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any, Iterable
 
@@ -404,7 +405,18 @@ class PerformancePage(QWidget):
         )
         item = QListWidgetItem(line)
         item.setToolTip(decision.reason)
-        item.setData(Qt.ItemDataRole.UserRole, decision.to_dict())
+        # Qt's QVariant conversion narrows Python integers to signed int64.
+        # Performance seeds are intentionally non-negative Python integers and
+        # may exceed that range, so keep the complete payload as JSON text.
+        item.setData(
+            Qt.ItemDataRole.UserRole,
+            json.dumps(
+                decision.to_dict(),
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            ),
+        )
         self.decision_history.addItem(item)
         self.decision_history.scrollToBottom()
 
