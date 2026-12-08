@@ -46,6 +46,10 @@ class AudioAnalysisConfig:
     rhythm_interval_epsilon: float = 1e-12
     rhythm_min_interval_seconds: float = 1e-9
     rhythm_min_duration_seconds: float = 1e-9
+    transient_algorithm: str = "positive_short_time_rms_energy_flux_local_peaks"
+    transient_window_shape: str = "rectangular"
+    transient_frame_count_policy: str = "ceil_cover_end_with_zero_padding"
+    transient_peak_policy: str = "strongest_local_peak_within_minimum_gap"
     transient_threshold: float = 0.20
     transient_min_interval_ms: float = 40.0
     transient_window_ms: float = 12.0
@@ -71,6 +75,12 @@ class AudioAnalysisConfig:
     librosa_hpss_power: float = 2.0
     librosa_hpss_margin: float = 1.0
     librosa_hpss_mask: bool = False
+    librosa_hpss_n_fft: int = 2_048
+    librosa_hpss_hop_length: int = 512
+    librosa_hpss_win_length: int | None = None
+    librosa_hpss_window: str = "hann"
+    librosa_hpss_center: bool = True
+    librosa_hpss_pad_mode: str = "constant"
     librosa_onset_fft_size: int = 2_048
     librosa_onset_hop_length: int = 512
     librosa_onset_lag: int = 1
@@ -79,6 +89,13 @@ class AudioAnalysisConfig:
     librosa_onset_center: bool = True
     librosa_onset_reference: str = "local_max_filter"
     librosa_onset_aggregate: str = "numpy.mean"
+    librosa_onset_top_db: float = 80.0
+    librosa_mel_n_mels: int = 128
+    librosa_mel_fmin_hz: float = 0.0
+    librosa_mel_fmax_hz: float | None = None
+    librosa_mel_power: float = 2.0
+    librosa_mel_htk: bool = False
+    librosa_mel_norm: str = "slaney"
     librosa_detect_wait: int = 1
     librosa_detect_pre_max: int = 1
     librosa_detect_post_max: int = 1
@@ -138,6 +155,10 @@ class AudioAnalysisConfig:
             "spectral_window": "numpy.hanning_symmetric",
             "spectral_transform": "numpy.fft.rfft",
             "zero_crossing_definition": "adjacent_sign_changes_negative_is_below_zero",
+            "transient_algorithm": "positive_short_time_rms_energy_flux_local_peaks",
+            "transient_window_shape": "rectangular",
+            "transient_frame_count_policy": "ceil_cover_end_with_zero_padding",
+            "transient_peak_policy": "strongest_local_peak_within_minimum_gap",
             "interval_cv_definition": "standard_deviation_divided_by_mean",
             "rhythm_phase_reference": "absolute_audio_time_mod_configured_beat_cycle",
             "rhythm_histogram_normalization": "probability_sum_to_one",
@@ -156,6 +177,13 @@ class AudioAnalysisConfig:
             or self.librosa_hpss_kernel_size < 1
             or self.librosa_hpss_power <= 0
             or self.librosa_hpss_margin <= 0
+            or self.librosa_hpss_n_fft < 2
+            or self.librosa_hpss_hop_length < 1
+            or (self.librosa_hpss_win_length is not None and self.librosa_hpss_win_length < 1)
+            or self.librosa_mel_n_mels < 1
+            or self.librosa_mel_fmin_hz < 0
+            or self.librosa_mel_power <= 0
+            or self.librosa_onset_top_db < 0
             or self.librosa_onset_fft_size < 2
             or self.librosa_onset_hop_length < 1
             or self.librosa_onset_lag < 1
@@ -465,6 +493,12 @@ def analyze_audio_file(
                 power=config.librosa_hpss_power,
                 margin=config.librosa_hpss_margin,
                 mask=config.librosa_hpss_mask,
+                n_fft=config.librosa_hpss_n_fft,
+                hop_length=config.librosa_hpss_hop_length,
+                win_length=config.librosa_hpss_win_length,
+                window=config.librosa_hpss_window,
+                center=config.librosa_hpss_center,
+                pad_mode=config.librosa_hpss_pad_mode,
             )
             harmonic_rms = _finite_optional(
                 np.sqrt(np.mean(np.square(harmonic, dtype=accumulation_dtype)))
@@ -483,6 +517,13 @@ def analyze_audio_file(
                 detrend=config.librosa_onset_detrend,
                 center=config.librosa_onset_center,
                 aggregate={"numpy.mean": np.mean}[config.librosa_onset_aggregate],
+                top_db=config.librosa_onset_top_db,
+                n_mels=config.librosa_mel_n_mels,
+                fmin=config.librosa_mel_fmin_hz,
+                fmax=config.librosa_mel_fmax_hz,
+                power=config.librosa_mel_power,
+                htk=config.librosa_mel_htk,
+                norm=config.librosa_mel_norm,
             )
             onset_frames = librosa.onset.onset_detect(
                 onset_envelope=onset_envelope,
