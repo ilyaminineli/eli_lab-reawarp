@@ -3,7 +3,7 @@
 **Repository:** `ilyaminineli/eli_lab-reawarp`  
 **Target branch:** `strategy/intelligent-creative-lab`  
 **Inspection baseline:** 8 December 2026  
-**Status:** Source audit and gap map; M43–M46 implementation has not started.
+**Status:** Production foundations implemented on strategy/intelligent-creative-lab; provider adoption, live intervention and acceptance gates remain open.
 
 This matrix maps the engineering specification to the code that exists on the target branch. “Reuse” means an implementation seam has been inspected in source; it does not mean the new milestone requirement is already implemented.
 

@@ -23,7 +23,7 @@ The production branch must not recreate algorithms merely because the research b
 
 ## 2. Live research-branch inventory
 
-The current `chemistry` head inspected for this contract is `2a1d55702ac453364027498811fcc2f0b4312b0d` (8 December 2026). It has advanced independently from the production branch and is not merged.
+The current `chemistry` head inspected for this contract is `3f0a133486011c2e94e09fe92ee11db2226bd636` (8 December 2026). It has advanced independently from the production branch and is not merged.
 
 ### CHEM-02 — rational polymetric weave
 
@@ -39,9 +39,16 @@ It returns detached `MusicalEvent` values with exact `Fraction` beat positions, 
 
 These are research transformations, not yet the production M44 API. They do not own the production candidate store, variation workflow, worker lifecycle, sample-library persistence or project archive.
 
+### CHEM-02 / CHEM-03 — research workspaces and gesture import
+
+The latest research overview also exposes the polymetric weave and rupture prototypes through a Qt Rhythm & Rupture workspace, and the source-break work through a Break Listening Lab. These are detached audition/research surfaces. They reuse existing ScoreRenderer, AudioPreview, offline rendering, frame lineage and listening manifests; they do not make a research comparison into an automatic production choice.
+
+docs/chemistry/PRODUCTION_GESTURE_INTEGRATION.md defines an explicit import path from research gesture to an editable M28 phrase. A user selects a target non-frozen phrase and chooses Replace or Add as a rhythmic layer. Timing is mapped with an exact rational scale; imported event IDs are deterministic and duplicate imports are rejected. Active M33 arrangements synchronise clips and retain undo/redo audit snapshots. The chemistry Gesture Archive stores versioned recipes and source/applied-event fingerprints, can replay a gesture without mutating the project, and records human Keep/Reject/Revise/Defer notes.
+
+This is more than a detached algorithm demo, but the chemistry document still explicitly classifies it as a research-side archive/replay prototype. It does not add a second production candidate database or mutation service. Production adoption remains through the strategy branch M44 adapters and existing M28/M33/candidate services; do not copy the chemistry Qt workspace into the production shell or create a parallel candidate lifecycle.
 ### CHEM-07 — autonomous behaviour
 
-The research delegation assigns performance personalities, their decision tendencies, memory behaviour and musical development policies to chemistry. The current research overview lists CHEM-07 as a future package; a production branch must therefore not hard-code a second set of profile policies as a temporary substitute.
+The research delegation assigns performance personalities, their decision tendencies, memory behaviour and musical development policies to chemistry. The live research overview still lists CHEM-07 — Improvisational Behaviour as a future package. No production-compatible profile policy provider is exposed at this chemistry head. The Performance workspace therefore reports all eight profile identifiers unavailable until chemistry publishes an explicit provider contract.
 
 ## 3. Production integration contracts
 
