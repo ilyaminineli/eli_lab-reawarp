@@ -56,6 +56,10 @@ class AudioAnalysisConfig:
     transient_minimum_window_samples: int = 8
     transient_minimum_hop_samples: int = 1
     tempo_octave_fold: bool = True
+    tempo_estimator: str = "median_inter_onset_interval"
+    interval_cv_definition: str = "standard_deviation_divided_by_mean"
+    rhythm_phase_reference: str = "absolute_audio_time_mod_four_beat_cycle"
+    rhythm_histogram_normalization: str = "probability_sum_to_one"
     rhythm_histogram_bins: int = 16
     rhythm_cycle_beats: int = 4
     tempo_min_bpm: float = 60.0
