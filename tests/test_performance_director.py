@@ -1,5 +1,6 @@
 """M45 policy-provider and deterministic director integration contracts."""
 
+from dataclasses import replace
 from fractions import Fraction
 
 import pytest
@@ -168,12 +169,7 @@ def test_director_rejects_locked_roles_and_frozen_phrases() -> None:
     class FrozenPhrasePolicy(OrganicPolicy):
         def propose_action(self, brief, state, snapshot):
             proposal = super().propose_action(brief, state, snapshot)
-            return PerformanceActionProposal(
-                **{
-                    **proposal.__dict__,
-                    "target_id": "phrase-frozen",
-                }
-            )
+            return replace(proposal, target_id="phrase-frozen")
 
     with pytest.raises(ValueError, match="frozen phrase"):
         _director(FrozenPhrasePolicy()).next_decision(
