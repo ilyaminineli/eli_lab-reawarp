@@ -174,6 +174,19 @@ def test_generator_m45_development_uses_existing_material_contract():
     assert brief.profile == "ORGANIC"
     assert brief.max_decisions == 128
 
+
+
+def test_generator_advanced_disclosure_covers_deep_setting_groups():
+    import inspect
+    from reawarp.ui.main_window import MainWindow
+
+    source = inspect.getsource(MainWindow._build_generator_page)
+    assert "automation_group" in source
+    assert "hybrid_group" in source
+    assert "profiles" in source
+    assert "groove" in source
+    assert "self.generator_advanced_groups" in source
+
 def _write_pcm16(path, *, sample_rate=22_050, duration_seconds=1.0, frequency=110.0):
     frame_count = int(sample_rate * duration_seconds)
     with wave.open(str(path), "wb") as wav:

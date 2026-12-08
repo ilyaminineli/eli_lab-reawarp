@@ -1022,7 +1022,7 @@ class MainWindow(QMainWindow):
 
         panel = QWidget()
         panel.setMinimumWidth(0)
-        panel.setMaximumWidth(450)
+        panel.setMaximumWidth(520)
         panel_layout = QVBoxLayout(panel)
         controls_page = QWidget()
         controls_layout = QVBoxLayout(controls_page)
@@ -1447,8 +1447,9 @@ class MainWindow(QMainWindow):
         # Specialist controls remain live in the same widget tree and are
         # revealed through one explicit advanced-controls switch.
         self.generator_advanced_groups = [
-            axes_group, modules, percussion_source_group,
-            self.composition_intent_editor, source_group,
+            axes_group, automation_group, percussion_source_group,
+            hybrid_group, profiles, groove, self.composition_intent_editor,
+            source_group,
         ]
         for advanced_group in self.generator_advanced_groups:
             advanced_group.setVisible(False)
@@ -1466,18 +1467,18 @@ class MainWindow(QMainWindow):
         scroll.setWidgetResizable(True)
         scroll.setHorizontalScrollBarPolicy(
             Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        scroll.setMinimumWidth(285)
+        scroll.setMinimumWidth(320)
         scroll.setWidget(panel)
 
         # The primary action lives outside the scrollable control stack so it
         # remains visible even when the user explores every advanced module.
         left_panel = QWidget()
-        left_panel.setMinimumWidth(285)
-        left_panel.setMaximumWidth(450)
+        left_panel.setMinimumWidth(320)
+        left_panel.setMaximumWidth(520)
         left_layout = QVBoxLayout(left_panel)
         left_layout.setContentsMargins(0, 0, 0, 0)
         left_layout.setSpacing(9)
-        control_caption = QLabel("COMPOSITION WORKFLOW")
+        control_caption = QLabel("TRACK PARAMETERS")
         control_caption.setObjectName("sectionTitle")
         left_layout.addWidget(control_caption)
         left_layout.addWidget(scroll, 1)
@@ -1527,7 +1528,7 @@ class MainWindow(QMainWindow):
         splitter.addWidget(right)
         splitter.setStretchFactor(0, 0)
         splitter.setStretchFactor(1, 1)
-        splitter.setSizes([370, 900])
+        splitter.setSizes([430, 900])
 
         action_bar = QFrame()
         action_bar.setObjectName("generatorActionBar")
