@@ -6,7 +6,6 @@ import struct
 import wave
 
 import numpy as np
-import pytest
 
 from reawarp.config import GenerationConfig
 from reawarp.composition.chemistry_adapters import register_chemistry_m44_providers
