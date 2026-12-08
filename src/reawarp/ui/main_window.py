@@ -1032,6 +1032,7 @@ class MainWindow(QMainWindow):
             self.generator_development_accept.setEnabled(False)
             return
 
+        self.player.stop()
         dialog = GeneratorDevelopmentReviewDialog(source, result, self)
         dialog.auditionRequested.connect(self._audition_generator_development)
         reviewed = dialog.exec() == QDialog.DialogCode.Accepted
@@ -1155,6 +1156,7 @@ class MainWindow(QMainWindow):
 
     def _preview_randomised_variation(self) -> None:
         self._cancel_generator_preview()
+        self.player.stop()
         try:
             config = self._read_config(
                 preserve_break_source=self._generator_randomisation_pending
@@ -2705,6 +2707,7 @@ class MainWindow(QMainWindow):
         from reawarp.randomization import random_generation_config
 
         self._cancel_generator_preview()
+        self.player.stop()
         try:
             base = self._read_config(preserve_break_source=True)
             seed = secrets.randbelow(2**31 - 1) + 1
@@ -2909,6 +2912,7 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             self._show_error(f"Could not compile composition intent: {exc}")
             return
+        self.player.stop()
         if self._m44_auto_worker is not None:
             self._m44_auto_worker.cancel()
             self._m44_auto_worker = None
