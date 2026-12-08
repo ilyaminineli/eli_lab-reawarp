@@ -203,3 +203,30 @@ def test_performance_page_accepts_string_checkpoint_path_on_resume_result(tmp_pa
     page.set_result(result)
 
     assert page.checkpoint_path.text() == str(tmp_path)
+
+
+def test_performance_page_accepts_builtin_policy_and_phrase_operation_capabilities():
+    from reawarp.composition.performance_policies import (
+        register_builtin_performance_policies,
+    )
+    from reawarp.composition.performance_providers import PerformancePolicyRegistry
+    from reawarp.core.performance_operations import (
+        register_builtin_performance_operations,
+    )
+    from reawarp.core.performance_runner import PerformanceOperationRegistry
+
+    _app()
+    policies = PerformancePolicyRegistry()
+    operations = PerformanceOperationRegistry()
+    register_builtin_performance_policies(policies)
+    register_builtin_performance_operations(operations)
+    page = PerformancePage()
+    page.set_capabilities(
+        policies.available_profiles(), operations.available_operations()
+    )
+
+    assert len(policies.available_profiles()) == 8
+    assert "develop_phrase@1" in operations.available_operations()
+    assert page.start_button.isEnabled()
+    assert "ORGANIC" in page.profile_status.text()
+    assert "develop_phrase@1" in page.operation_status.text()
