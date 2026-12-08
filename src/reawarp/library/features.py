@@ -16,6 +16,7 @@ import numpy as np
 from reawarp.samples.io import read_sample
 from reawarp.transforms.analysis import detect_transients
 
+
 @dataclass(frozen=True, slots=True)
 class AudioAnalysisConfig:
     """Versioned, serialisable contract for every deterministic descriptor setting.
@@ -34,8 +35,20 @@ class AudioAnalysisConfig:
     spectral_window: str = "numpy.hanning_symmetric"
     spectral_rolloff_fraction: float = 0.85
     spectral_epsilon: float = 1e-15
+    amplitude_floor: float = 1e-12
+    rhythm_interval_epsilon: float = 1e-12
+    rhythm_min_interval_seconds: float = 1e-9
+    rhythm_min_duration_seconds: float = 1e-9
     transient_threshold: float = 0.20
     transient_min_interval_ms: float = 40.0
+    transient_window_ms: float = 12.0
+    transient_hop_ms: float = 3.0
+    transient_silence_threshold: float = 1e-8
+    transient_rms_epsilon: float = 1e-15
+    transient_minimum_flux: float = 1e-10
+    transient_minimum_window_samples: int = 8
+    transient_minimum_hop_samples: int = 1
+    tempo_octave_fold: bool = True
     rhythm_histogram_bins: int = 16
     rhythm_cycle_beats: int = 4
     tempo_min_bpm: float = 60.0
@@ -46,10 +59,40 @@ class AudioAnalysisConfig:
     librosa_hpss_kernel_size: int = 31
     librosa_hpss_power: float = 2.0
     librosa_hpss_margin: float = 1.0
+    librosa_hpss_mask: bool = False
     librosa_onset_fft_size: int = 2_048
     librosa_onset_hop_length: int = 512
+    librosa_onset_lag: int = 1
+    librosa_onset_max_size: int = 3
+    librosa_onset_detrend: bool = False
+    librosa_onset_center: bool = True
+    librosa_onset_reference: str = "numpy.max"
+    librosa_detect_wait: int = 1
+    librosa_detect_pre_max: int = 3
+    librosa_detect_post_max: int = 3
+    librosa_detect_pre_avg: int = 3
+    librosa_detect_post_avg: int = 5
+    librosa_detect_delta: float = 0.07
+    librosa_detect_sparse: bool = True
+    librosa_detect_normalize: bool = True
     librosa_onset_backtrack: bool = False
     optional_backend_failure_policy: str = "keep_numpy_descriptors"
+
+    def __post_init__(self) -> None:
+        if self.analysis_sample_rate <= 0:
+            raise ValueError("analysis_sample_rate must be positive")
+        if self.spectral_frame_length < 2 or self.spectral_hop_length < 1:
+            raise ValueError("spectral frame length and hop must be positive")
+        if self.spectral_max_frames < 1:
+            raise ValueError("spectral_max_frames must be positive")
+        if not 0.0 < self.spectral_rolloff_fraction <= 1.0:
+            raise ValueError("spectral_rolloff_fraction must be in (0, 1]")
+        if self.rhythm_histogram_bins < 1 or self.rhythm_cycle_beats < 1:
+            raise ValueError("rhythm histogram bins and cycle beats must be positive")
+        if not 0.0 < self.tempo_min_bpm <= self.tempo_max_bpm:
+            raise ValueError("tempo range must be positive and ordered")
+        if not 0.0 < self.transient_threshold <= 1.0:
+            raise ValueError("transient_threshold must be in (0, 1]")
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -227,12 +270,15 @@ def _rhythm_descriptors(
         intervals = np.diff(np.asarray(
             onsets, dtype=np.float64)) / float(sample_rate)
         median_interval = float(np.median(intervals))
-        interval_cv = float(np.std(intervals) / (np.mean(intervals) + 1e-12))
-        tempo = 60.0 / max(median_interval, 1e-9)
-        while tempo < config.tempo_min_bpm:
-            tempo *= 2.0
-        while tempo > config.tempo_max_bpm:
-            tempo /= 2.0
+        interval_cv = float(
+            np.std(intervals) / (np.mean(intervals) + config.rhythm_interval_epsilon)
+        )
+        tempo = 60.0 / max(median_interval, config.rhythm_min_interval_seconds)
+        if config.tempo_octave_fold:
+            while tempo < config.tempo_min_bpm:
+                tempo *= 2.0
+            while tempo > config.tempo_max_bpm:
+                tempo /= 2.0
         tempo_bpm: float | None = float(tempo) if (
             config.tempo_min_bpm <= tempo <= config.tempo_max_bpm
         ) else None
@@ -245,7 +291,9 @@ def _rhythm_descriptors(
         if tempo_bpm is not None:
             cycle_seconds = (60.0 * config.rhythm_cycle_beats) / tempo_bpm
         else:
-            cycle_seconds = max(duration_seconds, 1e-9)
+            cycle_seconds = max(
+                duration_seconds, config.rhythm_min_duration_seconds
+            )
         onset_seconds = np.asarray(
             onsets, dtype=np.float64) / float(sample_rate)
         phase = np.mod(onset_seconds, cycle_seconds) / cycle_seconds
@@ -256,7 +304,9 @@ def _rhythm_descriptors(
         np.add.at(histogram, bins, 1.0)
         histogram /= max(1.0, float(np.sum(histogram)))
 
-    density = float(len(onsets) / max(duration_seconds, 1e-9))
+    density = float(
+        len(onsets) / max(duration_seconds, config.rhythm_min_duration_seconds)
+    )
     return density, interval_cv, tempo_bpm, tuple(float(value) for value in histogram)
 
 
@@ -277,8 +327,10 @@ def analyze_audio_file(
     duration = frames / float(config.analysis_sample_rate)
     peak = float(np.max(np.abs(audio)))
     rms = float(np.sqrt(np.mean(np.square(audio, dtype=np.float64))))
-    rms_dbfs = float(20.0 * math.log10(max(rms, 1e-12)))
-    crest_db = float(20.0 * math.log10(max(peak, 1e-12) / max(rms, 1e-12)))
+    rms_dbfs = float(20.0 * math.log10(max(rms, config.amplitude_floor)))
+    crest_db = float(
+        20.0 * math.log10(max(peak, config.amplitude_floor) / max(rms, config.amplitude_floor))
+    )
     zero_crossing = (
         float(np.mean(np.not_equal(audio[1:] < 0.0, audio[:-1] < 0.0)))
         if frames > 1
@@ -292,6 +344,13 @@ def analyze_audio_file(
         config.analysis_sample_rate,
         threshold=config.transient_threshold,
         min_interval_ms=config.transient_min_interval_ms,
+        window_ms=config.transient_window_ms,
+        hop_ms=config.transient_hop_ms,
+        silence_threshold=config.transient_silence_threshold,
+        rms_epsilon=config.transient_rms_epsilon,
+        minimum_flux=config.transient_minimum_flux,
+        minimum_window_samples=config.transient_minimum_window_samples,
+        minimum_hop_samples=config.transient_minimum_hop_samples,
     )
     density, interval_cv, tempo, histogram = _rhythm_descriptors(
         onsets, config.analysis_sample_rate, duration, config
@@ -313,6 +372,7 @@ def analyze_audio_file(
                 kernel_size=config.librosa_hpss_kernel_size,
                 power=config.librosa_hpss_power,
                 margin=config.librosa_hpss_margin,
+                mask=config.librosa_hpss_mask,
             )
             harmonic_rms = _finite_optional(
                 np.sqrt(np.mean(np.square(harmonic, dtype=np.float64)))
@@ -325,12 +385,27 @@ def analyze_audio_file(
                 sr=config.analysis_sample_rate,
                 n_fft=config.librosa_onset_fft_size,
                 hop_length=config.librosa_onset_hop_length,
+                lag=config.librosa_onset_lag,
+                max_size=config.librosa_onset_max_size,
+                ref=np.max,
+                detrend=config.librosa_onset_detrend,
+                center=config.librosa_onset_center,
+                aggregate=np.mean,
             )
             onset_frames = librosa.onset.onset_detect(
                 onset_envelope=onset_envelope,
                 sr=config.analysis_sample_rate,
                 hop_length=config.librosa_onset_hop_length,
                 backtrack=config.librosa_onset_backtrack,
+                wait=config.librosa_detect_wait,
+                pre_max=config.librosa_detect_pre_max,
+                post_max=config.librosa_detect_post_max,
+                pre_avg=config.librosa_detect_pre_avg,
+                post_avg=config.librosa_detect_post_avg,
+                delta=config.librosa_detect_delta,
+                sparse=config.librosa_detect_sparse,
+                units="frames",
+                normalize=config.librosa_detect_normalize,
             )
             librosa_onset_density = _finite_optional(
                 len(onset_frames) / max(duration, 1e-9)
