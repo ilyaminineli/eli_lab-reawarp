@@ -1,3 +1,4 @@
+from dataclasses import replace
 from fractions import Fraction
 
 from reawarp.composition.performance import PerformanceBrief, PerformanceState
@@ -149,17 +150,12 @@ def test_chaos_macro_shifts_profile_weights_toward_novelty_and_rhythmic_change()
     director = PerformanceDirector(registry)
 
     low = director.next_decision(
-        _brief("ORGANIC").__class__(
-            **{**_brief("ORGANIC").__dict__, "chaos": 0.05}
-        ),
+        replace(_brief("ORGANIC"), chaos=0.05),
         _state(),
         _snapshot(),
     )
-    high_brief = _brief("ORGANIC")
     high = director.next_decision(
-        high_brief.__class__(
-            **{**high_brief.__dict__, "chaos": 0.95}
-        ),
+        replace(_brief("ORGANIC"), chaos=0.95),
         _state(),
         _snapshot(),
     )
