@@ -8,6 +8,7 @@ for resume.
 
 from __future__ import annotations
 
+import errno
 import hashlib
 import json
 import os
@@ -66,6 +67,67 @@ def _write_json(path: Path, value: Mapping[str, Any]) -> None:
 
 class PerformanceCheckpointStore:
     """Save/load immutable, integrity-checked performance checkpoints."""
+
+    _MINIMUM_FREE_RESERVE = 16 * 1024 * 1024
+
+    @staticmethod
+    def _published_checkpoint_id(root: Path) -> str | None:
+        pointer_path = root / "latest.json"
+        if not pointer_path.is_file():
+            return None
+        try:
+            pointer = json.loads(pointer_path.read_text(encoding="utf-8"))
+            checkpoint_id = str(pointer.get("checkpoint_id", ""))
+        except (OSError, ValueError, TypeError, AttributeError):
+            return None
+        return checkpoint_id if _CHECKPOINT_ID.fullmatch(checkpoint_id) else None
+
+    @staticmethod
+    def _prune_checkpoints(
+        checkpoint_root: Path,
+        *,
+        keep: set[str],
+    ) -> None:
+        """Remove obsolete full-project snapshots without touching the published one."""
+        try:
+            entries = tuple(checkpoint_root.iterdir())
+        except OSError:
+            return
+        for entry in entries:
+            if (
+                entry.is_dir()
+                and _CHECKPOINT_ID.fullmatch(entry.name)
+                and entry.name not in keep
+            ):
+                # A failed cleanup must not invalidate a newly published checkpoint.
+                shutil.rmtree(entry, ignore_errors=True)
+
+    @staticmethod
+    def _estimated_stem_bytes(project: ReawarpProject) -> int:
+        """Estimate 24-bit PCM bytes written for stems (without derived masters)."""
+        total = 0
+        projects = [project, *project.variation_candidates.values()]
+        for candidate in projects:
+            for audio in candidate.stems.values():
+                shape = getattr(audio, "shape", ())
+                if len(shape) == 1:
+                    frames, channels = int(shape[0]), 2
+                elif len(shape) == 2:
+                    frames, channels = int(shape[0]), int(shape[1])
+                else:
+                    continue
+                if frames > 0 and channels in (1, 2):
+                    total += frames * channels * 3 + 44
+        return total
+
+    @staticmethod
+    def _format_bytes(value: int) -> str:
+        amount = float(value)
+        for unit in ("B", "KiB", "MiB", "GiB", "TiB"):
+            if amount < 1024.0 or unit == "TiB":
+                return f"{amount:.1f} {unit}"
+            amount /= 1024.0
+        return f"{amount:.1f} TiB"
 
     def save(
         self,
@@ -130,6 +192,18 @@ class PerformanceCheckpointStore:
         checkpoint_root = root / "checkpoints"
         checkpoint_root.mkdir(parents=True, exist_ok=True)
         destination = checkpoint_root / checkpoint_id
+
+        # A checkpoint is a complete snapshot and contains the full decision
+        # history. Older snapshots are redundant; keep the published one until
+        # its replacement is complete, then retain only the new snapshot.
+        published_id = self._published_checkpoint_id(root)
+        protected_ids = {checkpoint_id}
+        if published_id is not None:
+            protected_ids.add(published_id)
+            self._prune_checkpoints(
+                checkpoint_root, keep=protected_ids
+            )
+
         if destination.exists():
             # Idempotent retries after a crash between directory publish and
             # pointer update must reuse the same complete checkpoint.
@@ -152,7 +226,28 @@ class PerformanceCheckpointStore:
                 checkpoint_hash,
                 cancel_event=cancel_event,
             )
+            self._prune_checkpoints(
+                checkpoint_root, keep={checkpoint_id}
+            )
             return destination
+
+        estimated_bytes = self._estimated_stem_bytes(project)
+        reserve_bytes = max(
+            self._MINIMUM_FREE_RESERVE,
+            int(estimated_bytes * 0.05),
+        )
+        required_bytes = estimated_bytes + reserve_bytes
+        free_bytes = shutil.disk_usage(checkpoint_root).free
+        if free_bytes < required_bytes:
+            message = (
+                "insufficient free space for a performance checkpoint at "
+                f"{root}: approximately {self._format_bytes(required_bytes)} "
+                "is required (including a safety reserve), but only "
+                f"{self._format_bytes(free_bytes)} is free. Choose a checkpoint "
+                "folder on another drive or free disk space; the last complete "
+                "checkpoint has been preserved."
+            )
+            raise OSError(errno.ENOSPC, message, str(root))
 
         staging = Path(
             tempfile.mkdtemp(prefix=".checkpoint-staging-",
@@ -166,6 +261,7 @@ class PerformanceCheckpointStore:
             archived_project.metadata = metadata
             archived_project.export(
                 staging / "project",
+                include_master=False,
                 asset_policy="copy",
                 cancel_event=cancel_event,
             )
@@ -185,6 +281,9 @@ class PerformanceCheckpointStore:
                 checkpoint_id,
                 checkpoint_hash,
                 cancel_event=cancel_event,
+            )
+            self._prune_checkpoints(
+                checkpoint_root, keep={checkpoint_id}
             )
             return destination
         finally:
