@@ -344,6 +344,7 @@ def test_runner_persists_selected_phrase_candidate_and_quality_history(small_pro
         "phrase-candidate-a", "phrase-candidate-b"
     )
     assert decision.selected_candidate_id == "phrase-candidate-b"
+    assert decision.parameters["selected_quality_metrics"]["anchor_continuity"] == 0.9
     assert result.state.recent_operations[-1]["selected_candidate_id"] == (
         "phrase-candidate-b"
     )
