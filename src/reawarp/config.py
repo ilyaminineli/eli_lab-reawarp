@@ -12,7 +12,6 @@ from reawarp.mathematics.theory import SCALE_STEPS
 from reawarp.synthesis.profiles import (
     HAT_PROFILES,
     KICK_PROFILES,
-    MELODY_PROFILES,
     SNARE_PROFILES,
     melody_profile_catalogue_for_palette,
     SYNTH_PALETTES,
