@@ -97,7 +97,7 @@ def _snapshot(**changes):
         "position_beats": Fraction(16),
         "current_section_id": "section-2",
         "current_phrase_id": "phrase-2",
-        "available_operations": ("develop_phrase@1", "preserve@1"),
+        "available_operations": ("develop_phrase@1", "preserve@1", "mutate_role@1", "transform_motif@1"),
         "section_ids": ("section-1", "section-2"),
         "phrase_ids": ("phrase-1", "phrase-2", "phrase-frozen"),
         "active_motif_ids": ("motif-anchor", "motif-secondary"),
