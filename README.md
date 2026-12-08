@@ -245,3 +245,9 @@ The IRO manifests and indexes are present in this repository, but the IRO WAV pa
 - [Intelligence architecture](docs/strategy/INTELLIGENCE_ARCHITECTURE.md) — proposed contracts, module boundaries, AI safety, determinism and evaluation.
 - [M35–M42 strategic roadmap](docs/strategy/ROADMAP_M35_M42.md) — revised phased milestones, gates, acceptance criteria and non-goals.
 - [Strategy and development prompts](docs/prompts/README.md) — reusable Deep Research, audit, architecture, milestone and implementation prompts.
+
+
+### Current recovery and next implementation direction
+
+- [M35 baseline recovery report](docs/M35_BASELINE_RECOVERY.md) — tracked tests, CI runner recovery, verified status and remaining gate conditions.
+- [M43–M46 source-to-feature matrix](docs/strategy/M43_M46_SOURCE_TO_FEATURE_MATRIX.md) — inspected implementation seams and exact gaps before the new DSP/improviser work.

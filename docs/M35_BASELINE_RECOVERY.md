@@ -1,0 +1,95 @@
+# M35 Baseline Recovery — 8 December 2026
+
+**Branch:** `strategy/intelligent-creative-lab`  
+**Baseline inspected:** `c043732818994e1347b64e264c31d7e7624766ea`  
+**Latest recovery commit at report time:** `9101aaa8000831deb0ac619e33be64d516fe73fe`  
+**Status:** Partial recovery; M35 is not yet closed.
+
+## 1. Executive result
+
+The initial branch audit confirmed the CI collection defect recorded on 7 December: `pyproject.toml` configured `testpaths = ["tests"]`, but the tracked tree contained no `tests/` directory. The initial workflow therefore stopped at pytest collection with exit code 5 and did not execute regression tests or downstream audio smoke checks.
+
+The first recovery commit, `cdce8ee585fbe68b6ab9b5dba23f09606f09973b`, added a focused, tracked 10-test regression suite. In the resulting Linux Python 3.10 and 3.11 jobs:
+
+- package installation and `compileall` passed;
+- pytest collected and passed **10 tests**;
+- IRO catalog and phrase-grammar validation passed;
+- the workflow then failed because it invoked `scripts/benchmark_generation.py`, which was absent.
+
+The failure was not hidden by making zero tests acceptable. The next source audit found that all **12 benchmark/listening script entry points** referenced by the workflow were absent from the repository. Commit `9101aaa8000831deb0ac619e33be64d516fe73fe` restores those runners around the existing generation, DSP and archive APIs. The new matrix triggered by that commit must finish successfully before M35-A0 can be accepted.
+
+**Current decision:** meaningful test collection is restored and verified on two Linux interpreters. Full CI/workflow recovery is still pending; this document does not claim M35 closure.
+
+## 2. Branch and repository integrity
+
+- All recovery work was applied to `strategy/intelligent-creative-lab` using a fast-forward ref update with an expected-head check.
+- The strategy branch remains associated with PR #33.
+- No commit, ref update, merge or file edit was made on `main`.
+- Existing source modules and project schemas were not rewritten as part of baseline recovery.
+- FluCoMa was not installed or introduced. Runtime dependencies remain unchanged.
+
+## 3. Restored regression tests
+
+| File | Coverage |
+|---|---|
+| `tests/conftest.py` | Small, aligned, exportable project fixture |
+| `tests/test_score_contracts.py` | Rational-beat Score round trip, duplicate event identity rejection, independent deterministic random streams |
+| `tests/test_break_pipeline.py` | Deterministic dropout, float32/shape/finite output, source-buffer immutability, unknown-transform rejection |
+| `tests/test_sound_object_contracts.py` | Legacy v1 SoundObjectPatch loading, procedural modal rendering, deterministic rerender, source and identity preservation |
+| `tests/test_phrase_candidate_contracts.py` | Deterministic M28 candidate batches, target-phrase-only freeze, unrelated event invariance, stale candidate rejection |
+| `tests/test_project_archive_contracts.py` | Project export, manifest presence, archive reopen, Score and aligned stem round trip, source fingerprint preservation |
+| `tests/test_variation_snapshot_contracts.py` | Detached read-only project clone and source fingerprint preservation |
+
+These tests exercise existing contracts; they do not claim coverage of every M27–M34 feature or certify musical quality.
+
+## 4. Workflow runner recovery
+
+The current workflow references the following scripts. They were all absent in the initial branch tree and were restored in `9101aaa`.
+
+| Runner | Existing API exercised |
+|---|---|
+| `benchmark_generation.py` | `GenerationConfig`, `ReawarpEngine.generate`, finite/aligned stems |
+| `benchmark_m24_convolution.py` / `render_m24_1_listening_example.py` | `design_resonant_ir`, `convolve_partitioned` |
+| `benchmark_m24_2_spectral_delay.py` / `render_m24_2_listening_example.py` | `spectral_delay`, bounded spectral feedback/tail |
+| `benchmark_m24_3_cross_synthesis.py` / `render_m24_3_listening_example.py` | `vocoder` |
+| `benchmark_m24_4_nonlinear.py` / `render_m24_4_listening_example.py` | `oversampled_waveshaper` |
+| `benchmark_m24_6_feedback_network.py` / `render_m24_6_listening_example.py` | Fixed four-line `feedback_delay_network`, gain/stability/tail limits |
+| `benchmark_m25.py` | Generation at 48 kHz, project export, manifest validation and `ReawarpProject.load` |
+
+`scripts/_common.py` provides deterministic synthetic input, environment metadata, timing and JSON report writing. The runners use existing NumPy-first processors; no new mandatory dependency is introduced. Rendered examples are reproducible test material for listening, not proof that a musical improvement has been heard or accepted.
+
+## 5. M27–M34 implementation/status reconciliation
+
+| Milestone | Source-backed implementation state | Verification and remaining acceptance |
+|---|---|---|
+| M27 — Artistic intent and mutation contracts | Implemented Generator/GenerationConfig path. `CompositionIntentEditor` is mounted by `MainWindow`; the brief is passed into `ReawarpEngine.generate`; resolved intent is saved and restored through project metadata. | The executable adapter mutates permitted `GenerationConfig` fields once per generation. It does **not** schedule repeated event/pattern/phrase/section-local mutations. |
+| M28 — Phrase grammar and frozen candidates | Core Score-native phrase/motif records, deterministic candidate batches, context IDs, freeze/branch/restore and Workbench exist in `composition/phrases.py` and `ui/pages/phrase_workbench.py`. | Basic reproducibility, stale revision and phrase isolation are covered by the restored suite. Broader edge cases, sound-object-aware phrase transformations and human listening acceptance remain open. |
+| M29 — Perceptual orchestration and attention | Attention/intent records and UI exist in `score/attention.py`, `score/orchestration_intent.py`, and `ui/pages/attention_map.py`; Focus/Recede gestures and MIDI export are described in the milestone ledger. | Render/MIDI parity and figure/ground listening acceptance remain open; current presence does not imply an end-to-end acceptance pass. |
+| M30 — Transition, section memory and endings | Versioned transition plans/actuation, bounded immutable `SectionMemory`, return opportunities and `EndingDirector` exist in `composition/transitions.py`, `section_memory.py` and `endings.py`. | Verify real consumers and audible transition/ending behaviour. Human listening sign-off remains open. |
+| M31 — Sound-object workshop and lineage | Versioned v1 `SoundObjectPatch`, separate source/processing identity, layered `HybridVoiceRenderer`, modal/additive helpers, Workshop and non-destructive print lineage exist. | Legacy v1 compatibility and deterministic procedural rendering now have initial regression coverage. Broader print/source lineage and listening acceptance remain open. |
+| M32 — Critical listening and contextual evaluation | Context auditions, subtraction/invariance probes, review history, diagnostics and report generation are recorded in the milestone ledger and listening implementation. | Full-FX contextual evaluation and human listening acceptance remain open. |
+| M33 — Arrangement and print-to-track | Score-native arrangement clips, move/duplicate/trim/reorder/mute/layer exchange, candidate replacement, freeze/branch, cue editing and dry print/export exist in `composition/arrangement.py` and `ui/pages/arrangement_editor.py`. | Print suitability, export/reopen edge cases and human finishing acceptance remain open. |
+| M34 — Audio-conditioned composition / advanced DSP | Research gate only; current decision defers time-varying audio-conditioned composition absent a concrete real-material case and matched listening evidence. | No production feature approved. Keep it deferred; do not infer approval from the presence of M24 DSP reference processors. |
+
+Status distinctions are deliberate: source presence, automated test evidence, platform CI, target-machine performance and human listening acceptance are separate claims.
+
+## 6. M35-A0 exit conditions
+
+M35-A0 is accepted only when all are true:
+
+1. Tracked tests are collected and executed with a non-zero count.
+2. Linux Python 3.10–3.12 and Windows Python 3.11 jobs pass compile, regression and the configured workflow smoke sequence.
+3. Benchmark and listening runner commands execute and produce the expected artifacts.
+4. The 48 kHz M25 archive export/manifest/reopen smoke passes.
+5. Optional-Pyo absence does not prevent the native workflows exercised by CI.
+6. Test failures and remaining platform/listening/performance gaps are recorded without being converted into false “implemented” claims.
+
+The 30/180-second target-Windows performance measurements and human listening sign-offs required by the wider M35/M27–M34 reconciliation remain separate work; this recovery does not claim they are complete.
+
+## 7. Commits
+
+- `cdce8ee` — `M35: restore meaningful regression test collection`
+- `9101aaa` — `M35: restore generation and DSP smoke runners`
+
+**CI run for the first recovery commit:** [47951111942](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/47951111942).  
+The matrix for `9101aaa` is the acceptance source for the runner recovery; update this report with its final result before marking M35-A0 closed.
