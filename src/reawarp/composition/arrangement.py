@@ -640,6 +640,28 @@ def apply_experimental_material_to_arrangement(
     )
 
 
+def record_experimental_material_review_in_arrangement(
+    score: Score,
+    material_id: str,
+    decision: str,
+    notes: str = "",
+) -> Score:
+    """Record a saved-gesture decision as a reversible M33 audit edit."""
+    _record_for_score(score)
+    from reawarp.composition.experimental_material import (
+        list_experimental_material_reviews,
+        record_experimental_material_review,
+    )
+
+    updated = record_experimental_material_review(
+        score, material_id, decision, notes
+    )
+    review = list_experimental_material_reviews(updated)[-1]
+    return _commit_edit(
+        score, updated, action="review_experimental_material", details=review
+    )
+
+
 def _shift_transition_plans(score: Score, phrase_id: str, delta: Fraction) -> Score:
     if not score.metadata.get("m30_transition_plans"):
         return score
@@ -1825,6 +1847,7 @@ __all__ = [
     "reorder_clip",
     "replace_clip_with_candidate",
     "refresh_arrangement_fingerprint",
+    "record_experimental_material_review_in_arrangement",
     "relink_transition",
     "revert_to_generation",
     "set_checklist_item",

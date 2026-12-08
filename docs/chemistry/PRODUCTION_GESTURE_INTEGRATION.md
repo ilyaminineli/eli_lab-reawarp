@@ -54,3 +54,28 @@ source-bound and reproducible.
 The chemistry test suite covers exact time mapping, replacement, additive
 layering, deterministic event identity, duplicate safety, M33 clip
 synchronisation, undo and frozen-clip protection.
+
+## Gesture archive, replay and human review
+
+Each materialised gesture is retained in the Score metadata archive. The archive
+tab lists saved gestures, verifies their source/recipe and applied-event
+fingerprints, then reconstructs the original event result without mutating the
+project. Polymetric results are regenerated from their versioned layer recipe and
+seed; rupture results are re-applied from the saved source-event snapshot and
+source-bound RuptureRecipe. Unsupported algorithm versions and modified source
+or recipe data fail visibly rather than producing a plausible substitute.
+
+A verified archived gesture can be reused in another editable M28 phrase through
+the existing explicit replace/layer action. Imported material is re-keyed and
+mapped to that phrase's exact rational span. It is not a shortcut that silently
+replaces the existing target.
+
+The composer can append a Keep, Reject, Revise or Defer decision with listening
+notes. Reviews never delete or rewrite event material. When M33 is active, each
+review is recorded as a reversible arrangement audit edit. Keep/reject is a
+human decision record, not a quality score or automatic freeze.
+
+This remains the chemistry research-side archive/replay prototype. It does not
+introduce a second production candidate database or mutation service; adoption
+by the Intelligent Creative Laboratory branch remains subject to its M44
+adapter contract.
