@@ -37,6 +37,11 @@ def detect_transients(
     min_interval_ms: float = 70.0,
     window_ms: float = 12.0,
     hop_ms: float = 3.0,
+    silence_threshold: float = 1e-8,
+    rms_epsilon: float = 1e-15,
+    minimum_flux: float = 1e-10,
+    minimum_window_samples: int = 8,
+    minimum_hop_samples: int = 1,
 ) -> list[int]:
     """Return onset frame indices using positive short-time energy flux.
 
@@ -47,27 +52,38 @@ def detect_transients(
         raise ValueError("sample_rate must be positive")
     if not 0.0 < threshold <= 1.0:
         raise ValueError("threshold must be in (0, 1]")
-    if min_interval_ms < 0 or window_ms <= 0 or hop_ms <= 0:
+    if (
+        min_interval_ms < 0
+        or window_ms <= 0
+        or hop_ms <= 0
+        or silence_threshold < 0
+        or rms_epsilon < 0
+        or minimum_flux < 0
+        or minimum_window_samples < 1
+        or minimum_hop_samples < 1
+    ):
         raise ValueError(
             "timing parameters must be positive (min_interval may be zero)"
         )
     signal = np.nan_to_num(_mono(audio), nan=0.0, posinf=0.0, neginf=0.0)
-    if signal.size < 2 or float(np.max(np.abs(signal))) < 1e-8:
+    if signal.size < 2 or float(np.max(np.abs(signal))) < silence_threshold:
         return []
 
-    window = max(8, int(round(sample_rate * window_ms / 1000.0)))
-    hop = max(1, int(round(sample_rate * hop_ms / 1000.0)))
+    window = max(
+        minimum_window_samples, int(round(sample_rate * window_ms / 1000.0))
+    )
+    hop = max(minimum_hop_samples, int(round(sample_rate * hop_ms / 1000.0)))
     frame_count = max(1, int(np.ceil(max(0, signal.size - window) / hop)) + 1)
     padded = np.pad(
         signal, (0, max(0, (frame_count - 1) * hop + window - signal.size)))
     rms = np.empty(frame_count, dtype=np.float64)
     for index in range(frame_count):
         frame = padded[index * hop: index * hop + window].astype(np.float64)
-        rms[index] = np.sqrt(np.mean(frame * frame) + 1e-15)
+        rms[index] = np.sqrt(np.mean(frame * frame) + rms_epsilon)
 
     flux = np.maximum(0.0, np.diff(rms, prepend=rms[0]))
     peak = float(np.max(flux))
-    if peak <= 1e-10:
+    if peak <= minimum_flux:
         return []
     cutoff = peak * threshold
     candidates: list[tuple[int, float]] = []
