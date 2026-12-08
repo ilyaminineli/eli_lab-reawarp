@@ -71,7 +71,8 @@ def _source_fingerprint(samples: np.ndarray, sample_rate: int) -> str:
 
 def _stable_id(namespace: str, *parts: object) -> str:
     payload = ":".join((namespace, *(str(item) for item in parts)))
-    digest = hashlib.blake2s(payload.encode("utf-8"), digest_size=10).hexdigest()
+    digest = hashlib.blake2s(payload.encode(
+        "utf-8"), digest_size=10).hexdigest()
     return f"{namespace}-{digest}"
 
 
@@ -112,14 +113,17 @@ class BreakFragment:
             or self.source_start_frame < 0
             or self.source_end_frame <= self.source_start_frame
         ):
-            raise ValueError("fragment frame range must be a non-empty positive interval")
+            raise ValueError(
+                "fragment frame range must be a non-empty positive interval")
         if isinstance(self.depth, bool) or self.depth < 1:
             raise ValueError("fragment depth must be at least one")
         if not self.split_method.strip():
             raise ValueError("split_method cannot be empty")
-        metrics = (self.rms, self.peak, self.crest_factor, self.zero_crossing_rate)
+        metrics = (self.rms, self.peak, self.crest_factor,
+                   self.zero_crossing_rate)
         if any(not math.isfinite(float(value)) or value < 0 for value in metrics):
-            raise ValueError("fragment metrics must be finite and non-negative")
+            raise ValueError(
+                "fragment metrics must be finite and non-negative")
 
     @property
     def frame_count(self) -> int:
@@ -166,7 +170,8 @@ class BreakGenealogy:
             raise ValueError("frame_count must be positive")
         samples = _audio_array(self.source_audio)
         if samples.shape[0] != self.frame_count:
-            raise ValueError("source_audio frame count does not match genealogy")
+            raise ValueError(
+                "source_audio frame count does not match genealogy")
         if _source_fingerprint(samples, self.sample_rate) != self.source_fingerprint:
             raise ValueError("source_audio does not match its fingerprint")
         nodes = tuple(self.fragments)
@@ -183,7 +188,8 @@ class BreakGenealogy:
                 raise ValueError("fragment extends beyond source audio")
             if node.parent_fragment_id == self.source_id:
                 if node.depth != 1:
-                    raise ValueError("direct source fragments must have depth one")
+                    raise ValueError(
+                        "direct source fragments must have depth one")
                 continue
             parent = by_id.get(node.parent_fragment_id)
             if parent is None:
@@ -194,7 +200,8 @@ class BreakGenealogy:
                 node.source_start_frame < parent.source_start_frame
                 or node.source_end_frame > parent.source_end_frame
             ):
-                raise ValueError("child fragment must remain inside its parent region")
+                raise ValueError(
+                    "child fragment must remain inside its parent region")
         samples = samples.copy()
         samples.setflags(write=False)
         object.__setattr__(self, "source_audio", samples)
@@ -371,7 +378,8 @@ def subdivide_fragment(
         point <= parent.source_start_frame or point >= parent.source_end_frame
         for point in points
     ):
-        raise ValueError("boundaries must lie strictly inside the parent fragment")
+        raise ValueError(
+            "boundaries must lie strictly inside the parent fragment")
     edges = (parent.source_start_frame, *points, parent.source_end_frame)
     children = tuple(
         _make_fragment(
@@ -453,15 +461,20 @@ class FragmentTransition:
     curve: str = "equal_power"
 
     def __post_init__(self) -> None:
-        values = (self.from_placement, self.to_placement, self.start_frame, self.end_frame)
+        values = (self.from_placement, self.to_placement,
+                  self.start_frame, self.end_frame)
         if any(isinstance(value, bool) or not isinstance(value, int) for value in values):
-            raise ValueError("transition indexes and frame positions must be integers")
+            raise ValueError(
+                "transition indexes and frame positions must be integers")
         if self.from_placement < 0 or self.to_placement != self.from_placement + 1:
-            raise ValueError("a transition must connect adjacent placements in order")
+            raise ValueError(
+                "a transition must connect adjacent placements in order")
         if self.start_frame < 0 or self.end_frame - self.start_frame < 2:
-            raise ValueError("transition must cover at least two output frames")
+            raise ValueError(
+                "transition must cover at least two output frames")
         if self.curve not in {"equal_power", "linear"}:
-            raise ValueError("transition curve must be 'equal_power' or 'linear'")
+            raise ValueError(
+                "transition curve must be 'equal_power' or 'linear'")
 
     @property
     def duration_frames(self) -> int:
@@ -521,7 +534,8 @@ class ReassemblyRecipe:
             )
         for placement in placements:
             if placement.end_frame > self.output_frames:
-                raise ValueError("placement extends beyond output frame budget")
+                raise ValueError(
+                    "placement extends beyond output frame budget")
 
         transitions = tuple(self.transitions)
         transition_by_pair: dict[tuple[int, int], FragmentTransition] = {}
@@ -539,36 +553,44 @@ class ReassemblyRecipe:
             previous = placements[index - 1]
             current = placements[index]
             if current.start_frame < previous.start_frame:
-                raise ValueError("placements must be ordered by output start frame")
+                raise ValueError(
+                    "placements must be ordered by output start frame")
             overlap = previous.end_frame - current.start_frame
             transition = transition_by_pair.get((index - 1, index))
             if overlap > 0:
                 if transition is None:
-                    raise ValueError("overlapping placements require an explicit transition")
+                    raise ValueError(
+                        "overlapping placements require an explicit transition")
                 if (
                     transition.start_frame != current.start_frame
                     or transition.end_frame != previous.end_frame
                     or transition.duration_frames != overlap
                 ):
-                    raise ValueError("transition frame range must exactly match its overlap")
+                    raise ValueError(
+                        "transition frame range must exactly match its overlap")
                 outgoing_overlap[index - 1] = overlap
                 incoming_overlap[index] = overlap
             elif transition is not None:
-                raise ValueError("transition metadata requires overlapping placements")
+                raise ValueError(
+                    "transition metadata requires overlapping placements")
 
         for index, placement in enumerate(placements):
             if incoming_overlap[index] + outgoing_overlap[index] > placement.duration_frames:
-                raise ValueError("incoming and outgoing transitions cannot overlap each other")
+                raise ValueError(
+                    "incoming and outgoing transitions cannot overlap each other")
 
-        gaps = tuple((int(start), int(end)) for start, end in self.intentional_gaps)
+        gaps = tuple((int(start), int(end))
+                     for start, end in self.intentional_gaps)
         for start, end in gaps:
             if start < 0 or end <= start or end > self.output_frames:
-                raise ValueError("intentional gaps must be non-empty output frame ranges")
+                raise ValueError(
+                    "intentional gaps must be non-empty output frame ranges")
             if any(
                 start < placement.end_frame and end > placement.start_frame
                 for placement in placements
             ):
-                raise ValueError("intentional gaps cannot overlap fragment placements")
+                raise ValueError(
+                    "intentional gaps cannot overlap fragment placements")
         object.__setattr__(self, "placements", placements)
         object.__setattr__(self, "intentional_gaps", gaps)
         object.__setattr__(self, "transitions", transitions)
@@ -832,12 +854,15 @@ def plan_fragment_reassembly(
     if not math.isfinite(float(gap_ms)) or not 0.0 <= gap_ms <= 250.0:
         raise ValueError("gap_ms must be finite and between zero and 250")
     if isinstance(crossfade_ms, bool) or not math.isfinite(float(crossfade_ms)) or not 0.0 <= crossfade_ms <= 120.0:
-        raise ValueError("crossfade_ms must be finite and between zero and 120")
+        raise ValueError(
+            "crossfade_ms must be finite and between zero and 120")
     if crossfade_curve not in {"equal_power", "linear"}:
         raise ValueError("crossfade_curve must be 'equal_power' or 'linear'")
-    crossfade_frames = int(round(genealogy.sample_rate * crossfade_ms / 1000.0))
+    crossfade_frames = int(
+        round(genealogy.sample_rate * crossfade_ms / 1000.0))
     if crossfade_ms > 0.0 and crossfade_frames < 2:
-        raise ValueError("crossfade_ms must resolve to at least two frames at this sample rate")
+        raise ValueError(
+            "crossfade_ms must resolve to at least two frames at this sample rate")
 
     leaves = genealogy.leaf_fragments
     if fragment_ids is not None:
@@ -864,7 +889,8 @@ def plan_fragment_reassembly(
         )
 
     rng = np.random.default_rng(
-        derive_seed(seed, f"chem03:break-genealogy:v{BREAK_GENEALOGY_ALGORITHM_VERSION}:{mode}")
+        derive_seed(
+            seed, f"chem03:break-genealogy:v{BREAK_GENEALOGY_ALGORITHM_VERSION}:{mode}")
     )
     head, tail = selected[0], selected[-1]
     middle = selected[1:-1]
@@ -882,7 +908,8 @@ def plan_fragment_reassembly(
         ]
     elif mode == "fracture":
         if len(middle) < 2:
-            raise ValueError("fracture mode needs at least four leaf fragments")
+            raise ValueError(
+                "fracture mode needs at least four leaf fragments")
         pivot = int(rng.integers(1, len(middle)))
         first_cluster = list(middle[:pivot])
         second_cluster = list(middle[pivot:])
@@ -892,7 +919,8 @@ def plan_fragment_reassembly(
         if len(second_cluster) > 1:
             order = rng.permutation(len(second_cluster)).tolist()
             second_cluster = [second_cluster[index] for index in order]
-        sequence.append((head, head.frame_count, False, 1.0, "opening_anchor", 0))
+        sequence.append((head, head.frame_count, False,
+                        1.0, "opening_anchor", 0))
         sequence.extend(
             (item, item.frame_count, False, 1.0, "fracture_cluster_a", 0)
             for item in first_cluster
@@ -903,10 +931,12 @@ def plan_fragment_reassembly(
             for index, item in enumerate(second_cluster)
         )
         sequence[-1] = (*sequence[-1][:-1], gap_frames)
-        sequence.append((tail, tail.frame_count, False, 1.0, "return_anchor", 0))
+        sequence.append(
+            (tail, tail.frame_count, False, 1.0, "return_anchor", 0))
     elif mode == "stutter_return":
         if not middle:
-            raise ValueError("stutter_return needs at least three leaf fragments")
+            raise ValueError(
+                "stutter_return needs at least three leaf fragments")
         transient = max(
             middle,
             key=lambda item: (
@@ -915,8 +945,10 @@ def plan_fragment_reassembly(
                 -item.source_start_frame,
             ),
         )
-        remaining = [item for item in middle if item.fragment_id != transient.fragment_id]
-        sequence.append((head, head.frame_count, False, 1.0, "opening_anchor", 0))
+        remaining = [item for item in middle if item.fragment_id !=
+                     transient.fragment_id]
+        sequence.append((head, head.frame_count, False,
+                        1.0, "opening_anchor", 0))
         contour = (1.0, 0.52, 0.78, 0.38, 0.64, 0.46, 0.72, 0.34)
         for index in range(stutter_repeats):
             scale = contour[index]
@@ -925,7 +957,8 @@ def plan_fragment_reassembly(
                 (
                     transient,
                     duration,
-                    bool(index == stutter_repeats - 1 and stutter_repeats >= 3),
+                    bool(index == stutter_repeats -
+                         1 and stutter_repeats >= 3),
                     max(0.35, 1.0 - 0.12 * index),
                     "stutter_return_fragment",
                     0,
@@ -937,22 +970,28 @@ def plan_fragment_reassembly(
             (item, item.frame_count, False, 1.0, "source_return", 0)
             for item in remaining
         )
-        sequence.append((tail, tail.frame_count, False, 1.0, "return_anchor", 0))
+        sequence.append(
+            (tail, tail.frame_count, False, 1.0, "return_anchor", 0))
     else:  # reverse_call
         if not middle:
-            raise ValueError("reverse_call needs at least three leaf fragments")
+            raise ValueError(
+                "reverse_call needs at least three leaf fragments")
         answer = max(
             middle,
-            key=lambda item: (item.crest_factor, item.peak, -item.source_start_frame),
+            key=lambda item: (item.crest_factor, item.peak, -
+                              item.source_start_frame),
         )
-        sequence.append((head, head.frame_count, False, 1.0, "opening_anchor", 0))
+        sequence.append((head, head.frame_count, False,
+                        1.0, "opening_anchor", 0))
         for item in middle:
-            sequence.append((item, item.frame_count, False, 1.0, "source_call", 0))
+            sequence.append(
+                (item, item.frame_count, False, 1.0, "source_call", 0))
             if item.fragment_id == answer.fragment_id:
                 sequence.append(
                     (item, item.frame_count, True, 0.88, "reversed_answer", 0)
                 )
-        sequence.append((tail, tail.frame_count, False, 1.0, "return_anchor", 0))
+        sequence.append(
+            (tail, tail.frame_count, False, 1.0, "return_anchor", 0))
 
     if len(sequence) > max_placements:
         raise ValueError(

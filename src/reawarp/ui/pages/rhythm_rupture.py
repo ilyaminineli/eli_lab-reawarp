@@ -120,17 +120,21 @@ def make_layers(rows: Sequence[dict[str, Any]], *, static: bool = False) -> tupl
         layers.append(
             PolymetricLayer(
                 voice_id=voice,
-                cycle_beats=parse_fraction(str(row["cycle_beats"]), f"{voice} cycle", positive=True),
+                cycle_beats=parse_fraction(
+                    str(row["cycle_beats"]), f"{voice} cycle", positive=True),
                 steps_per_cycle=steps,
                 pulses=pulses,
-                phase_beats=parse_fraction(str(row["phase_beats"]), f"{voice} phase"),
+                phase_beats=parse_fraction(
+                    str(row["phase_beats"]), f"{voice} phase"),
                 phase_drift_per_cycle=(
                     Fraction(0) if static else parse_fraction(
-                        str(row["phase_drift_per_cycle"]), f"{voice} phase drift"
+                        str(row["phase_drift_per_cycle"]
+                            ), f"{voice} phase drift"
                     )
                 ),
                 duration_beats=Fraction(1, 8),
-                velocity={"kick": 0.92, "snare": 0.76, "hat": 0.58}.get(voice, 0.68),
+                velocity={"kick": 0.92, "snare": 0.76,
+                          "hat": 0.58}.get(voice, 0.68),
                 accent_step_indices=anchors,
                 protected_step_indices=anchors,
                 accent_boost=0.08,
@@ -165,11 +169,13 @@ def slice_tempo_map(tempo_map: TempoMap, start: Fraction) -> TempoMap:
         TempoPoint(
             Fraction(0),
             tempo_map.bpm_at(start),
-            active.interpolation_to_next if active_index + 1 < len(points) else "step",
+            active.interpolation_to_next if active_index +
+            1 < len(points) else "step",
         )
     ]
     shifted.extend(
-        TempoPoint(point.at_beats - start, point.bpm, point.interpolation_to_next)
+        TempoPoint(point.at_beats - start, point.bpm,
+                   point.interpolation_to_next)
         for point in points[active_index + 1:]
     )
     return TempoMap(tuple(shifted))
@@ -190,7 +196,8 @@ def render_event_window(
         replace(
             event,
             onset_beats=event.onset_beats - start,
-            parameters={**event.parameters, **VOICE_TUNING.get(event.voice_id, {})},
+            parameters={**event.parameters, **
+                        VOICE_TUNING.get(event.voice_id, {})},
         )
         for event in events
         if start <= event.onset_beats < end
@@ -292,7 +299,8 @@ class RhythmRupturePage(QWidget):
         self.tabs.addTab(self._build_archive_tab(), "GESTURE ARCHIVE")
         root.addWidget(self.tabs, 1)
 
-        production_group = QGroupBox("PRODUCTION / MATERIALISE A SELECTED GESTURE")
+        production_group = QGroupBox(
+            "PRODUCTION / MATERIALISE A SELECTED GESTURE")
         production_form = QFormLayout(production_group)
         self.material_target = QComboBox()
         self.material_target.addItem("NO ELIGIBLE PHRASES", None)
@@ -369,12 +377,14 @@ class RhythmRupturePage(QWidget):
 
         layer_group = QGroupBox("INDEPENDENT RHYTHMIC LAYERS")
         layer_layout = QVBoxLayout(layer_group)
-        self.layer_table = QTableWidget(len(DEFAULT_LAYERS), len(LAYER_HEADERS))
+        self.layer_table = QTableWidget(
+            len(DEFAULT_LAYERS), len(LAYER_HEADERS))
         self.layer_table.setHorizontalHeaderLabels(list(LAYER_HEADERS))
         self.layer_table.verticalHeader().setVisible(False)
         self.layer_table.setAlternatingRowColors(True)
         self.layer_table.setMinimumHeight(180)
-        self.layer_table.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+        self.layer_table.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.layer_table.horizontalHeader().setSectionResizeMode(
             QHeaderView.ResizeMode.ResizeToContents
         )
@@ -393,7 +403,8 @@ class RhythmRupturePage(QWidget):
         layer_note.setWordWrap(True)
         layer_layout.addWidget(layer_note)
         form_layout.addWidget(layer_group)
-        self.weave_button = QPushButton("BUILD STATIC / PHASE-DRIFT COMPARISON")
+        self.weave_button = QPushButton(
+            "BUILD STATIC / PHASE-DRIFT COMPARISON")
         self.weave_button.setObjectName("primaryAction")
         self.weave_button.clicked.connect(self._request_weave)
         form_layout.addWidget(self.weave_button)
@@ -401,14 +412,16 @@ class RhythmRupturePage(QWidget):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setWidget(settings)
         split.addWidget(scroll)
 
         result = QWidget()
         result_layout = QVBoxLayout(result)
         result_layout.setContentsMargins(4, 0, 0, 0)
-        self.weave_summary = QLabel("NO WEAVE / Build a comparison to audition both versions.")
+        self.weave_summary = QLabel(
+            "NO WEAVE / Build a comparison to audition both versions.")
         self.weave_summary.setObjectName("sectionTitle")
         self.weave_summary.setWordWrap(True)
         result_layout.addWidget(self.weave_summary)
@@ -418,7 +431,8 @@ class RhythmRupturePage(QWidget):
         self.weave_version.addItem("BEFORE · STATIC CYCLES", "before")
         self.weave_version.addItem("AFTER · PHASE WEAVE", "after")
         self.weave_version.setEnabled(False)
-        self.weave_version.currentIndexChanged.connect(self._weave_version_changed)
+        self.weave_version.currentIndexChanged.connect(
+            self._weave_version_changed)
         row.addWidget(self.weave_version, 1)
         self.weave_play = QPushButton("PLAY")
         self.weave_play.clicked.connect(self._play_selected)
@@ -429,7 +443,8 @@ class RhythmRupturePage(QWidget):
         self.weave_stop.setEnabled(False)
         row.addWidget(self.weave_stop)
         result_layout.addLayout(row)
-        self.weave_metrics = QLabel("EVENTS —  ·  ALIGNMENT —  ·  DROPS —  ·  GHOSTS —")
+        self.weave_metrics = QLabel(
+            "EVENTS —  ·  ALIGNMENT —  ·  DROPS —  ·  GHOSTS —")
         self.weave_metrics.setObjectName("sectionTitle")
         self.weave_metrics.setWordWrap(True)
         result_layout.addWidget(self.weave_metrics)
@@ -495,10 +510,12 @@ class RhythmRupturePage(QWidget):
         self.rupture_budget.setValue(32)
         grammar_form.addRow("Generated-event budget", self.rupture_budget)
         self.protected_ids = QLineEdit()
-        self.protected_ids.setPlaceholderText("Optional event IDs, comma-separated")
+        self.protected_ids.setPlaceholderText(
+            "Optional event IDs, comma-separated")
         grammar_form.addRow("Additional anchors", self.protected_ids)
         form_layout.addWidget(grammar_group)
-        self.rupture_button = QPushButton("APPLY RUPTURE / RENDER BEFORE + AFTER")
+        self.rupture_button = QPushButton(
+            "APPLY RUPTURE / RENDER BEFORE + AFTER")
         self.rupture_button.setObjectName("primaryAction")
         self.rupture_button.clicked.connect(self._request_rupture)
         form_layout.addWidget(self.rupture_button)
@@ -512,7 +529,8 @@ class RhythmRupturePage(QWidget):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setWidget(settings)
         split.addWidget(scroll)
 
@@ -531,7 +549,8 @@ class RhythmRupturePage(QWidget):
         self.rupture_version.addItem("BEFORE · SOURCE", "before")
         self.rupture_version.addItem("AFTER · RUPTURE", "after")
         self.rupture_version.setEnabled(False)
-        self.rupture_version.currentIndexChanged.connect(self._rupture_version_changed)
+        self.rupture_version.currentIndexChanged.connect(
+            self._rupture_version_changed)
         row.addWidget(self.rupture_version, 1)
         self.rupture_play = QPushButton("PLAY")
         self.rupture_play.clicked.connect(self._play_selected)
@@ -542,14 +561,16 @@ class RhythmRupturePage(QWidget):
         self.rupture_stop.setEnabled(False)
         row.addWidget(self.rupture_stop)
         result_layout.addLayout(row)
-        self.rupture_metrics = QLabel("SOURCE —  ·  PRESERVED —  ·  OMITTED —  ·  DERIVED —")
+        self.rupture_metrics = QLabel(
+            "SOURCE —  ·  PRESERVED —  ·  OMITTED —  ·  DERIVED —")
         self.rupture_metrics.setObjectName("sectionTitle")
         self.rupture_metrics.setWordWrap(True)
         result_layout.addWidget(self.rupture_metrics)
         self.rupture_preview = AudioPreview()
         self.rupture_preview.setMinimumHeight(210)
         result_layout.addWidget(self.rupture_preview, 2)
-        self.rupture_details = QLabel("Recipe rationale and intentional silence windows appear here.")
+        self.rupture_details = QLabel(
+            "Recipe rationale and intentional silence windows appear here.")
         self.rupture_details.setObjectName("muted")
         self.rupture_details.setWordWrap(True)
         result_layout.addWidget(self.rupture_details)
@@ -585,7 +606,8 @@ class RhythmRupturePage(QWidget):
 
         actions = QHBoxLayout()
         self.archive_verify_button = QPushButton("VERIFY & REPLAY")
-        self.archive_verify_button.clicked.connect(self._verify_archive_selection)
+        self.archive_verify_button.clicked.connect(
+            self._verify_archive_selection)
         self.archive_version = QComboBox()
         self.archive_version.addItem("BEFORE / SOURCE", "before")
         self.archive_version.addItem("AFTER / SAVED GESTURE", "after")
@@ -636,7 +658,8 @@ class RhythmRupturePage(QWidget):
         table = QTableWidget(0, len(headers))
         table.setHorizontalHeaderLabels(list(headers))
         table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        table.setSelectionBehavior(
+            QAbstractItemView.SelectionBehavior.SelectRows)
         table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         table.setAlternatingRowColors(True)
         table.verticalHeader().setVisible(False)
@@ -670,7 +693,8 @@ class RhythmRupturePage(QWidget):
                     "max_ghosts_per_cycle": int(values[8]),
                 })
             except (TypeError, ValueError) as exc:
-                raise ValueError(f"{voice}: invalid layer parameter ({exc}).") from exc
+                raise ValueError(
+                    f"{voice}: invalid layer parameter ({exc}).") from exc
         return tuple(rows)
 
     def _request_weave(self) -> None:
@@ -720,7 +744,8 @@ class RhythmRupturePage(QWidget):
         after_audio = render_event_window(
             after.events, Fraction(0), settings["end"], tempo, cancel
         )
-        before_audio, after_audio = apply_shared_headroom(before_audio, after_audio)
+        before_audio, after_audio = apply_shared_headroom(
+            before_audio, after_audio)
         return {
             "before": before,
             "after": after,
@@ -740,7 +765,8 @@ class RhythmRupturePage(QWidget):
             start = parse_fraction(self.rupture_start.text(), "Start beat")
             end = parse_fraction(self.rupture_end.text(), "End beat")
             if start < 0 or end <= start:
-                raise ValueError("End beat must exceed Start beat; both must be non-negative.")
+                raise ValueError(
+                    "End beat must exceed Start beat; both must be non-negative.")
             seed = parse_seed(self.rupture_seed.text())
             layers = make_layers(self._layer_rows(), static=True)
             settings = {
@@ -774,7 +800,8 @@ class RhythmRupturePage(QWidget):
             if source_kind == "project" and settings["project_score"] is None:
                 raise ValueError("No current project Score is available.")
             if source_kind == "weave" and settings["latest_weave"] is None:
-                raise ValueError("Build a phase weave first, or choose another source.")
+                raise ValueError(
+                    "Build a phase weave first, or choose another source.")
         except (ValueError, TypeError) as exc:
             self.status.setText(f"RUPTURE PARAMETERS · {exc}")
             return
@@ -820,9 +847,12 @@ class RhythmRupturePage(QWidget):
             protected_event_ids=settings["protected"],
             max_generated_events=settings["budget"],
         )
-        before_audio = render_event_window(source_events, start, end, tempo, cancel)
-        after_audio = render_event_window(result.events, start, end, tempo, cancel)
-        before_audio, after_audio = apply_shared_headroom(before_audio, after_audio)
+        before_audio = render_event_window(
+            source_events, start, end, tempo, cancel)
+        after_audio = render_event_window(
+            result.events, start, end, tempo, cancel)
+        before_audio, after_audio = apply_shared_headroom(
+            before_audio, after_audio)
         return {
             "source_events": source_events,
             "result": result,
@@ -837,7 +867,8 @@ class RhythmRupturePage(QWidget):
             self.status.setText("A comparison is already rendering.")
             return
         self._set_busy(True)
-        self.status.setText("Generating exact Score events and rendering both audition versions…")
+        self.status.setText(
+            "Generating exact Score events and rendering both audition versions…")
         worker = CancellableRenderWorker(operation)
         worker.signals.finished.connect(
             lambda result, job=kind: self._job_finished(job, result)
@@ -871,7 +902,8 @@ class RhythmRupturePage(QWidget):
         self._worker = None
         self._set_busy(False)
         if not isinstance(result, dict):
-            self._job_failed(kind, "The comparison worker returned an invalid result.")
+            self._job_failed(
+                kind, "The comparison worker returned an invalid result.")
             return
         if kind == "weave":
             self._weave_result = result
@@ -968,7 +1000,8 @@ class RhythmRupturePage(QWidget):
                 str(new.ghost_events if new else 0),
             )
             for column, value in enumerate(values):
-                self.weave_diagnostics.setItem(row, column, QTableWidgetItem(value))
+                self.weave_diagnostics.setItem(
+                    row, column, QTableWidgetItem(value))
         self.weave_metrics.setText(
             f"EVENTS {before.event_count} → {after.event_count}  ·  "
             f"ALIGNMENT {after.alignment_period_beats} BEATS  ·  "
@@ -982,10 +1015,12 @@ class RhythmRupturePage(QWidget):
                 expansion.source_event_id,
                 expansion.operation.upper(),
                 ", ".join(str(value) for value in expansion.onset_offsets),
-                ", ".join(f"{value:.2f}" for value in expansion.velocity_scales),
+                ", ".join(
+                    f"{value:.2f}" for value in expansion.velocity_scales),
             )
             for column, value in enumerate(values):
-                self.expansion_table.setItem(row, column, QTableWidgetItem(str(value)))
+                self.expansion_table.setItem(
+                    row, column, QTableWidgetItem(str(value)))
 
     def _weave_version_changed(self, _index: int) -> None:
         if self._weave_result is None:
@@ -1062,7 +1097,8 @@ class RhythmRupturePage(QWidget):
     def _source_changed(self, _index: int) -> None:
         source = str(self.rupture_source.currentData() or "reference")
         using_project = source == "project" and self._project_score is not None
-        self.rupture_tempo.setEnabled(not using_project and self.weave_button.isEnabled())
+        self.rupture_tempo.setEnabled(
+            not using_project and self.weave_button.isEnabled())
         if using_project:
             try:
                 start = parse_fraction(self.rupture_start.text(), "Start beat")
@@ -1170,19 +1206,26 @@ class RhythmRupturePage(QWidget):
         idle = self._worker is None
         has_target = self.material_target.currentData() is not None
         idle_with_target = has_target and idle
-        has_archive = bool(self._selected_material_id and self._selected_material_id in self._material_records)
+        has_archive = bool(
+            self._selected_material_id and self._selected_material_id in self._material_records)
         self.material_target.setEnabled(idle_with_target)
         self.material_mode.setEnabled(idle_with_target)
-        self.commit_weave_button.setEnabled(idle_with_target and self._weave_result is not None)
-        self.commit_rupture_button.setEnabled(idle_with_target and self._rupture_result is not None)
+        self.commit_weave_button.setEnabled(
+            idle_with_target and self._weave_result is not None)
+        self.commit_rupture_button.setEnabled(
+            idle_with_target and self._rupture_result is not None)
         self.archive_table.setEnabled(idle)
-        self.archive_verify_button.setEnabled(idle and has_archive and self._project_score is not None)
-        self.archive_use_button.setEnabled(idle_with_target and self._archive_replay is not None)
+        self.archive_verify_button.setEnabled(
+            idle and has_archive and self._project_score is not None)
+        self.archive_use_button.setEnabled(
+            idle_with_target and self._archive_replay is not None)
         self.archive_review_button.setEnabled(idle and has_archive)
         self.archive_decision.setEnabled(idle and has_archive)
         self.archive_notes.setEnabled(idle and has_archive)
-        self.archive_version.setEnabled(idle and self._archive_replay is not None)
-        self.archive_play_button.setEnabled(idle and self._archive_replay is not None)
+        self.archive_version.setEnabled(
+            idle and self._archive_replay is not None)
+        self.archive_play_button.setEnabled(
+            idle and self._archive_replay is not None)
 
     def set_commit_status(self, message: str) -> None:
         self.material_status.setText(str(message))
@@ -1261,13 +1304,15 @@ class RhythmRupturePage(QWidget):
         if self._project_score is not None:
             try:
                 records = list_experimental_materials(self._project_score)
-                reviews = list_experimental_material_reviews(self._project_score)
+                reviews = list_experimental_material_reviews(
+                    self._project_score)
             except (TypeError, ValueError) as exc:
                 self.archive_table.setRowCount(0)
                 self.archive_details.setText(f"ARCHIVE UNAVAILABLE · {exc}")
                 self._refresh_material_controls()
                 return
-            self._material_records = {item["material_id"]: item for item in records}
+            self._material_records = {
+                item["material_id"]: item for item in records}
             for review in reviews:
                 self._material_reviews[review["material_id"]] = review
 
@@ -1287,12 +1332,14 @@ class RhythmRupturePage(QWidget):
                 str(record.get("target_phrase_id", "")),
                 str(record.get("seed", "")),
                 str(record.get("mode", "")).upper(),
-                str(latest.get("decision", "UNREVIEWED")).upper() if latest else "UNREVIEWED",
+                str(latest.get("decision", "UNREVIEWED")
+                    ).upper() if latest else "UNREVIEWED",
             )
             for column, value in enumerate(values):
                 item = QTableWidgetItem(value)
                 if column == 0:
-                    item.setData(Qt.ItemDataRole.UserRole, record["material_id"])
+                    item.setData(Qt.ItemDataRole.UserRole,
+                                 record["material_id"])
                 self.archive_table.setItem(row, column, item)
             if record["material_id"] == previous:
                 selected_row = row
@@ -1307,7 +1354,8 @@ class RhythmRupturePage(QWidget):
         else:
             self._archive_replay = None
             self.archive_preview.set_audio(None, SAMPLE_RATE)
-            self.archive_details.setText("No saved gestures yet. Materialised gestures are stored in the project Score.")
+            self.archive_details.setText(
+                "No saved gestures yet. Materialised gestures are stored in the project Score.")
         self._refresh_material_controls()
 
     def _archive_selection_changed(
@@ -1321,7 +1369,8 @@ class RhythmRupturePage(QWidget):
         self._selected_material_id = identifier
         record = self._material_records.get(identifier or "")
         if record is None:
-            self.archive_details.setText("Select a saved gesture to inspect its recipe.")
+            self.archive_details.setText(
+                "Select a saved gesture to inspect its recipe.")
             self.archive_notes.clear()
             self._refresh_material_controls()
             return
@@ -1352,7 +1401,8 @@ class RhythmRupturePage(QWidget):
         identifier = self._selected_material_id
         self._start_job(
             "archive",
-            lambda cancel: self._build_archive_replay(score, identifier, cancel),
+            lambda cancel: self._build_archive_replay(
+                score, identifier, cancel),
         )
 
     @staticmethod
@@ -1376,7 +1426,8 @@ class RhythmRupturePage(QWidget):
             score.tempo_map,
             cancel,
         )
-        before_audio, after_audio = apply_shared_headroom(before_audio, after_audio)
+        before_audio, after_audio = apply_shared_headroom(
+            before_audio, after_audio)
         return {
             "material_id": replay.material_id,
             "algorithm_id": replay.algorithm_id,
@@ -1397,7 +1448,8 @@ class RhythmRupturePage(QWidget):
         audio = self._archive_replay[
             "before_audio" if key == "before" else "after_audio"
         ]
-        self.archive_preview.set_audio(audio, self._archive_replay["sample_rate"])
+        self.archive_preview.set_audio(
+            audio, self._archive_replay["sample_rate"])
         self.archive_play_button.setEnabled(bool(audio.size))
 
     def _play_archive_audio(self) -> None:
@@ -1453,7 +1505,8 @@ class RhythmRupturePage(QWidget):
         self.set_archive_status("Saving human review decision…")
 
     def set_archive_status(self, message: str) -> None:
-        self.archive_details.setText((self.archive_details.text() + "\n" + str(message)).strip())
+        self.archive_details.setText(
+            (self.archive_details.text() + "\n" + str(message)).strip())
 
     def set_project_score(self, score: Score | None) -> None:
         """Offer the current project's immutable Score as a rupture source."""

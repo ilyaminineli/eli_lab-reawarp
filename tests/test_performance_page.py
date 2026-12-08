@@ -1,16 +1,14 @@
 """Qt tests for the M46 Performance workspace."""
 
-import os
-
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-
-from PySide6.QtWidgets import QApplication
-
+from reawarp.ui.pages.performance import PerformancePage
 from reawarp.composition.performance import (
     PerformanceDecision,
     PerformanceState,
 )
-from reawarp.ui.pages.performance import PerformancePage
+from PySide6.QtWidgets import QApplication
+import os
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 
 def _app():
@@ -45,12 +43,14 @@ def test_performance_page_requires_loaded_project_for_from_material():
     page = PerformancePage()
     page.set_capabilities(("ORGANIC",), ("rhythm_evolution@1",))
 
-    page.source_mode.setCurrentIndex(page.source_mode.findData("from_material"))
+    page.source_mode.setCurrentIndex(
+        page.source_mode.findData("from_material"))
     assert page.source_mode.currentData() == "from_scratch"
     assert page.start_button.isEnabled() is True
 
     page.set_source_available(True)
-    page.source_mode.setCurrentIndex(page.source_mode.findData("from_material"))
+    page.source_mode.setCurrentIndex(
+        page.source_mode.findData("from_material"))
     assert page.source_mode.currentData() == "from_material"
     assert page.start_button.isEnabled() is True
 
@@ -165,13 +165,13 @@ def test_performance_page_emits_start_cancel_resume_and_promote_actions(tmp_path
     assert promoted == [True]
 
 
-
 def test_performance_page_emits_from_material_setup_for_controller_fingerprint_injection():
     _app()
     page = PerformancePage()
     page.set_source_available(True)
     page.set_capabilities(("ORGANIC",), ("rhythm_evolution@1",))
-    page.source_mode.setCurrentIndex(page.source_mode.findData("from_material"))
+    page.source_mode.setCurrentIndex(
+        page.source_mode.findData("from_material"))
     emitted = []
     page.startRequested.connect(emitted.append)
 
@@ -196,7 +196,8 @@ def test_performance_page_accepts_string_checkpoint_path_on_resume_result(tmp_pa
     result = SimpleNamespace(
         state=state,
         record=record,
-        checkpoint_path=str(tmp_path / "checkpoints" / "revision-00000000-123456789012-000000-abcdefabcdef"),
+        checkpoint_path=str(tmp_path / "checkpoints" /
+                            "revision-00000000-123456789012-000000-abcdefabcdef"),
     )
 
     page.set_result(result)

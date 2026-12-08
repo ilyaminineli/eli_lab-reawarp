@@ -126,7 +126,8 @@ class ChemistryRuptureProvider:
             event for event in score.events if event.event_id in in_scope
         )
         max_generated = int(
-            params.get("max_generated_events", min(32, int(spec.max_event_count)))
+            params.get("max_generated_events", min(
+                32, int(spec.max_event_count)))
         )
         if max_generated < 0:
             raise ValueError("max_generated_events must be non-negative")
@@ -137,7 +138,8 @@ class ChemistryRuptureProvider:
             profile=str(params.get("profile", "")),
             seed=spec.seed,
             protected_event_ids=tuple(spec.protected_event_ids),
-            max_generated_events=min(max_generated, 128, int(spec.max_event_count)),
+            max_generated_events=min(
+                max_generated, 128, int(spec.max_event_count)),
         )
         _cancel_rhythm(cancel_event, "rupture generation")
         roles = set(spec.target_roles)
@@ -185,8 +187,10 @@ class ChemistryBreakGenealogyProvider:
     def validate_research_api(self) -> None:
         api = self.research_api
         expected = (
-            ("BREAK_GENEALOGY_ALGORITHM_ID", _break_genealogy.BREAK_GENEALOGY_ALGORITHM_ID),
-            ("BREAK_GENEALOGY_ALGORITHM_VERSION", _break_genealogy.BREAK_GENEALOGY_ALGORITHM_VERSION),
+            ("BREAK_GENEALOGY_ALGORITHM_ID",
+             _break_genealogy.BREAK_GENEALOGY_ALGORITHM_ID),
+            ("BREAK_GENEALOGY_ALGORITHM_VERSION",
+             _break_genealogy.BREAK_GENEALOGY_ALGORITHM_VERSION),
         )
         compatible = all(
             getattr(api, name, None) == value for name, value in expected
@@ -214,14 +218,18 @@ class ChemistryBreakGenealogyProvider:
         self.validate_research_api()
         _cancel(cancel_event, "break analysis")
         if isinstance(sample_rate, bool) or not isinstance(sample_rate, int) or sample_rate <= 0:
-            raise ValueError("break genealogy sample_rate must be a positive integer")
+            raise ValueError(
+                "break genealogy sample_rate must be a positive integer")
         samples = np.asarray(source_audio, dtype=np.float32)
         if samples.ndim not in (1, 2) or samples.shape[0] < 1:
-            raise ValueError("break genealogy source must be non-empty mono or stereo audio")
+            raise ValueError(
+                "break genealogy source must be non-empty mono or stereo audio")
         if samples.ndim == 2 and samples.shape[1] not in (1, 2):
-            raise ValueError("break genealogy source must be mono or stereo audio")
+            raise ValueError(
+                "break genealogy source must be mono or stereo audio")
         if not np.isfinite(samples).all():
-            raise ValueError("break genealogy source must contain finite samples")
+            raise ValueError(
+                "break genealogy source must contain finite samples")
 
         recipe_request = _parameters(spec.recipe, "break genealogy recipe")
         threshold = float(recipe_request.get("threshold", 0.18))
@@ -236,9 +244,11 @@ class ChemistryBreakGenealogyProvider:
         )
         _cancel(cancel_event, "genealogy analysis")
 
-        windows = tuple((int(start), int(end)) for start, end in spec.source_windows)
+        windows = tuple((int(start), int(end))
+                        for start, end in spec.source_windows)
         if any(end > len(samples) for _start, end in windows):
-            raise ValueError("break genealogy source window exceeds the input audio")
+            raise ValueError(
+                "break genealogy source window exceeds the input audio")
         eligible = tuple(
             fragment.fragment_id
             for fragment in genealogy.leaf_fragments
@@ -286,7 +296,8 @@ class ChemistryBreakGenealogyProvider:
             stutter_repeats=int(recipe_request.get("stutter_repeats", 4)),
             gap_ms=float(recipe_request.get("gap_ms", 18.0)),
             crossfade_ms=float(recipe_request.get("crossfade_ms", 0.0)),
-            crossfade_curve=str(recipe_request.get("crossfade_curve", "equal_power")),
+            crossfade_curve=str(recipe_request.get(
+                "crossfade_curve", "equal_power")),
         )
         _cancel(cancel_event, "recipe planning")
         edge_fade_ms = float(recipe_request.get("edge_fade_ms", 1.5))
@@ -299,13 +310,17 @@ class ChemistryBreakGenealogyProvider:
 
         audio = np.ascontiguousarray(rendered.audio, dtype=np.float32).copy()
         if audio.ndim not in (1, 2) or not np.isfinite(audio).all():
-            raise ValueError("chemistry break reassembly returned invalid audio")
+            raise ValueError(
+                "chemistry break reassembly returned invalid audio")
         if audio.ndim == 2 and audio.shape[1] != (1 if samples.ndim == 1 else samples.shape[1]):
-            raise ValueError("chemistry break reassembly changed the source channel count")
+            raise ValueError(
+                "chemistry break reassembly changed the source channel count")
         if len(audio) > int(spec.max_output_frames):
-            raise ValueError("chemistry break reassembly exceeded the M44 output frame budget")
+            raise ValueError(
+                "chemistry break reassembly exceeded the M44 output frame budget")
         if len(audio) != int(recipe.output_frames):
-            raise ValueError("chemistry break reassembly frame count differs from its recipe")
+            raise ValueError(
+                "chemistry break reassembly frame count differs from its recipe")
 
         placements = tuple(
             BreakFragmentPlacement(
@@ -329,7 +344,8 @@ class ChemistryBreakGenealogyProvider:
             for index, item in enumerate(rendered.lineage)
         )
         if not placements:
-            raise ValueError("chemistry break reassembly returned no fragment lineage")
+            raise ValueError(
+                "chemistry break reassembly returned no fragment lineage")
 
         return BreakEvolutionOutput(
             audio=audio,

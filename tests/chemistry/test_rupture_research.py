@@ -81,7 +81,8 @@ def test_burst_gap_profile_places_a_silence_window_after_its_burst():
         item for item in _fixture()
         if item.event_id == recipe.expansions[0].source_event_id
     )
-    burst_end = burst_source.onset_beats + recipe.expansions[0].onset_offsets[-1]
+    burst_end = burst_source.onset_beats + \
+        recipe.expansions[0].onset_offsets[-1]
     assert gap_start > burst_end
     assert gap_end > gap_start
 
@@ -212,7 +213,6 @@ def test_empty_or_invalid_rupture_windows_are_rejected():
         plan_rhythmic_rupture(
             _fixture(), 0, 8, profile="random_noise", seed=1
         )
-
 
 
 def test_collapse_preserves_all_events_at_the_final_voice_onset():

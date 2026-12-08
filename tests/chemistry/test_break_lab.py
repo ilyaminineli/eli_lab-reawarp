@@ -24,11 +24,13 @@ def _break_audio(sample_rate=8_000):
 
 def test_active_rms_ignores_intentional_silence_for_level_matching():
     source = _break_audio()
-    with_gap = np.concatenate((source[:len(source) // 2], np.zeros(2_000), source[len(source) // 2:]))
+    with_gap = np.concatenate(
+        (source[:len(source) // 2], np.zeros(2_000), source[len(source) // 2:]))
     source_metrics = measure_level(source)
     gap_metrics = measure_level(with_gap)
 
-    assert abs(source_metrics.active_rms_dbfs - gap_metrics.active_rms_dbfs) < 0.05
+    assert abs(source_metrics.active_rms_dbfs -
+               gap_metrics.active_rms_dbfs) < 0.05
     assert gap_metrics.active_frames == source_metrics.active_frames
 
 
@@ -101,7 +103,8 @@ def test_lab_renders_five_wavs_manifest_and_visual_report(tmp_path):
     handoff = manifest["tracks"][5]
     assert handoff["mode"] == "cutup_crossfade"
     assert len(handoff["transitions"]) == len(handoff["lineage"]) - 1
-    assert all(item["curve"] == "equal_power" for item in handoff["transitions"])
+    assert all(item["curve"] ==
+               "equal_power" for item in handoff["transitions"])
     assert [
         item["fragment_id"] for item in cutup["lineage"]
     ] == [
@@ -152,6 +155,7 @@ def test_lab_rejects_non_wav_input_and_invalid_settings(tmp_path):
     with pytest.raises(ValueError, match="silent"):
         run_source_break_listening_lab(wav_path, tmp_path / "silent-out")
 
+
 def test_report_exposes_a_b_fragment_audition_switching_and_loop_controls(tmp_path):
     source_path = tmp_path / "ab_source.wav"
     write_wav(source_path, _break_audio(), 8_000, bit_depth=24)
@@ -188,8 +192,10 @@ def test_lab_rerun_with_same_source_and_seed_reproduces_manifest(tmp_path):
         source_path, tmp_path / "second", seed="repeatable-experiment"
     )
 
-    first_manifest = json.loads(first["manifest_path"].read_text(encoding="utf-8"))
-    second_manifest = json.loads(second["manifest_path"].read_text(encoding="utf-8"))
+    first_manifest = json.loads(
+        first["manifest_path"].read_text(encoding="utf-8"))
+    second_manifest = json.loads(
+        second["manifest_path"].read_text(encoding="utf-8"))
     assert first_manifest == second_manifest
     assert [track["recipe"] for track in first["tracks"][1:]] == [
         track["recipe"] for track in second["tracks"][1:]
@@ -213,4 +219,3 @@ def test_variant_manifest_lists_all_four_gesture_modes_in_fixed_order(tmp_path):
         "cutup_crossfade",
     ]
     assert all(track["lineage"] for track in result["tracks"][1:])
-

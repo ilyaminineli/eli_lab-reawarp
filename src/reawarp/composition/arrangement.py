@@ -570,7 +570,8 @@ def apply_experimental_material_to_arrangement(
     _record_for_score(score)
     plan = ArrangementPlan.from_score(score)
     phrase_key = str(phrase_id).strip()
-    clip = next((item for item in plan.clips if item.phrase_id == phrase_key), None)
+    clip = next(
+        (item for item in plan.clips if item.phrase_id == phrase_key), None)
     if clip is None:
         raise ValueError(
             f"phrase {phrase_key!r} is not represented by an arrangement clip"

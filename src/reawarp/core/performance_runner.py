@@ -74,7 +74,8 @@ def _json_object(value: Mapping[str, Any], name: str) -> dict[str, Any]:
             )
         )
     except (TypeError, ValueError) as exc:
-        raise ValueError(f"{name} must contain finite JSON-compatible values") from exc
+        raise ValueError(
+            f"{name} must contain finite JSON-compatible values") from exc
 
 
 def _fraction(value: Any, name: str) -> Fraction:
@@ -83,7 +84,8 @@ def _fraction(value: Any, name: str) -> Fraction:
     try:
         result = value if isinstance(value, Fraction) else Fraction(str(value))
     except (TypeError, ValueError, ZeroDivisionError) as exc:
-        raise ValueError(f"{name} must be a non-negative rational beat") from exc
+        raise ValueError(
+            f"{name} must be a non-negative rational beat") from exc
     if result < 0:
         raise ValueError(f"{name} must be a non-negative rational beat")
     return result
@@ -117,7 +119,8 @@ class PerformanceExecutionResult:
 
     def __post_init__(self) -> None:
         if not isinstance(self.project, ReawarpProject):
-            raise TypeError("performance execution result requires a ReawarpProject")
+            raise TypeError(
+                "performance execution result requires a ReawarpProject")
         if self.position_beats is not None:
             object.__setattr__(
                 self,
@@ -133,11 +136,13 @@ class PerformanceExecutionResult:
             if values is not None:
                 normalized = tuple(str(item).strip() for item in values)
                 if any(not item for item in normalized) or len(normalized) != len(set(normalized)):
-                    raise ValueError(f"{name} must contain unique non-empty IDs")
+                    raise ValueError(
+                        f"{name} must contain unique non-empty IDs")
                 object.__setattr__(self, name, normalized)
         if self.macro_state is not None:
             object.__setattr__(
-                self, "macro_state", _json_object(self.macro_state, "execution macro_state")
+                self, "macro_state", _json_object(
+                    self.macro_state, "execution macro_state")
             )
         if self.section_memory is not None:
             memory = (
@@ -150,7 +155,8 @@ class PerformanceExecutionResult:
             object.__setattr__(
                 self,
                 "budget_consumption",
-                _json_object(self.budget_consumption, "execution budget_consumption"),
+                _json_object(self.budget_consumption,
+                             "execution budget_consumption"),
             )
         object.__setattr__(
             self,
@@ -172,9 +178,11 @@ class PerformanceOperationRegistry:
             raise ValueError("performance operation identity cannot be empty")
         key = f"{operation}@{version}"
         if key in self._providers:
-            raise ValueError(f"performance operation already registered: {key}")
+            raise ValueError(
+                f"performance operation already registered: {key}")
         if any(character.isspace() for character in operation):
-            raise ValueError("performance operation ID cannot contain whitespace")
+            raise ValueError(
+                "performance operation ID cannot contain whitespace")
         self._providers[key] = provider
 
     def resolve(self, operation: str, version: str) -> PerformanceOperationProvider:
@@ -224,9 +232,11 @@ class PerformanceOperationRegistry:
                 "performance operation returned the committed input project"
             )
         if execution.project.sample_rate != project.sample_rate:
-            raise ValueError("performance operation cannot change the project sample rate")
+            raise ValueError(
+                "performance operation cannot change the project sample rate")
         if execution.project.frame_count != project.frame_count:
-            raise ValueError("performance operation cannot change the project frame count")
+            raise ValueError(
+                "performance operation cannot change the project frame count")
         return execution
 
 
@@ -285,7 +295,8 @@ class ReawarpPerformanceBackend:
         _cancelled(cancel_event, "initialisation")
         if brief.source_mode == "from_material":
             if source_project is None:
-                raise ValueError("source project is required for from_material sessions")
+                raise ValueError(
+                    "source project is required for from_material sessions")
             actual = project_fingerprint(source_project)
             if actual != brief.source_project_fingerprint:
                 raise ValueError(
@@ -294,7 +305,8 @@ class ReawarpPerformanceBackend:
             project = clone_project(source_project)
         else:
             if source_project is not None:
-                raise ValueError("from_scratch sessions cannot receive a source project")
+                raise ValueError(
+                    "from_scratch sessions cannot receive a source project")
             project = self.engine.generate(
                 config=brief.generation_config,
                 cancel_event=cancel_event,
@@ -303,7 +315,8 @@ class ReawarpPerformanceBackend:
         if not isinstance(project, ReawarpProject):
             raise TypeError("performance backend must create a ReawarpProject")
         if project is source_project:
-            raise RuntimeError("performance backend returned the read-only source project")
+            raise RuntimeError(
+                "performance backend returned the read-only source project")
         if project.sample_rate <= 0 or project.frame_count <= 0:
             raise ValueError("performance backend produced an empty project")
         return project
@@ -367,7 +380,8 @@ class ReawarpPerformanceBackend:
         if isinstance(sound_objects, Mapping):
             sound_object_ids = tuple(sorted(str(key) for key in sound_objects))
         elif isinstance(sound_objects, (list, tuple)):
-            sound_object_ids = tuple(sorted(str(item) for item in sound_objects))
+            sound_object_ids = tuple(sorted(str(item)
+                                     for item in sound_objects))
         else:
             sound_object_ids = ()
 
@@ -437,10 +451,12 @@ class PerformanceRunner:
         *,
         checkpoint_store: Any | None = None,
         checkpoint_interval: int = 4,
-        progress: Callable[[PerformanceState, PerformanceDecision | None], None] | None = None,
+        progress: Callable[[PerformanceState,
+                            PerformanceDecision | None], None] | None = None,
     ) -> None:
         if not isinstance(director, PerformanceDirector):
-            raise TypeError("performance runner requires a PerformanceDirector")
+            raise TypeError(
+                "performance runner requires a PerformanceDirector")
         if isinstance(checkpoint_interval, bool) or not isinstance(
             checkpoint_interval, int
         ) or checkpoint_interval < 1:
@@ -464,7 +480,8 @@ class PerformanceRunner:
         source_project: ReawarpProject | None = None,
         checkpoint_path: str | None = None,
         cancel_event: Any | None = None,
-        progress: Callable[[PerformanceState, PerformanceDecision | None], None] | None = None,
+        progress: Callable[[PerformanceState,
+                            PerformanceDecision | None], None] | None = None,
     ) -> PerformanceResult:
         if not isinstance(brief, PerformanceBrief):
             raise TypeError("brief must be a PerformanceBrief")
@@ -473,7 +490,8 @@ class PerformanceRunner:
         source_snapshot = None
         if brief.source_mode == "from_material":
             if source_project is None:
-                raise ValueError("source project is required for from_material sessions")
+                raise ValueError(
+                    "source project is required for from_material sessions")
             source_fingerprint = project_fingerprint(source_project)
             if source_fingerprint != brief.source_project_fingerprint:
                 raise ValueError(
@@ -481,9 +499,11 @@ class PerformanceRunner:
                 )
             source_snapshot = clone_project(source_project, readonly=True)
             if project_fingerprint(source_project) != source_fingerprint:
-                raise RuntimeError("source project changed while creating its snapshot")
+                raise RuntimeError(
+                    "source project changed while creating its snapshot")
         elif source_project is not None:
-            raise ValueError("from_scratch sessions cannot receive a source project")
+            raise ValueError(
+                "from_scratch sessions cannot receive a source project")
 
         _cancelled(cancel_event, "start")
         project = self.backend.create_initial_project(
@@ -492,9 +512,11 @@ class PerformanceRunner:
             cancel_event=cancel_event,
         )
         if source_snapshot is not None and project is source_snapshot:
-            raise RuntimeError("performance backend returned the read-only source snapshot")
+            raise RuntimeError(
+                "performance backend returned the read-only source snapshot")
         if source_project is not None and project_fingerprint(source_project) != source_fingerprint:
-            raise RuntimeError("performance backend mutated the original source project")
+            raise RuntimeError(
+                "performance backend mutated the original source project")
 
         from reawarp.composition.section_memory import SectionMemory
 
@@ -507,7 +529,8 @@ class PerformanceRunner:
             section_memory=SectionMemory().to_dict(),
             source_project_fingerprint=source_fingerprint,
             project_fingerprint=project_fingerprint(project),
-            budget_consumption={"decisions": 0, "sections": 0, "sections_seen": []},
+            budget_consumption={"decisions": 0,
+                                "sections": 0, "sections_seen": []},
         )
         return self._drive(
             project,
@@ -526,7 +549,8 @@ class PerformanceRunner:
         checkpoint_path: str,
         *,
         cancel_event: Any | None = None,
-        progress: Callable[[PerformanceState, PerformanceDecision | None], None] | None = None,
+        progress: Callable[[PerformanceState,
+                            PerformanceDecision | None], None] | None = None,
     ) -> PerformanceResult:
         project, state, record = self.checkpoint_store.load(checkpoint_path)
         brief = record.brief
@@ -700,17 +724,21 @@ class PerformanceRunner:
                     committed_project, brief, committed_state
                 )
                 if snapshot.performance_id != brief.performance_id:
-                    raise ValueError("backend snapshot belongs to a different performance")
+                    raise ValueError(
+                        "backend snapshot belongs to a different performance")
                 if snapshot.revision != committed_state.revision:
-                    raise ValueError("backend snapshot revision does not match committed state")
+                    raise ValueError(
+                        "backend snapshot revision does not match committed state")
                 current_fingerprint = project_fingerprint(committed_project)
                 if snapshot.project_fingerprint != current_fingerprint:
-                    raise ValueError("backend snapshot project fingerprint is stale")
+                    raise ValueError(
+                        "backend snapshot project fingerprint is stale")
                 if (
                     committed_state.project_fingerprint is not None
                     and committed_state.project_fingerprint != current_fingerprint
                 ):
-                    raise ValueError("committed project fingerprint does not match state")
+                    raise ValueError(
+                        "committed project fingerprint does not match state")
 
                 decision = self.director.next_decision(
                     brief, committed_state, snapshot
@@ -736,7 +764,8 @@ class PerformanceRunner:
                 applied = replace(decision, outcome="applied")
                 next_decisions = committed_decisions + (applied,)
                 if len(next_decisions) != committed_state.decision_index + 1:
-                    raise RuntimeError("performance decision history lost commit ordering")
+                    raise RuntimeError(
+                        "performance decision history lost commit ordering")
 
                 previous_section = committed_state.current_section_id
                 new_section = (
@@ -795,7 +824,8 @@ class PerformanceRunner:
                         else committed_state.section_memory
                     ),
                     decision_index=committed_state.decision_index + 1,
-                    decision_ids=committed_state.decision_ids + (applied.action_id,),
+                    decision_ids=committed_state.decision_ids +
+                    (applied.action_id,),
                     seed_counters=seed_counters,
                     project_fingerprint=candidate_fingerprint,
                     budget_consumption=budget,

@@ -40,7 +40,8 @@ def main() -> int:
             for name, audio in project.stems.items():
                 samples = np.asarray(audio)
                 if not np.isfinite(samples).all():
-                    raise RuntimeError(f"generated stem {name!r} is non-finite")
+                    raise RuntimeError(
+                        f"generated stem {name!r} is non-finite")
                 stem_records[name] = {
                     "frames": int(len(samples)),
                     "shape": list(samples.shape),

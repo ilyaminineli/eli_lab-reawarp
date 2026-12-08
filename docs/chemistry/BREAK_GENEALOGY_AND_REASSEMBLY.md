@@ -6,7 +6,7 @@
 
 ## 1. Musical objective
 
-The next CHEM-03 step moves from symbolic MIDI-like rupture events into actual imported break audio. The core question is no longer only *where should a note be added or removed?* It becomes *which source region is being reused, how has it been changed, and what does its return mean inside the reconstructed phrase?*
+The next CHEM-03 step moves from symbolic MIDI-like rupture events into actual imported break audio. The core question is no longer only _where should a note be added or removed?_ It becomes _which source region is being reused, how has it been changed, and what does its return mean inside the reconstructed phrase?_
 
 A fragment is not an anonymous audio chunk. It is a source-bound interval with a stable ID, exact start/end frame positions, measured transient character and a parent relationship. Reassembly is a sequence of decisions over those fragments. The source waveform remains the authority.
 
@@ -29,12 +29,12 @@ Each `BreakFragment` records:
 
 `plan_fragment_reassembly(...)` creates a deterministic, serializable recipe. `apply_fragment_reassembly(...)` renders it from the original source intervals and returns a placement-by-placement lineage map.
 
-| Mode | Behaviour | Intended musical effect |
-|---|---|---|
-| `cutup` | Keeps the first and last source fragments fixed; permutes the internal fragments | Make the break recognisable but structurally unfamiliar |
-| `fracture` | Splits the middle into two asymmetric clusters, varies their internal order and inserts deliberate silence | Turn the break into separated bursts with negative space |
-| `stutter_return` | Selects a short, high-crest source fragment, repeats it with an uneven duration contour, leaves a gap and resumes the remaining phrase | Create a local breakcore rupture with a readable return |
-| `reverse_call` | Places a reversed copy after its original source fragment | Make a source gesture answer itself |
+| Mode             | Behaviour                                                                                                                              | Intended musical effect                                  |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| `cutup`          | Keeps the first and last source fragments fixed; permutes the internal fragments                                                       | Make the break recognisable but structurally unfamiliar  |
+| `fracture`       | Splits the middle into two asymmetric clusters, varies their internal order and inserts deliberate silence                             | Turn the break into separated bursts with negative space |
+| `stutter_return` | Selects a short, high-crest source fragment, repeats it with an uneven duration contour, leaves a gap and resumes the remaining phrase | Create a local breakcore rupture with a readable return  |
+| `reverse_call`   | Places a reversed copy after its original source fragment                                                                              | Make a source gesture answer itself                      |
 
 All placement positions and durations are integer frame values. The default output duration is calculated from the chosen gestures; stutter and reverse-call arrangements may therefore be longer than the source. A caller can provide `output_frames`, but the budget must fit the complete recipe rather than silently truncating its return.
 

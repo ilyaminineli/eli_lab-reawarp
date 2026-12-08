@@ -47,9 +47,11 @@ class PerformanceDirector:
         if not isinstance(snapshot, PerformanceSnapshot):
             raise TypeError("snapshot must be a PerformanceSnapshot")
         if brief.performance_id != state.performance_id or state.performance_id != snapshot.performance_id:
-            raise ValueError("performance brief, state and snapshot IDs do not match")
+            raise ValueError(
+                "performance brief, state and snapshot IDs do not match")
         if state.status in {"completed", "cancelled", "failed"}:
-            raise ValueError(f"cannot make a decision for a {state.status} performance")
+            raise ValueError(
+                f"cannot make a decision for a {state.status} performance")
         if snapshot.revision != state.revision:
             raise ValueError(
                 "stale snapshot revision does not match performance state revision"
@@ -137,9 +139,11 @@ class PerformanceDirector:
         proposal: PerformanceActionProposal,
     ) -> None:
         if proposal.performance_id != brief.performance_id:
-            raise ValueError("policy proposal belongs to a different performance")
+            raise ValueError(
+                "policy proposal belongs to a different performance")
         if proposal.base_revision != state.revision:
-            raise ValueError("policy proposal was made against a stale revision")
+            raise ValueError(
+                "policy proposal was made against a stale revision")
         if proposal.source_fingerprint != snapshot.project_fingerprint:
             raise ValueError("policy proposal source fingerprint is stale")
         if not proposal.seed_stream.startswith("performance/"):
@@ -155,18 +159,23 @@ class PerformanceDirector:
         target = proposal.target_id
         if proposal.target_kind == "performance":
             if target not in {None, brief.performance_id}:
-                raise ValueError("performance-wide proposal has an invalid target")
+                raise ValueError(
+                    "performance-wide proposal has an invalid target")
         elif proposal.target_kind == "section":
             if target not in snapshot.section_ids:
-                raise ValueError(f"unknown performance section target: {target}")
+                raise ValueError(
+                    f"unknown performance section target: {target}")
         elif proposal.target_kind == "phrase":
             if target not in snapshot.phrase_ids:
-                raise ValueError(f"unknown performance phrase target: {target}")
+                raise ValueError(
+                    f"unknown performance phrase target: {target}")
             if target in set(brief.frozen_phrase_ids) | set(state.frozen_phrase_ids):
-                raise ValueError(f"cannot propose a mutation for frozen phrase {target!r}")
+                raise ValueError(
+                    f"cannot propose a mutation for frozen phrase {target!r}")
         elif proposal.target_kind == "role":
             if target not in brief.output_roles or target not in snapshot.active_roles:
-                raise ValueError(f"performance role is not active or enabled: {target}")
+                raise ValueError(
+                    f"performance role is not active or enabled: {target}")
             if target in set(brief.locked_roles) | set(state.locked_roles):
                 raise ValueError(f"cannot mutate locked role {target!r}")
         elif proposal.target_kind == "motif":
@@ -175,12 +184,13 @@ class PerformanceDirector:
             pinned = set(brief.pinned_motif_ids) | set(state.pinned_motif_ids)
             if target in pinned:
                 if "motif_identity" in proposal.changed_dimensions:
-                    raise ValueError(f"cannot alter pinned motif identity {target!r}")
+                    raise ValueError(
+                        f"cannot alter pinned motif identity {target!r}")
                 if "motif_identity" not in proposal.preserved_dimensions:
                     raise ValueError(
                         f"pinned motif identity must be explicitly preserved for {target!r}"
                     )
         elif proposal.target_kind == "sound_object":
             if target not in snapshot.active_sound_object_ids:
-                raise ValueError(f"unknown active sound-object target: {target}")
-
+                raise ValueError(
+                    f"unknown active sound-object target: {target}")

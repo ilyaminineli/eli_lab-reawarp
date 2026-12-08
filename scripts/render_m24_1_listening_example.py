@@ -31,9 +31,11 @@ def main() -> int:
         seed=242,
         diffuse_noise=0.025,
     )
-    rendered = convolve_partitioned(source, impulse, args.sample_rate, wet=0.68)
+    rendered = convolve_partitioned(
+        source, impulse, args.sample_rate, wet=0.68)
     write_wav(output / "m24_1_dry.wav", source, args.sample_rate)
-    write_wav(output / "m24_1_convolution.wav", rendered.audio, args.sample_rate)
+    write_wav(output / "m24_1_convolution.wav",
+              rendered.audio, args.sample_rate)
     print(f"wrote M24.1 listening pair to {output}")
     return 0
 

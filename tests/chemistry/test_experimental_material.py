@@ -155,7 +155,8 @@ def test_active_arrangement_import_updates_clip_and_is_undoable():
 
 def test_frozen_arrangement_clip_rejects_materialisation():
     source = create_arrangement(_score())
-    frozen = freeze_clip(source, ArrangementPlan.from_score(source).clips[0].clip_id)
+    frozen = freeze_clip(
+        source, ArrangementPlan.from_score(source).clips[0].clip_id)
 
     with pytest.raises(ValueError, match="frozen"):
         apply_experimental_material_to_arrangement(
@@ -194,6 +195,7 @@ def _weave_recipe():
     generated = build_polymetric_weave(
         0, 16, layers, seed=2468, max_events=4096
     )
+
     def layer_data(layer):
         return {
             "voice_id": layer.voice_id,
@@ -279,7 +281,8 @@ def test_saved_rupture_gesture_replays_from_its_source_snapshot():
         source_start_beats=Fraction(8), source_end_beats=Fraction(13),
         algorithm_id="rhythmic_rupture_grammar", algorithm_version=1,
         seed="archive-source",
-        recipe={"rupture_recipe": rupture.recipe.to_dict(), "source_kind": "test"},
+        recipe={"rupture_recipe": rupture.recipe.to_dict(),
+                "source_kind": "test"},
         source_snapshot_events=source_events,
     )
     record = committed.metadata[MATERIAL_METADATA_KEY][-1]
@@ -350,7 +353,8 @@ def test_arrangement_review_is_a_reversible_m33_audit_edit():
         arranged, material_id, "reject", "It weakens the phrase anchor."
     )
 
-    assert list_experimental_material_reviews(reviewed)[-1]["decision"] == "reject"
+    assert list_experimental_material_reviews(
+        reviewed)[-1]["decision"] == "reject"
     assert ArrangementPlan.from_score(reviewed).revision == 1
     restored = undo_arrangement_edit(reviewed)
     assert list_experimental_material_reviews(restored) == ()

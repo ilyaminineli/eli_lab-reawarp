@@ -35,7 +35,8 @@ def _as_fraction(
     try:
         result = value if isinstance(value, Fraction) else Fraction(str(value))
     except (TypeError, ValueError, ZeroDivisionError) as exc:
-        raise ValueError(f"{field_name} must be a rational beat value") from exc
+        raise ValueError(
+            f"{field_name} must be a rational beat value") from exc
     if positive and result <= 0:
         raise ValueError(f"{field_name} must be positive")
     return result
@@ -110,8 +111,10 @@ class PolymetricLayer:
 
         cycle = _as_fraction(self.cycle_beats, "cycle_beats", positive=True)
         phase = _as_fraction(self.phase_beats, "phase_beats")
-        drift = _as_fraction(self.phase_drift_per_cycle, "phase_drift_per_cycle")
-        duration = _as_fraction(self.duration_beats, "duration_beats", positive=True)
+        drift = _as_fraction(self.phase_drift_per_cycle,
+                             "phase_drift_per_cycle")
+        duration = _as_fraction(self.duration_beats,
+                                "duration_beats", positive=True)
         accent_steps = _step_indices(
             self.accent_step_indices, "accent_step_indices", self.steps_per_cycle
         )
@@ -121,11 +124,14 @@ class PolymetricLayer:
         pattern = euclidean_rhythm(
             self.pulses, self.steps_per_cycle, rotation=self.rotation
         )
-        active_steps = {index for index, active in enumerate(pattern) if active}
+        active_steps = {index for index,
+                        active in enumerate(pattern) if active}
         if not set(accent_steps).issubset(active_steps):
-            raise ValueError("accent_step_indices must identify Euclidean hits")
+            raise ValueError(
+                "accent_step_indices must identify Euclidean hits")
         if not set(protected_steps).issubset(active_steps):
-            raise ValueError("protected_step_indices must identify Euclidean hits")
+            raise ValueError(
+                "protected_step_indices must identify Euclidean hits")
 
         object.__setattr__(self, "cycle_beats", cycle)
         object.__setattr__(self, "phase_beats", phase)
@@ -133,10 +139,13 @@ class PolymetricLayer:
         object.__setattr__(self, "duration_beats", duration)
         object.__setattr__(self, "accent_step_indices", accent_steps)
         object.__setattr__(self, "protected_step_indices", protected_steps)
-        object.__setattr__(self, "velocity", _unit_interval(self.velocity, "velocity"))
-        object.__setattr__(self, "accent_boost", _unit_interval(self.accent_boost, "accent_boost"))
+        object.__setattr__(self, "velocity", _unit_interval(
+            self.velocity, "velocity"))
+        object.__setattr__(self, "accent_boost", _unit_interval(
+            self.accent_boost, "accent_boost"))
         object.__setattr__(
-            self, "velocity_jitter", _unit_interval(self.velocity_jitter, "velocity_jitter")
+            self, "velocity_jitter", _unit_interval(
+                self.velocity_jitter, "velocity_jitter")
         )
         object.__setattr__(
             self,
@@ -144,7 +153,8 @@ class PolymetricLayer:
             _unit_interval(self.dropout_probability, "dropout_probability"),
         )
         object.__setattr__(
-            self, "ghost_probability", _unit_interval(self.ghost_probability, "ghost_probability")
+            self, "ghost_probability", _unit_interval(
+                self.ghost_probability, "ghost_probability")
         )
         object.__setattr__(
             self,
@@ -218,7 +228,8 @@ def build_polymetric_weave(
     start = _as_fraction(start_beats, "start_beats")
     end = _as_fraction(end_beats, "end_beats")
     if start < 0 or end <= start:
-        raise ValueError("the beat window must satisfy 0 <= start_beats < end_beats")
+        raise ValueError(
+            "the beat window must satisfy 0 <= start_beats < end_beats")
     if isinstance(seed, bool) or not isinstance(seed, (int, str)):
         raise ValueError("seed must be an integer or string")
     if isinstance(seed, str) and not seed.strip():
@@ -226,7 +237,8 @@ def build_polymetric_weave(
     if isinstance(max_events, bool) or not isinstance(max_events, int):
         raise ValueError("max_events must be an integer")
     if not 1 <= max_events <= MAX_EVENT_BUDGET:
-        raise ValueError(f"max_events must be between 1 and {MAX_EVENT_BUDGET}")
+        raise ValueError(
+            f"max_events must be between 1 and {MAX_EVENT_BUDGET}")
 
     selected_layers = tuple(layers)
     if not selected_layers:
@@ -292,7 +304,8 @@ def build_polymetric_weave(
                         )
                     )
                     if decision_rng.random() < layer.ghost_probability:
-                        ghost_candidates.append((float(decision_rng.random()), step_index))
+                        ghost_candidates.append(
+                            (float(decision_rng.random()), step_index))
             ghost_candidates.sort(key=lambda item: (item[0], item[1]))
             selected_ghosts = {
                 step_index
@@ -316,7 +329,8 @@ def build_polymetric_weave(
                         dropped_pulses += 1
                         continue
 
-                local_onset = (phase + step_index * step_beats) % layer.cycle_beats
+                local_onset = (phase + step_index *
+                               step_beats) % layer.cycle_beats
                 onset = cycle_start + local_onset
                 if onset < start or onset >= end:
                     continue
@@ -326,7 +340,8 @@ def build_polymetric_weave(
 
                 velocity = layer.velocity
                 articulation = "ghost" if is_ghost else "default"
-                tags = ["chemistry", "polymetric", "ghost" if is_ghost else "pulse"]
+                tags = ["chemistry", "polymetric",
+                        "ghost" if is_ghost else "pulse"]
                 if active and step_index in accents:
                     velocity = min(1.0, velocity + layer.accent_boost)
                     articulation = "accent"

@@ -1,12 +1,10 @@
 """M46 wiring of the Performance workspace into the existing desktop shell."""
 
+from reawarp.ui.main_window import MainWindow
+from PySide6.QtWidgets import QApplication
 import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-
-from PySide6.QtWidgets import QApplication
-
-from reawarp.ui.main_window import MainWindow
 
 
 class _Policy:
@@ -60,7 +58,6 @@ def test_performance_capabilities_are_injected_through_explicit_registries():
     assert "integration_noop@1" in window.performance_page.operation_status.text()
 
     window.close()
-
 
 
 def test_main_window_registers_all_chemistry_m44_providers_in_real_services():

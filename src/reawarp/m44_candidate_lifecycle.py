@@ -70,15 +70,18 @@ def rhythm_candidate_to_phrase_batch(
         or source_phrase.roles != target_phrase.roles
         or source_phrase.motif_ids != target_phrase.motif_ids
     ):
-        raise ValueError("M44 rhythm candidate changed protected phrase identity")
+        raise ValueError(
+            "M44 rhythm candidate changed protected phrase identity")
 
-    source_events_by_id = {event.event_id: event for event in source_score.events}
+    source_events_by_id = {
+        event.event_id: event for event in source_score.events}
     source_ids = tuple(source_phrase.event_ids)
     target_ids = tuple(target_phrase.event_ids)
     target_id_set = set(target_ids)
     output_ids = {event.event_id for event in candidate.output_score.events}
     if not target_id_set.issubset(output_ids):
-        raise ValueError("M44 rhythm candidate phrase references missing output events")
+        raise ValueError(
+            "M44 rhythm candidate phrase references missing output events")
     outside_source = {
         event.event_id: event.to_dict()
         for event in source_score.events
@@ -90,7 +93,8 @@ def rhythm_candidate_to_phrase_batch(
         if event.event_id not in target_id_set
     }
     if outside_source != outside_output:
-        raise ValueError("M44 rhythm candidate changed events outside the target phrase")
+        raise ValueError(
+            "M44 rhythm candidate changed events outside the target phrase")
 
     seed_name = str(candidate.lineage.get("seed_stream") or (
         f"m44/{candidate.algorithm_id}/{candidate.phrase_id}/{candidate.seed}"
@@ -211,17 +215,20 @@ def break_candidate_to_variation_batch(
     ):
         raise ValueError("region_start_frame must be a non-negative integer")
     if candidate.source_sample_rate != base_project.sample_rate:
-        raise ValueError("break candidate sample rate does not match the base project")
+        raise ValueError(
+            "break candidate sample rate does not match the base project")
 
     source_stem = np.asarray(base_project.stems[stem], dtype=np.float32)
     region_end = region_start_frame + candidate.source_frame_count
     if region_end > len(source_stem):
-        raise ValueError("break candidate source region extends beyond the target stem")
+        raise ValueError(
+            "break candidate source region extends beyond the target stem")
     source_region = np.ascontiguousarray(
         source_stem[region_start_frame:region_end], dtype=np.float32
     )
     if audio_fingerprint(source_region, base_project.sample_rate) != candidate.source_sha256:
-        raise ValueError("break candidate source fingerprint no longer matches the project region")
+        raise ValueError(
+            "break candidate source fingerprint no longer matches the project region")
     output_audio = np.asarray(candidate.audio, dtype=np.float32)
     if (
         len(output_audio) != candidate.source_frame_count
@@ -231,7 +238,8 @@ def break_candidate_to_variation_batch(
             "break variation output must preserve the selected source region frame/channel shape"
         )
     if audio_fingerprint(output_audio, base_project.sample_rate) != candidate.output_sha256:
-        raise ValueError("break candidate output fingerprint does not match its audio")
+        raise ValueError(
+            "break candidate output fingerprint does not match its audio")
 
     frozen_fingerprint = project_fingerprint(base_project)
     project = clone_project(base_project)

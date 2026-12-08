@@ -368,7 +368,8 @@ class BreakListeningLabPage(QWidget):
         table = QTableWidget(0, len(headers))
         table.setHorizontalHeaderLabels(list(headers))
         table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
-        table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        table.setSelectionBehavior(
+            QAbstractItemView.SelectionBehavior.SelectRows)
         table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         table.setAlternatingRowColors(True)
         table.verticalHeader().setVisible(False)
@@ -403,7 +404,8 @@ class BreakListeningLabPage(QWidget):
             return
         item = self._bundled_break_by_path.get(str(value))
         if item is None:
-            self.status.setText("The selected bundled break is no longer available.")
+            self.status.setText(
+                "The selected bundled break is no longer available.")
             return
         self._activate_source(
             item.path,
@@ -452,7 +454,8 @@ class BreakListeningLabPage(QWidget):
                 f"Built-in break loaded · {family}{number} · {self._source_path.name}"
             )
         else:
-            self.status.setText(f"External source loaded · {self._source_path.name}")
+            self.status.setText(
+                f"External source loaded · {self._source_path.name}")
         self._update_source_state()
 
     def _mark_output_path_custom(self, _text: str) -> None:
@@ -492,7 +495,8 @@ class BreakListeningLabPage(QWidget):
             self.status.setText("Choose an existing PCM WAV source first.")
             return
         if self._source_path.suffix.lower() != ".wav":
-            self.status.setText("The current research renderer accepts PCM WAV only.")
+            self.status.setText(
+                "The current research renderer accepts PCM WAV only.")
             return
         output_text = self.output_path.text().strip()
         if not output_text:
@@ -523,7 +527,8 @@ class BreakListeningLabPage(QWidget):
         }
         source_path = self._source_path
         self._set_busy(True)
-        self.status.setText("Rendering the source, four gestures and the handoff comparison…")
+        self.status.setText(
+            "Rendering the source, four gestures and the handoff comparison…")
         worker = RenderWorker(
             lambda: run_source_break_listening_lab(
                 source_path, output_dir, **parameters
@@ -538,7 +543,8 @@ class BreakListeningLabPage(QWidget):
         self._worker = None
         self._set_busy(False)
         if not isinstance(result, dict):
-            self._render_failed("The listening service returned an invalid result.")
+            self._render_failed(
+                "The listening service returned an invalid result.")
             return
         try:
             manifest = json.loads(
@@ -546,7 +552,8 @@ class BreakListeningLabPage(QWidget):
             )
             tracks = list(result.get("tracks", ()))
             if len(tracks) != 6:
-                raise ValueError("Expected the source plus five reassembly renders.")
+                raise ValueError(
+                    "Expected the source plus five reassembly renders.")
         except (KeyError, OSError, json.JSONDecodeError, ValueError) as exc:
             self._render_failed(f"Listening set was incomplete: {exc}")
             return
@@ -557,16 +564,22 @@ class BreakListeningLabPage(QWidget):
                 track for track in tracks
                 if track.get("mode") == "source_reference"
             )
-            source_reference_path = output_dir / str(source_reference["filename"])
+            source_reference_path = output_dir / \
+                str(source_reference["filename"])
             source_audio, source_sample_rate = read_wav(source_reference_path)
-            expected_sample_rate = int(manifest.get("source", {}).get("sample_rate", 0))
-            expected_frames = int(manifest.get("source", {}).get("frame_count", 0))
+            expected_sample_rate = int(manifest.get(
+                "source", {}).get("sample_rate", 0))
+            expected_frames = int(manifest.get(
+                "source", {}).get("frame_count", 0))
             if source_sample_rate != expected_sample_rate:
-                raise ValueError("Source-reference sample rate does not match the manifest.")
+                raise ValueError(
+                    "Source-reference sample rate does not match the manifest.")
             if len(source_audio) != expected_frames:
-                raise ValueError("Source-reference frame count does not match the manifest.")
+                raise ValueError(
+                    "Source-reference frame count does not match the manifest.")
         except (KeyError, StopIteration, OSError, ValueError) as exc:
-            self._render_failed(f"Could not load matched source reference for A/B audition: {exc}")
+            self._render_failed(
+                f"Could not load matched source reference for A/B audition: {exc}")
             return
 
         self._source_audio = source_audio
@@ -577,7 +590,8 @@ class BreakListeningLabPage(QWidget):
         self._selected_track = None
         self.track_list.clear()
         for track in tracks:
-            item = QListWidgetItem(str(track.get("label", track.get("mode", "Track"))))
+            item = QListWidgetItem(
+                str(track.get("label", track.get("mode", "Track"))))
             item.setData(Qt.ItemDataRole.UserRole, track.get("mode"))
             item.setToolTip(str(track.get("description", "")))
             self.track_list.addItem(item)
@@ -590,7 +604,8 @@ class BreakListeningLabPage(QWidget):
             f"{str(result.get('source_fingerprint', ''))[:18]}…"
         )
         self._populate_fragments()
-        self.open_report_button.setEnabled(Path(result["report_path"]).is_file())
+        self.open_report_button.setEnabled(
+            Path(result["report_path"]).is_file())
         self.open_folder_button.setEnabled(Path(result["output_dir"]).is_dir())
         self.save_review_button.setEnabled(True)
         self.status.setText(
@@ -661,7 +676,8 @@ class BreakListeningLabPage(QWidget):
         track = tracks[row]
         self._selected_track = track
         try:
-            audio_path = Path(self._result["output_dir"]) / str(track["filename"])
+            audio_path = Path(
+                self._result["output_dir"]) / str(track["filename"])
             audio, sample_rate = read_wav(audio_path)
         except (KeyError, OSError, ValueError) as exc:
             self.status.setText(f"Could not load selected render: {exc}")
@@ -678,7 +694,8 @@ class BreakListeningLabPage(QWidget):
         })
         self.preview.set_audio(audio, sample_rate, markers)
         level = track.get("level", {})
-        match = str(level.get("match_status", "unknown")).replace("-", " ").upper()
+        match = str(level.get("match_status", "unknown")
+                    ).replace("-", " ").upper()
         delta = float(level.get("level_delta_db", 0.0))
         gaps = track.get("gaps", [])
         gap_ms = sum(
@@ -687,7 +704,8 @@ class BreakListeningLabPage(QWidget):
         )
         transitions = track.get("transitions", [])
         crossfade_ms = sum(
-            max(0, int(item.get("end_frame", 0)) - int(item.get("start_frame", 0)))
+            max(0, int(item.get("end_frame", 0)) -
+                int(item.get("start_frame", 0)))
             / sample_rate * 1000.0
             for item in transitions
         )
@@ -794,7 +812,8 @@ class BreakListeningLabPage(QWidget):
             or output_end <= output_start
             or output_end > len(self._current_audio)
         ):
-            self.status.setText("Selected lineage placement has invalid frame bounds.")
+            self.status.setText(
+                "Selected lineage placement has invalid frame bounds.")
             return None
         source_fragment = np.ascontiguousarray(
             self._source_audio[source_start:source_end]
@@ -829,13 +848,15 @@ class BreakListeningLabPage(QWidget):
         buffers = self._get_fragment_a_b_buffers()
         if buffers is None:
             return
-        self._start_fragment_audition(buffers[0], "Playing A · matched source-reference fragment.")
+        self._start_fragment_audition(
+            buffers[0], "Playing A · matched source-reference fragment.")
 
     def _play_output_fragment(self) -> None:
         buffers = self._get_fragment_a_b_buffers()
         if buffers is None:
             return
-        self._start_fragment_audition(buffers[1], "Playing B · reassembled output placement.")
+        self._start_fragment_audition(
+            buffers[1], "Playing B · reassembled output placement.")
 
     def _play_ab_pair(self) -> None:
         buffers = self._get_fragment_a_b_buffers()
@@ -843,14 +864,17 @@ class BreakListeningLabPage(QWidget):
             return
         source, output = buffers
         if source.ndim == 1:
-            gap = np.zeros(max(1, round(self._current_sample_rate * 0.20)), dtype=np.float32)
+            gap = np.zeros(
+                max(1, round(self._current_sample_rate * 0.20)), dtype=np.float32)
         else:
             gap = np.zeros(
-                (max(1, round(self._current_sample_rate * 0.20)), source.shape[1]),
+                (max(1, round(self._current_sample_rate * 0.20)),
+                 source.shape[1]),
                 dtype=np.float32,
             )
         pair = np.concatenate((source, gap, output), axis=0)
-        self._start_fragment_audition(pair, "Playing A → B · source fragment, then its reassembled placement.")
+        self._start_fragment_audition(
+            pair, "Playing A → B · source fragment, then its reassembled placement.")
 
     def _play_selected(self) -> None:
         if self._current_audio is None:
@@ -866,7 +890,8 @@ class BreakListeningLabPage(QWidget):
             return
         self.stop_button.setEnabled(True)
         if self._selected_track:
-            self.status.setText(f"Playing {self._selected_track.get('label', 'render')}.")
+            self.status.setText(
+                f"Playing {self._selected_track.get('label', 'render')}.")
 
     def _stop_playback(self) -> None:
         try:
@@ -875,7 +900,8 @@ class BreakListeningLabPage(QWidget):
             pass
         self.stop_button.setEnabled(False)
         if self._selected_track:
-            self.status.setText(f"Selected · {self._selected_track.get('label', 'render')}.")
+            self.status.setText(
+                f"Selected · {self._selected_track.get('label', 'render')}.")
 
     def _save_review(self) -> None:
         if self._result is None:
@@ -896,7 +922,8 @@ class BreakListeningLabPage(QWidget):
         destination = output_dir / "listening_evaluation.json"
         try:
             destination.write_text(
-                json.dumps(payload, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
+                json.dumps(payload, indent=2, ensure_ascii=False,
+                           allow_nan=False) + "\n",
                 encoding="utf-8",
             )
         except OSError as exc:

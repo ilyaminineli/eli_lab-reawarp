@@ -30,7 +30,8 @@ def main() -> int:
         )
     )
     if not np.isfinite(result.audio).all():
-        raise RuntimeError("M24.4 nonlinear processor returned non-finite audio")
+        raise RuntimeError(
+            "M24.4 nonlinear processor returned non-finite audio")
     write_report(
         args.output,
         {

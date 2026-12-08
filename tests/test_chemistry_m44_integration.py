@@ -228,7 +228,8 @@ class FakeBreakResearchAPI:
         self, genealogy, recipe, *, edge_fade_ms=1.5
     ):
         self.calls.append(("apply", edge_fade_ms))
-        audio = np.asarray(genealogy.source_audio[::-1], dtype=np.float32).copy()
+        audio = np.asarray(
+            genealogy.source_audio[::-1], dtype=np.float32).copy()
         return SimpleNamespace(
             audio=audio,
             recipe=recipe,

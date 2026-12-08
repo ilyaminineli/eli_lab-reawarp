@@ -46,7 +46,6 @@ def test_missing_break_collection_is_an_empty_catalogue(tmp_path):
     assert break_family_counts(tmp_path / "missing") == {}
 
 
-
 def test_representative_recordings_from_each_family_render_complete_listening_sets(tmp_path):
     records = discover_bundled_breaks()
     for family in ("org_2", "org_3", "warp_1"):

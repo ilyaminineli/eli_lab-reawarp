@@ -97,26 +97,32 @@ class BreakMutationSpec:
             raise ValueError(
                 f"unsupported break mutation spec schema version: {self.schema_version}"
             )
-        object.__setattr__(self, "algorithm_id", _text(self.algorithm_id, "algorithm_id"))
+        object.__setattr__(self, "algorithm_id", _text(
+            self.algorithm_id, "algorithm_id"))
         object.__setattr__(
-            self, "algorithm_version", _text(self.algorithm_version, "algorithm_version")
+            self, "algorithm_version", _text(
+                self.algorithm_version, "algorithm_version")
         )
         if isinstance(self.seed, bool) or not isinstance(self.seed, int) or self.seed < 0:
-            raise ValueError("break mutation seed must be a non-negative integer")
+            raise ValueError(
+                "break mutation seed must be a non-negative integer")
         windows = []
         for item in self.source_windows:
             if not isinstance(item, (tuple, list)) or len(item) != 2:
-                raise ValueError("source windows must contain start/end frame pairs")
+                raise ValueError(
+                    "source windows must contain start/end frame pairs")
             start, end = item
             if (
                 isinstance(start, bool) or not isinstance(start, int)
                 or isinstance(end, bool) or not isinstance(end, int)
                 or start < 0 or end <= start
             ):
-                raise ValueError("source windows must be non-empty positive frame ranges")
+                raise ValueError(
+                    "source windows must be non-empty positive frame ranges")
             windows.append((start, end))
         if not windows:
-            raise ValueError("break mutation requires at least one source window")
+            raise ValueError(
+                "break mutation requires at least one source window")
         if len(windows) != len(set(windows)):
             raise ValueError("source windows must be unique")
         if isinstance(self.max_output_frames, bool) or not isinstance(self.max_output_frames, int) or self.max_output_frames < 1:
@@ -127,7 +133,8 @@ class BreakMutationSpec:
             "recipe",
             _json_object(self.recipe, "break mutation recipe"),
         )
-        lineage = tuple(_text(item, "parent lineage ID") for item in self.parent_lineage)
+        lineage = tuple(_text(item, "parent lineage ID")
+                        for item in self.parent_lineage)
         if len(lineage) != len(set(lineage)):
             raise ValueError("parent lineage IDs must be unique")
         object.__setattr__(self, "parent_lineage", lineage)
@@ -159,7 +166,8 @@ class BreakFragmentPlacement:
     ancestry: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "fragment_id", _text(self.fragment_id, "fragment_id"))
+        object.__setattr__(self, "fragment_id", _text(
+            self.fragment_id, "fragment_id"))
         object.__setattr__(
             self,
             "placement_id",
@@ -169,7 +177,8 @@ class BreakFragmentPlacement:
                 "placement_id",
             ),
         )
-        ancestry = tuple(_text(item, "fragment ancestry ID") for item in self.ancestry)
+        ancestry = tuple(_text(item, "fragment ancestry ID")
+                         for item in self.ancestry)
         if not ancestry:
             ancestry = (self.fragment_id,)
         object.__setattr__(self, "ancestry", ancestry)
@@ -184,7 +193,8 @@ class BreakFragmentPlacement:
             raise ValueError("fragment source range must be non-empty")
         if self.output_end_frame <= self.output_start_frame:
             raise ValueError("fragment output range must be non-empty")
-        object.__setattr__(self, "transform", _text(self.transform, "fragment transform"))
+        object.__setattr__(self, "transform", _text(
+            self.transform, "fragment transform"))
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -209,20 +219,24 @@ class BreakEvolutionOutput:
 
     def __post_init__(self) -> None:
         if not isinstance(self.audio, np.ndarray):
-            raise TypeError("break evolution output audio must be a NumPy array")
+            raise TypeError(
+                "break evolution output audio must be a NumPy array")
         placements = tuple(
             item if isinstance(item, BreakFragmentPlacement)
             else BreakFragmentPlacement(**dict(item))
             for item in self.placements
         )
         if not placements:
-            raise ValueError("break evolution output requires fragment lineage placements")
+            raise ValueError(
+                "break evolution output requires fragment lineage placements")
         ids = [item.placement_id for item in placements]
         if len(ids) != len(set(ids)):
-            raise ValueError("placement IDs must be unique within a reassembly output")
+            raise ValueError(
+                "placement IDs must be unique within a reassembly output")
         object.__setattr__(self, "placements", placements)
         object.__setattr__(
-            self, "diagnostics", _json_object(self.diagnostics, "break diagnostics")
+            self, "diagnostics", _json_object(
+                self.diagnostics, "break diagnostics")
         )
 
 
@@ -252,7 +266,8 @@ class BreakEvolutionRegistry:
         version = _text(provider.algorithm_version, "algorithm_version")
         key = f"{algorithm_id}@{version}"
         if key in self._providers:
-            raise ValueError(f"break evolution provider already registered: {key}")
+            raise ValueError(
+                f"break evolution provider already registered: {key}")
         self._providers[key] = provider
 
     def resolve(self, algorithm_id: str, algorithm_version: str) -> BreakEvolutionProvider:
@@ -292,24 +307,30 @@ class BreakEvolutionCandidate:
     def __post_init__(self) -> None:
         audio = _audio(self.audio, "break candidate audio").copy()
         if len(audio) != self.output_frame_count:
-            raise ValueError("break candidate audio frame count does not match metadata")
+            raise ValueError(
+                "break candidate audio frame count does not match metadata")
         channels = 1 if audio.ndim == 1 else int(audio.shape[1])
         if channels != self.channels:
-            raise ValueError("break candidate audio channel count does not match metadata")
+            raise ValueError(
+                "break candidate audio channel count does not match metadata")
         if audio_fingerprint(audio, self.output_sample_rate) != self.output_sha256:
-            raise ValueError("break candidate output SHA-256 does not match its audio")
+            raise ValueError(
+                "break candidate output SHA-256 does not match its audio")
         placements = tuple(self.placements)
         placement_ids = [item.placement_id for item in placements]
         if not placements or len(placement_ids) != len(set(placement_ids)):
-            raise ValueError("break candidate placement lineage must be non-empty and unique")
+            raise ValueError(
+                "break candidate placement lineage must be non-empty and unique")
         audio.setflags(write=False)
         object.__setattr__(self, "audio", audio)
         object.__setattr__(self, "placements", placements)
-        object.__setattr__(self, "recipe", _json_object(self.recipe, "break candidate recipe"))
+        object.__setattr__(self, "recipe", _json_object(
+            self.recipe, "break candidate recipe"))
         object.__setattr__(
             self,
             "parent_lineage",
-            tuple(_text(item, "parent lineage ID") for item in self.parent_lineage),
+            tuple(_text(item, "parent lineage ID")
+                  for item in self.parent_lineage),
         )
         object.__setattr__(
             self,
@@ -359,15 +380,18 @@ class BreakEvolutionService:
         cancel_event: Any | None = None,
     ) -> BreakEvolutionCandidate:
         if isinstance(sample_rate, bool) or not isinstance(sample_rate, int) or sample_rate <= 0:
-            raise ValueError("break evolution sample_rate must be a positive integer")
+            raise ValueError(
+                "break evolution sample_rate must be a positive integer")
         if not isinstance(spec, BreakMutationSpec):
             raise TypeError("break evolution spec must be a BreakMutationSpec")
         source = _audio(source_audio, "break evolution source")
         source_hash = audio_fingerprint(source, sample_rate)
         if any(end > len(source) for _start, end in spec.source_windows):
-            raise ValueError("source window extends beyond the source audio buffer")
+            raise ValueError(
+                "source window extends beyond the source audio buffer")
         self._check_cancel(cancel_event, "start")
-        provider = self.registry.resolve(spec.algorithm_id, spec.algorithm_version)
+        provider = self.registry.resolve(
+            spec.algorithm_id, spec.algorithm_version)
 
         provider_source = source.copy()
         provider_source.setflags(write=False)
@@ -380,19 +404,24 @@ class BreakEvolutionService:
         )
         self._check_cancel(cancel_event, "provider")
         if audio_fingerprint(source_audio, sample_rate) != source_hash:
-            raise RuntimeError("break evolution provider mutated the original source audio")
+            raise RuntimeError(
+                "break evolution provider mutated the original source audio")
         if audio_fingerprint(provider_source, sample_rate) != provider_source_hash:
-            raise RuntimeError("break evolution provider mutated source snapshot")
+            raise RuntimeError(
+                "break evolution provider mutated source snapshot")
         if not isinstance(result, BreakEvolutionOutput):
-            raise TypeError("break evolution provider must return BreakEvolutionOutput")
+            raise TypeError(
+                "break evolution provider must return BreakEvolutionOutput")
 
         output = _audio(result.audio, "break evolution output")
         if np.shares_memory(output, source) or np.shares_memory(output, provider_source):
-            raise ValueError("break evolution output must be detached from source audio")
+            raise ValueError(
+                "break evolution output must be detached from source audio")
         source_channels = 1 if source.ndim == 1 else source.shape[1]
         output_channels = 1 if output.ndim == 1 else output.shape[1]
         if output_channels != source_channels:
-            raise ValueError("break evolution output channel count must match source")
+            raise ValueError(
+                "break evolution output channel count must match source")
         if len(output) > spec.max_output_frames:
             raise ValueError(
                 f"break evolution output frame budget exceeded: {len(output)} > {spec.max_output_frames}"

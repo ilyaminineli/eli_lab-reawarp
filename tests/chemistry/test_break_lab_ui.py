@@ -1,3 +1,5 @@
+from reawarp.ui.pages.break_listening_lab import BreakListeningLabPage
+from PySide6.QtWidgets import QApplication, QTableWidgetItem
 import json
 import os
 
@@ -6,9 +8,6 @@ import pytest
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 PySide6 = pytest.importorskip("PySide6")
-from PySide6.QtWidgets import QApplication, QTableWidgetItem
-
-from reawarp.ui.pages.break_listening_lab import BreakListeningLabPage
 
 
 class _FakePlayer:
@@ -41,7 +40,8 @@ def _page_with_selected_fragment(qapp):
     page = BreakListeningLabPage(player)
     page._source_audio = np.arange(24, dtype=np.float32).reshape(-1, 1)
     page._source_sample_rate = 8_000
-    page._current_audio = (100 + np.arange(24, dtype=np.float32)).reshape(-1, 1)
+    page._current_audio = (
+        100 + np.arange(24, dtype=np.float32)).reshape(-1, 1)
     page._current_sample_rate = 8_000
     page._selected_track = {
         "mode": "reverse_call",
@@ -78,7 +78,8 @@ def test_play_a_uses_original_source_frames_and_source_sample_rate(qapp):
 
     page._play_source_fragment()
 
-    np.testing.assert_array_equal(player.audio, np.arange(2, 7, dtype=np.float32))
+    np.testing.assert_array_equal(
+        player.audio, np.arange(2, 7, dtype=np.float32))
     assert player.sample_rate == 8_000
     page.close()
 
@@ -134,6 +135,7 @@ def test_a_b_controls_disable_for_the_unchanged_source_reference(qapp):
     assert not page.play_ab_pair_button.isEnabled()
     page.close()
 
+
 def test_render_finished_uses_level_matched_source_reference_for_side_a(qapp, tmp_path):
     from reawarp.export.wav import write_wav
 
@@ -150,7 +152,8 @@ def test_render_finished_uses_level_matched_source_reference_for_side_a(qapp, tm
         8_000,
         bit_depth=24,
     )
-    modes = ("source_reference", "cutup", "fracture", "stutter_return", "reverse_call", "cutup_crossfade")
+    modes = ("source_reference", "cutup", "fracture",
+             "stutter_return", "reverse_call", "cutup_crossfade")
     tracks = []
     for index, mode in enumerate(modes):
         filename = (
@@ -159,7 +162,8 @@ def test_render_finished_uses_level_matched_source_reference_for_side_a(qapp, tm
             else f"{index}_{mode}.wav"
         )
         if mode != "source_reference":
-            write_wav(output_dir / filename, matched_reference, 8_000, bit_depth=24)
+            write_wav(output_dir / filename,
+                      matched_reference, 8_000, bit_depth=24)
         tracks.append(
             {
                 "mode": mode,
@@ -207,7 +211,7 @@ def test_render_finished_uses_level_matched_source_reference_for_side_a(qapp, tm
         }
     )
 
-    np.testing.assert_allclose(page._source_audio[:, 0], matched_reference, atol=1e-6)
+    np.testing.assert_allclose(
+        page._source_audio[:, 0], matched_reference, atol=1e-6)
     assert not np.allclose(page._source_audio[:, 0], original)
     page.close()
-

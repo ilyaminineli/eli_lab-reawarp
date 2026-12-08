@@ -109,7 +109,8 @@ class PerformancePage(QWidget):
         self.duration.setDecimals(1)
         self.duration.setSingleStep(1.0)
         self.duration.setValue(30.0)
-        self.duration.setToolTip("Offline session duration, capped at 180 seconds.")
+        self.duration.setToolTip(
+            "Offline session duration, capped at 180 seconds.")
         session_form.addRow("Duration / sec", self.duration)
 
         self.seed = QSpinBox()
@@ -173,7 +174,8 @@ class PerformancePage(QWidget):
         monitor_layout = QVBoxLayout(monitor)
         monitor_layout.setContentsMargins(0, 0, 0, 0)
 
-        capabilities_group = QGroupBox("AVAILABLE POLICY / EXECUTION PROVIDERS")
+        capabilities_group = QGroupBox(
+            "AVAILABLE POLICY / EXECUTION PROVIDERS")
         capabilities_layout = QVBoxLayout(capabilities_group)
         self.capabilities_status = QLabel()
         self.capabilities_status.setWordWrap(True)
@@ -264,9 +266,11 @@ class PerformancePage(QWidget):
             str(item).strip().upper() for item in available_profiles
         }
         self._available_operations = tuple(
-            sorted({str(item).strip() for item in available_operations if str(item).strip()})
+            sorted({str(item).strip()
+                   for item in available_operations if str(item).strip()})
         )
-        missing_profiles = sorted(PERFORMANCE_PROFILES - self._available_profiles)
+        missing_profiles = sorted(
+            PERFORMANCE_PROFILES - self._available_profiles)
         self.profile_status.setText(
             "POLICY PROFILES: "
             + (
@@ -410,7 +414,8 @@ class PerformancePage(QWidget):
         for decision in result.record.decisions:
             self.add_decision(decision)
         if result.checkpoint_path is not None:
-            self.checkpoint_path.setText(str(Path(result.checkpoint_path).parent.parent))
+            self.checkpoint_path.setText(
+                str(Path(result.checkpoint_path).parent.parent))
         self.promote_button.setEnabled(result.state.status == "completed")
         self.status.setText(
             f"PERFORMANCE {result.state.status.upper()}  ·  "
@@ -462,7 +467,8 @@ class PerformancePage(QWidget):
                 "No production execution operations are registered. No fallback algorithm will be used."
             )
         elif self.source_mode.currentData() == "from_material" and not self._source_available:
-            self.status.setText("Load a project before starting from existing material.")
+            self.status.setText(
+                "Load a project before starting from existing material.")
 
     def _browse_checkpoint(self) -> None:
         start = self.checkpoint_path.text().strip() or str(Path.home())
@@ -496,4 +502,5 @@ class PerformancePage(QWidget):
     def _resume(self) -> None:
         if self._busy or not self._can_resume():
             return
-        self.resumeRequested.emit(str(Path(self.checkpoint_path.text()).expanduser()))
+        self.resumeRequested.emit(
+            str(Path(self.checkpoint_path.text()).expanduser()))

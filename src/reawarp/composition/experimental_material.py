@@ -30,7 +30,8 @@ def _beat(value: Any, name: str, *, positive: bool = False) -> Fraction:
     try:
         result = as_fraction(value)
     except (TypeError, ValueError, ZeroDivisionError) as exc:
-        raise ValueError(f"{name} must be an exact rational beat value") from exc
+        raise ValueError(
+            f"{name} must be an exact rational beat value") from exc
     if result < 0 or (positive and result <= 0):
         qualifier = "positive" if positive else "non-negative"
         raise ValueError(f"{name} must be {qualifier}")
@@ -40,10 +41,12 @@ def _beat(value: Any, name: str, *, positive: bool = False) -> Fraction:
 def _json_snapshot(value: Any, name: str) -> Any:
     try:
         return json.loads(
-            json.dumps(value, sort_keys=True, ensure_ascii=False, allow_nan=False)
+            json.dumps(value, sort_keys=True,
+                       ensure_ascii=False, allow_nan=False)
         )
     except (TypeError, ValueError) as exc:
-        raise ValueError(f"{name} must be finite JSON-compatible data") from exc
+        raise ValueError(
+            f"{name} must be finite JSON-compatible data") from exc
 
 
 def _fingerprint(value: Any) -> str:
@@ -125,7 +128,8 @@ def apply_experimental_material_to_phrase(
         )
     )
     if not material_events:
-        raise ValueError("the selected gesture contains no audible events in its source window")
+        raise ValueError(
+            "the selected gesture contains no audible events in its source window")
     material_ids = [item.event_id for item in material_events]
     if len(material_ids) != len(set(material_ids)):
         raise ValueError("gesture event IDs must be unique")
@@ -183,7 +187,8 @@ def apply_experimental_material_to_phrase(
                 onset_beats=phrase.start_beats + local_onset * scale,
                 duration_beats=clipped_duration * scale,
                 source_id=event.source_id or event.event_id,
-                tags=tuple(dict.fromkeys((*event.tags, "experimental_material"))),
+                tags=tuple(dict.fromkeys(
+                    (*event.tags, "experimental_material"))),
             )
         )
 
@@ -210,7 +215,8 @@ def apply_experimental_material_to_phrase(
     else:
         retained_events = tuple(score.events)
         phrase_event_ids = tuple(
-            dict.fromkeys((*phrase.event_ids, *(item.event_id for item in mapped_events)))
+            dict.fromkeys(
+                (*phrase.event_ids, *(item.event_id for item in mapped_events)))
         )
 
     updated_phrase = replace(phrase, event_ids=phrase_event_ids)
@@ -307,7 +313,8 @@ def list_experimental_materials(score: Score) -> tuple[dict[str, Any], ...]:
         record = _json_snapshot(raw, "experimental material record")
         identifier = str(record.get("material_id", "")).strip()
         if not identifier or identifier in identifiers:
-            raise ValueError("experimental material IDs must be unique and non-empty")
+            raise ValueError(
+                "experimental material IDs must be unique and non-empty")
         identifiers.add(identifier)
         records.append(record)
     return tuple(records)
@@ -369,7 +376,8 @@ def replay_experimental_material(
         _event_payload(source_events) if source_events else recipe
     )
     if actual_source_fingerprint != record.get("source_fingerprint"):
-        raise ValueError("saved gesture source snapshot/recipe fingerprint mismatch")
+        raise ValueError(
+            "saved gesture source snapshot/recipe fingerprint mismatch")
 
     if (
         not target_phrase_id
@@ -399,11 +407,13 @@ def replay_experimental_material(
         if int(recipe.get("algorithm_version", 0)) != algorithm_version:
             raise ValueError("polymetric recipe version mismatch")
         if recipe.get("seed") != seed:
-            raise ValueError("polymetric recipe seed does not match its archive record")
+            raise ValueError(
+                "polymetric recipe seed does not match its archive record")
         recipe_start = _beat(recipe.get("start_beats"), "weave start")
         recipe_end = _beat(recipe.get("end_beats"), "weave end", positive=True)
         if (recipe_start, recipe_end) != (start, end):
-            raise ValueError("polymetric recipe window does not match its archive record")
+            raise ValueError(
+                "polymetric recipe window does not match its archive record")
         raw_layers = recipe.get("layers")
         if not isinstance(raw_layers, list) or not raw_layers:
             raise ValueError("polymetric recipe has no rhythmic layers")
@@ -432,7 +442,8 @@ def replay_experimental_material(
         ).events
         variant = str(recipe.get("variant", ""))
         if variant not in {"before", "after"}:
-            raise ValueError("polymetric recipe has an unknown selected variant")
+            raise ValueError(
+                "polymetric recipe has an unknown selected variant")
         selected = before if variant == "before" else after
 
     elif algorithm_id == "rhythmic_rupture_grammar":
@@ -449,32 +460,40 @@ def replay_experimental_material(
             )
         recipe_data = recipe.get("rupture_recipe")
         if not isinstance(recipe_data, dict):
-            raise ValueError("saved rupture gesture has no serialisable rupture recipe")
+            raise ValueError(
+                "saved rupture gesture has no serialisable rupture recipe")
         rupture_recipe = RuptureRecipe.from_dict(recipe_data)
         if rupture_recipe.seed != seed:
-            raise ValueError("rupture recipe seed does not match its archive record")
+            raise ValueError(
+                "rupture recipe seed does not match its archive record")
         if (rupture_recipe.start_beats, rupture_recipe.end_beats) != (start, end):
-            raise ValueError("rupture recipe window does not match its archive record")
+            raise ValueError(
+                "rupture recipe window does not match its archive record")
         if not source_events:
-            raise ValueError("source-bound rupture cannot be replayed without its source snapshot")
+            raise ValueError(
+                "source-bound rupture cannot be replayed without its source snapshot")
         before = source_events
         applied = apply_rhythmic_rupture(source_events, rupture_recipe)
         after = applied.events
         selected = after
 
     else:
-        raise ValueError(f"no replay adapter is registered for algorithm: {algorithm_id}")
+        raise ValueError(
+            f"no replay adapter is registered for algorithm: {algorithm_id}")
 
     if _fingerprint(_event_payload(selected)) != record.get("material_fingerprint"):
-        raise ValueError("replayed gesture does not match its saved material fingerprint")
+        raise ValueError(
+            "replayed gesture does not match its saved material fingerprint")
 
     applied_data = record.get("material_events", [])
     applied_ids = record.get("material_event_ids", [])
     if not isinstance(applied_data, list) or not isinstance(applied_ids, list):
         raise ValueError("saved applied event snapshot is malformed")
-    applied_events = tuple(MusicalEvent.from_dict(item) for item in applied_data)
+    applied_events = tuple(MusicalEvent.from_dict(item)
+                           for item in applied_data)
     if [item.event_id for item in applied_events] != applied_ids:
-        raise ValueError("saved applied event IDs do not match their event snapshot")
+        raise ValueError(
+            "saved applied event IDs do not match their event snapshot")
     applied_fingerprint = record.get("applied_event_fingerprint")
     if applied_fingerprint and _fingerprint(
         [item.to_dict() for item in applied_events]
@@ -501,12 +520,14 @@ def replay_experimental_material(
 
     target_window = record.get("target_window", {})
     target_start = _beat(target_window.get("start_beats"), "target start")
-    target_end = _beat(target_window.get("end_beats"), "target end", positive=True)
+    target_end = _beat(target_window.get("end_beats"),
+                       "target end", positive=True)
     if target_end <= target_start or any(
         item.onset_beats < target_start or item.end_beats > target_end
         for item in applied_events
     ):
-        raise ValueError("saved applied events fall outside their target phrase window")
+        raise ValueError(
+            "saved applied events fall outside their target phrase window")
 
     return ExperimentalMaterialReplay(
         material_id=record["material_id"],
@@ -539,7 +560,8 @@ def record_experimental_material_review(
     note = str(notes).strip()
     if status not in MATERIAL_REVIEW_DECISIONS:
         raise ValueError(
-            "review decision must be one of: " + ", ".join(sorted(MATERIAL_REVIEW_DECISIONS))
+            "review decision must be one of: " +
+            ", ".join(sorted(MATERIAL_REVIEW_DECISIONS))
         )
     if len(note) > 2_000:
         raise ValueError("review notes cannot exceed 2000 characters")
@@ -547,7 +569,8 @@ def record_experimental_material_review(
     if not any(item["material_id"] == identifier for item in records):
         raise ValueError(f"unknown experimental material: {identifier}")
     history = list(list_experimental_material_reviews(score))
-    revision = 1 + sum(item.get("material_id") == identifier for item in history)
+    revision = 1 + sum(item.get("material_id") ==
+                       identifier for item in history)
     history.append(
         {
             "review_id": "review-" + secrets.token_hex(8),

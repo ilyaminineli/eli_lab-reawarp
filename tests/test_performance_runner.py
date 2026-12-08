@@ -241,7 +241,8 @@ def test_cancel_during_operation_discards_uncommitted_candidate_and_saves_safe_s
     )
     assert restored_state == result.state
     assert restored_record == result.record
-    assert project_fingerprint(restored_project) == project_fingerprint(result.project)
+    assert project_fingerprint(
+        restored_project) == project_fingerprint(result.project)
 
 
 def test_resume_continues_from_last_committed_decision_without_repeating_it(

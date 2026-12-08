@@ -153,7 +153,6 @@ def test_checkpoint_rejects_project_fingerprint_mismatch(
         store.load_latest(root)
 
 
-
 def test_new_state_at_same_revision_publishes_a_distinct_checkpoint(
     small_project, tmp_path
 ) -> None:

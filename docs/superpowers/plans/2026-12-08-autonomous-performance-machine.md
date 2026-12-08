@@ -37,6 +37,7 @@
 ### Task 1: M43 procedural provider registry and sound-object schema v2
 
 **Files:**
+
 - Create: `src/reawarp/synthesis/procedural_sources.py`
 - Modify: `src/reawarp/synthesis/sound_object.py`
 - Modify: `src/reawarp/synthesis/workshop.py`
@@ -44,6 +45,7 @@
 - Modify: `tests/test_sound_object_contracts.py`
 
 **Interfaces:**
+
 - `ProceduralSourceRegistry.register(provider)`, `resolve(model_id)`, `available_models()`.
 - `ProceduralSourceProvider.validate(parameters, context) -> dict`.
 - `ProceduralSourceProvider.render(frame_count, sample_rate, channels, seed, parameters, context, cancel_event) -> ProceduralRenderResult`.
@@ -60,6 +62,7 @@
 ### Task 2: M44 production mutation facade and chemistry adapters
 
 **Files:**
+
 - Create: `src/reawarp/composition/rhythm_evolution.py`
 - Create: `src/reawarp/transforms/rhythm_mutation.py` (only if audio facade no longer fits existing pipeline)
 - Create: `tests/test_rhythm_evolution_contracts.py`
@@ -67,6 +70,7 @@
 - Modify: `src/reawarp/composition/phrases.py` only for narrow candidate-registry integration.
 
 **Interfaces:**
+
 - `RhythmMutationSpec` contains algorithm/version, seed, target role/phrase, bounded controls, rational maximum displacement, locks and JSON parameters.
 - `RhythmMutationProposal` contains detached Score, input fingerprint, changed/preserved IDs, seed lineage, operation/version and diagnostics.
 - `BreakMutationSpec` and `BreakMutationProposal` bind recipes to source SHA-256, exact source windows, output hashes and fragment/placement ancestry.
@@ -82,6 +86,7 @@
 ### Task 3: M45 versioned performance domain records and provider boundary
 
 **Files:**
+
 - Create: `src/reawarp/composition/performance.py`
 - Create: `src/reawarp/composition/performance_providers.py`
 - Create: `src/reawarp/composition/performance_director.py`
@@ -89,6 +94,7 @@
 - Create: `tests/test_performance_director.py`
 
 **Interfaces:**
+
 - `PerformanceBrief`, `PerformanceState`, `PerformanceDecision`, `PerformanceRecord` are immutable or copy-safe, versioned, serializable domain records.
 - `PerformancePolicyProvider.next_action(brief, state, snapshot) -> PerformanceActionProposal`.
 - `PerformanceDirector.next_decision(brief, state, snapshot) -> PerformanceDecision` validates permissions, profile, source revision, named seed and changed/preserved dimensions. It does not mutate projects, render audio or access the network.
@@ -104,6 +110,7 @@
 ### Task 4: M45 detached runner, checkpoints and resume
 
 **Files:**
+
 - Create: `src/reawarp/core/performance_runner.py`
 - Create: `src/reawarp/core/performance_checkpoint.py`
 - Create: `tests/test_performance_runner.py`
@@ -111,6 +118,7 @@
 - Modify: `src/reawarp/core/project.py` only if a narrow project metadata hook is necessary.
 
 **Interfaces:**
+
 - `PerformanceRunner.run(brief, *, source_project=None, cancel_event=None, progress=None) -> PerformanceResult`.
 - `PerformanceExecutionBackend` owns narrow adapters to initial generation, M43/M44 action execution and final rendering; it never receives a live UI object.
 - `PerformanceCheckpointStore.save(project, state, record, path, cancel_event=None) -> Path` writes a complete staging project and atomically publishes it.
@@ -126,11 +134,13 @@
 ### Task 5: M46 Performance workspace
 
 **Files:**
+
 - Create: `src/reawarp/ui/pages/performance.py`
 - Modify: `src/reawarp/ui/main_window.py`
 - Test: `tests/test_performance_page.py`
 
 **Interfaces:**
+
 - `PerformancePage` emits typed setup/start/stop/cancel/intervention signals and consumes immutable state/decision/result snapshots.
 - MainWindow runs the runner through `CancellableRenderWorker`, applies results only on the UI thread and exposes the workspace alongside existing pages.
 - Controls: session type, eight profile choices, tempo/duration/seed, CHAOS/DENSITY/MUTATION/SPACE, locks/freezes, force-transition/mutation, finish/stop/cancel and resume/review.
@@ -145,6 +155,7 @@
 ### Task 6: Cross-branch integration and acceptance
 
 **Files:**
+
 - Modify: `docs/strategy/M43_M46_SOURCE_TO_FEATURE_MATRIX.md`
 - Create/update: `docs/strategy/M43_M46_INTEGRATION_REPORT.md`
 - Create/update: benchmark and listening records under `docs/strategy/`.

@@ -10,14 +10,14 @@
 
 The two branches are complementary and must stay independent while their APIs are still being validated.
 
-| `chemistry` owns | `strategy/intelligent-creative-lab` owns |
-|---|---|
-| Musical algorithm research and prototypes | Production M43–M46 services and lifecycle |
-| Rhythmic grammars, polymeter, rupture and break genealogy | Procedural source registry and sound-object schema migration |
-| Motif identity, phrase evolution and musical memory policies | Production Score/break mutation service boundaries and candidate integration |
-| Ambient composition logic and transformation recipes | Autonomous Performance records, runner, checkpoints and project/archive integration |
-| Performance personalities and decision policies | Qt Performance workspace, worker control and review workflow |
-| Reproducible experiments and listening evaluation | Production acceptance, packaging, migration and regression tests |
+| `chemistry` owns                                             | `strategy/intelligent-creative-lab` owns                                            |
+| ------------------------------------------------------------ | ----------------------------------------------------------------------------------- |
+| Musical algorithm research and prototypes                    | Production M43–M46 services and lifecycle                                           |
+| Rhythmic grammars, polymeter, rupture and break genealogy    | Procedural source registry and sound-object schema migration                        |
+| Motif identity, phrase evolution and musical memory policies | Production Score/break mutation service boundaries and candidate integration        |
+| Ambient composition logic and transformation recipes         | Autonomous Performance records, runner, checkpoints and project/archive integration |
+| Performance personalities and decision policies              | Qt Performance workspace, worker control and review workflow                        |
+| Reproducible experiments and listening evaluation            | Production acceptance, packaging, migration and regression tests                    |
 
 The production branch must not recreate algorithms merely because the research branch currently calls them prototypes. It should provide stable production contracts, validate their invariants, and adapt accepted implementations into the canonical Reawarp services.
 
@@ -46,6 +46,7 @@ The latest research overview also exposes the polymetric weave and rupture proto
 docs/chemistry/PRODUCTION_GESTURE_INTEGRATION.md defines an explicit import path from research gesture to an editable M28 phrase. A user selects a target non-frozen phrase and chooses Replace or Add as a rhythmic layer. Timing is mapped with an exact rational scale; imported event IDs are deterministic and duplicate imports are rejected. Active M33 arrangements synchronise clips and retain undo/redo audit snapshots. The chemistry Gesture Archive stores versioned recipes and source/applied-event fingerprints, can replay a gesture without mutating the project, and records human Keep/Reject/Revise/Defer notes.
 
 This is more than a detached algorithm demo, but the chemistry document still explicitly classifies it as a research-side archive/replay prototype. It does not add a second production candidate database or mutation service. Production adoption remains through the strategy branch M44 adapters and existing M28/M33/candidate services; do not copy the chemistry Qt workspace into the production shell or create a parallel candidate lifecycle.
+
 ### CHEM-07 — autonomous behaviour
 
 The research delegation assigns performance personalities, their decision tendencies, memory behaviour and musical development policies to chemistry. The live research overview still lists CHEM-07 — Improvisational Behaviour as a future package. No production-compatible profile policy provider is exposed at this chemistry head. The Performance workspace therefore reports all eight profile identifiers unavailable until chemistry publishes an explicit provider contract.
@@ -67,6 +68,7 @@ The sound-object schema owns recipe persistence and v1→v2 migration. A chemist
 Production ownership: the canonical Score, phrase candidate and existing break pipeline. Production adapters own validation, candidate IDs, staleness checks, lock enforcement, lineage and detached outputs.
 
 The production API must distinguish:
+
 - Score-native operations, with rational `Fraction` beat positions and event identity;
 - source-audio operations, with frame-accurate source windows, source/output hashes and fragment ancestry.
 

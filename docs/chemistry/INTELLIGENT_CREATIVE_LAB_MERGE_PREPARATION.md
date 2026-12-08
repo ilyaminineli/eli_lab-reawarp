@@ -19,10 +19,10 @@ Chemistry now exposes duck-typed providers in chemistry_rhythm_providers.py. The
 
 ## Provider contract
 
-| Algorithm ID | Version | Required parameters |
-|---|---:|---|
-| polymetric_phase_weave | 1 | layers: serializable PolymetricLayer dictionaries; voice IDs must exactly match target_roles |
-| rhythmic_rupture_grammar | 1 | profile: shatter, burst_gap, stutter_return or collapse; optional max_generated_events |
+| Algorithm ID             | Version | Required parameters                                                                          |
+| ------------------------ | ------: | -------------------------------------------------------------------------------------------- |
+| polymetric_phase_weave   |       1 | layers: serializable PolymetricLayer dictionaries; voice IDs must exactly match target_roles |
+| rhythmic_rupture_grammar |       1 | profile: shatter, burst_gap, stutter_return or collapse; optional max_generated_events       |
 
 Both adapters scope changes to the exact M28 phrase and selected roles, honour locked/frozen/protected constraints, preserve out-of-scope events, retain rational timing, respect event budgets, support cancellation and return a detached Score. They do not render or mutate project state.
 
@@ -45,7 +45,7 @@ independent rupture providers.
 
 1. Manually merge src/reawarp/ui/main_window.py. Strategy adds M44/M45 orchestration and performance workspace wiring; chemistry adds M33 gesture materialisation, archive review and research workspaces. Preserve both sets of imports, page registration, signal connections, refresh hooks, worker guards and cleanup paths.
 2. Merge src/reawarp/composition/arrangement.py additively. Chemistry adds M33 reversible gesture materialisation and archive review. Preserve those functions alongside strategy-side arrangement additions.
-3. Merge src/reawarp/composition/__init__.py exports additively.
+3. Merge src/reawarp/composition/**init**.py exports additively.
 4. Merge pyproject.toml CLI entry points and extras; do not overwrite either branch's scripts.
 5. Run the full strategy suite and tests/chemistry. The chemistry-only workflow is not a substitute for full CI.
 

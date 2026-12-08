@@ -24,11 +24,11 @@ The first four transformations all refer to the same detected source genealogy. 
 The repository includes a dedicated pre-recorded corpus under samples/Breaks. The desktop Break Listening Lab discovers its PCM WAV files automatically and presents them in a family-aware selector:
 
 | Family folder | Recordings |
-|---|---:|
-| org_2 | 26 |
-| org_3 | 19 |
-| warp_1 | 40 |
-| **Total** | **85** |
+| ------------- | ---------: |
+| org_2         |         26 |
+| org_3         |         19 |
+| warp_1        |         40 |
+| **Total**     |     **85** |
 
 The family and numeric variant are catalogue labels from the directory structure; they are not automatic judgements about the break's musical role or quality. The selector is populated from the files present on disk, so additional numbered WAVs become available without editing a hard-coded list. The selected sample is preloaded when the desktop page opens. Use the IMPORT WAV control to substitute an external PCM WAV.
 
@@ -62,16 +62,16 @@ If transient detection finds fewer than four regions, first try a lower `--thres
 
 The run writes:
 
-| File | Contents |
-|---|---|
-| `source_reference.wav` | Reference with common playback gain only |
-| `01_cutup.wav` | Source-fragment cutup |
-| `02_fracture.wav` | Clustered rupture with deliberate gaps |
-| `03_stutter_return.wav` | Uneven micro-fragment repetition and return |
-| `04_reverse_call.wav` | Fragment call and reversed answer |
-| `05_cutup_crossfade.wav` | Same cutup recipe with equal-power adjacent handoffs |
-| `manifest.json` | Source fingerprint, analysis settings, recipes, exact frame ranges, lineage, and level report |
-| `index.html` | Offline listening and visual experiment page |
+| File                     | Contents                                                                                      |
+| ------------------------ | --------------------------------------------------------------------------------------------- |
+| `source_reference.wav`   | Reference with common playback gain only                                                      |
+| `01_cutup.wav`           | Source-fragment cutup                                                                         |
+| `02_fracture.wav`        | Clustered rupture with deliberate gaps                                                        |
+| `03_stutter_return.wav`  | Uneven micro-fragment repetition and return                                                   |
+| `04_reverse_call.wav`    | Fragment call and reversed answer                                                             |
+| `05_cutup_crossfade.wav` | Same cutup recipe with equal-power adjacent handoffs                                          |
+| `manifest.json`          | Source fingerprint, analysis settings, recipes, exact frame ranges, lineage, and level report |
+| `index.html`             | Offline listening and visual experiment page                                                  |
 
 Open `index.html` in a browser. It contains audio players for all five WAVs, source waveform boundaries, fragment descriptors, each reassembly's output-to-source placement map, and an evaluation form. Export the form as `listening_evaluation.json`; it records the source fingerprint and seed so the notes can be associated with the exact experiment.
 
@@ -80,6 +80,7 @@ Open `index.html` in a browser. It contains audio players for all five WAVs, sou
 The lab uses **active-frame RMS matching**. For each buffer, it measures per-frame RMS and excludes near-silent frames relative to the loudest frame. This avoids measuring deliberate gaps as a reduction in musical level and then compensating by making the remaining fragments louder.
 
 The source reference and all five variants share a common target active RMS. The source reference may receive a common attenuation if its peak exceeds the configured ceiling. Variants are adjusted toward that target, subject to:
+
 - a configurable sample-peak ceiling (default `-1 dBFS`);
 - a maximum makeup-gain limit (default `+12 dB`).
 
@@ -140,38 +141,37 @@ Compare at the same playback level and in the same arrangement context. The four
 
 This is a local analysis and listening aid, not a production UI, project format, source registry or M44 candidate service. It does not yet test multi-layer fragment stacks, multi-break genealogy, automatic role labels or high-quality time stretching. The single-boundary equal-power handoff is the first bounded overlap experiment; broader overlap grammars should still wait for listening evidence.
 
-
 ## Family-wide audition matrix
 
 The family matrix reuses this same six-track renderer. It does not introduce a second analysis or gain-matching implementation.
 
 Run a balanced first pass:
 
-~~~powershell
+```powershell
 reawarp-break-matrix --output-dir "output/break-family-matrix" --per-family 3 --seed 4312
-~~~
+```
 
 The default chooses three evenly spaced numbered variants per family (first, middle and last): nine recordings across org_2, org_3 and warp_1. To select one or more families:
 
-~~~powershell
+```powershell
 reawarp-break-matrix --family org_2 --family warp_1 --per-family 5 --output-dir "output/break-family-matrix"
-~~~
+```
 
 To process the complete collection:
 
-~~~powershell
+```powershell
 reawarp-break-matrix --all-recordings --output-dir "output/break-family-matrix-all"
-~~~
+```
 
 The output contains:
 
-| File | Contents |
-|---|---|
-| index.html | Combined family comparison with six audio players per recording and links to detailed fragment maps |
-| matrix.csv | One row per source/track with fragment, duration, placement, gap, overlap and level-match metrics |
-| matrix.json | Complete selection, shared settings, per-source results, technical rows and method declaration |
-| family_summary.json | Per-family technical aggregates by render mode |
-| sources/ | Individual six-track lab folders, source manifests and fragment-lineage reports |
+| File                | Contents                                                                                            |
+| ------------------- | --------------------------------------------------------------------------------------------------- |
+| index.html          | Combined family comparison with six audio players per recording and links to detailed fragment maps |
+| matrix.csv          | One row per source/track with fragment, duration, placement, gap, overlap and level-match metrics   |
+| matrix.json         | Complete selection, shared settings, per-source results, technical rows and method declaration      |
+| family_summary.json | Per-family technical aggregates by render mode                                                      |
+| sources/            | Individual six-track lab folders, source manifests and fragment-lineage reports                     |
 
 Selection is deterministic. With three per family it chooses evenly spaced numbered variants rather than simply taking the first three. The all-recordings option processes every WAV discovered below samples/Breaks. Failed sources remain explicit failed entries while the rest of the matrix continues.
 

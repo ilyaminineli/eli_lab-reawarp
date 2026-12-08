@@ -16,7 +16,8 @@ def build_parser() -> argparse.ArgumentParser:
             "equal-power handoff comparison as a level-matched listening set."
         ),
     )
-    parser.add_argument("input", type=Path, help="source PCM WAV (mono or stereo)")
+    parser.add_argument("input", type=Path,
+                        help="source PCM WAV (mono or stereo)")
     parser.add_argument(
         "--output-dir",
         type=Path,

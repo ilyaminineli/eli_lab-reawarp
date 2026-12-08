@@ -16,7 +16,8 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--durations", nargs="+", default=["0.15"])
     parser.add_argument("--ir-durations", nargs="+", default=["0.05"])
-    parser.add_argument("--sample-rates", nargs="+", type=int, default=[22_050])
+    parser.add_argument("--sample-rates", nargs="+",
+                        type=int, default=[22_050])
     parser.add_argument("--output", required=True)
     args = parser.parse_args()
 
@@ -31,7 +32,8 @@ def main() -> int:
                     [
                         {"frequency_hz": 317.0, "gain": 0.7, "decay_seconds": 0.21},
                         {"frequency_hz": 811.0, "gain": 0.32, "decay_seconds": 0.12},
-                        {"frequency_hz": 1_407.0, "gain": 0.18, "decay_seconds": 0.08},
+                        {"frequency_hz": 1_407.0, "gain": 0.18,
+                            "decay_seconds": 0.08},
                     ],
                     seed=2401,
                     diffuse_noise=0.015,
@@ -42,7 +44,8 @@ def main() -> int:
                     )
                 )
                 if not np.isfinite(result.audio).all():
-                    raise RuntimeError("M24.1 convolution returned non-finite audio")
+                    raise RuntimeError(
+                        "M24.1 convolution returned non-finite audio")
                 results.append(
                     {
                         "sample_rate": sample_rate,

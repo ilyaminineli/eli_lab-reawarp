@@ -27,7 +27,8 @@ from reawarp.variations import clone_project, project_fingerprint
 CHECKPOINT_FORMAT = "eli_lab_reawarp_performance_checkpoint"
 CHECKPOINT_SCHEMA_VERSION = 1
 _POINTER_FORMAT = "eli_lab_reawarp_performance_checkpoint_pointer"
-_CHECKPOINT_ID = re.compile(r"^revision-[0-9]{8}-[0-9a-f]{12,16}-[0-9]{6}(?:-[0-9a-f]{12})?$")
+_CHECKPOINT_ID = re.compile(
+    r"^revision-[0-9]{8}-[0-9a-f]{12,16}-[0-9]{6}(?:-[0-9a-f]{12})?$")
 
 
 def _cancelled(cancel_event: Any | None, operation: str) -> None:
@@ -83,22 +84,27 @@ class PerformanceCheckpointStore:
         if not isinstance(record, PerformanceRecord):
             raise TypeError("checkpoint record must be a PerformanceRecord")
         if state.performance_id != record.performance_id:
-            raise ValueError("checkpoint state and record performance IDs differ")
+            raise ValueError(
+                "checkpoint state and record performance IDs differ")
         if record.state != state:
-            raise ValueError("checkpoint record must contain the exact saved state")
+            raise ValueError(
+                "checkpoint record must contain the exact saved state")
 
         _cancelled(cancel_event, "save")
         fingerprint = project_fingerprint(project)
         if state.project_fingerprint is not None and (
             state.project_fingerprint != fingerprint
         ):
-            raise ValueError("checkpoint state project fingerprint does not match project")
+            raise ValueError(
+                "checkpoint state project fingerprint does not match project")
         if record.output_project_fingerprint is not None and (
             record.output_project_fingerprint != fingerprint
         ):
-            raise ValueError("checkpoint record project fingerprint does not match project")
+            raise ValueError(
+                "checkpoint record project fingerprint does not match project")
         if record.source_project_fingerprint != state.source_project_fingerprint:
-            raise ValueError("checkpoint source project fingerprint does not match state")
+            raise ValueError(
+                "checkpoint source project fingerprint does not match state")
 
         state_record = state.to_dict()
         performance_record = record.to_dict()
@@ -149,7 +155,8 @@ class PerformanceCheckpointStore:
             return destination
 
         staging = Path(
-            tempfile.mkdtemp(prefix=".checkpoint-staging-", dir=checkpoint_root)
+            tempfile.mkdtemp(prefix=".checkpoint-staging-",
+                             dir=checkpoint_root)
         )
         try:
             _cancelled(cancel_event, "save")
@@ -231,7 +238,8 @@ class PerformanceCheckpointStore:
             or pointer.get("format") != _POINTER_FORMAT
             or pointer.get("schema_version") != CHECKPOINT_SCHEMA_VERSION
         ):
-            raise ValueError("unsupported or invalid performance checkpoint pointer")
+            raise ValueError(
+                "unsupported or invalid performance checkpoint pointer")
         checkpoint_id = str(pointer.get("checkpoint_id", ""))
         if not _CHECKPOINT_ID.fullmatch(checkpoint_id):
             raise ValueError("invalid performance checkpoint ID in pointer")
@@ -276,15 +284,19 @@ class PerformanceCheckpointStore:
             or data.get("format") != CHECKPOINT_FORMAT
             or data.get("schema_version") != CHECKPOINT_SCHEMA_VERSION
         ):
-            raise ValueError("unsupported or invalid performance checkpoint schema")
+            raise ValueError(
+                "unsupported or invalid performance checkpoint schema")
         integrity = str(data.get("integrity_sha256", ""))
-        payload = {key: value for key, value in data.items() if key != "integrity_sha256"}
+        payload = {key: value for key, value in data.items() if key !=
+                   "integrity_sha256"}
         if not integrity or _digest(payload) != integrity:
-            raise ValueError("performance checkpoint integrity verification failed")
+            raise ValueError(
+                "performance checkpoint integrity verification failed")
         if expected_checkpoint_hash is not None and (
             expected_checkpoint_hash != integrity
         ):
-            raise ValueError("performance checkpoint integrity does not match latest pointer")
+            raise ValueError(
+                "performance checkpoint integrity does not match latest pointer")
 
         state = PerformanceState.from_dict(data["state"])
         record = PerformanceRecord.from_dict(data["record"])
@@ -295,24 +307,30 @@ class PerformanceCheckpointStore:
             or state.revision != data.get("revision")
             or state.decision_index != data.get("decision_index")
         ):
-            raise ValueError("performance checkpoint state and record are inconsistent")
+            raise ValueError(
+                "performance checkpoint state and record are inconsistent")
         project_path = (directory / "project").resolve()
         if project_path.parent != directory.resolve() or not project_path.is_dir():
-            raise ValueError("performance checkpoint project path is missing or unsafe")
+            raise ValueError(
+                "performance checkpoint project path is missing or unsafe")
         project = ReawarpProject.load(project_path, cancel_event=cancel_event)
         actual_fingerprint = project_fingerprint(project)
         expected_fingerprint = str(data.get("project_fingerprint", ""))
         if actual_fingerprint != expected_fingerprint:
-            raise ValueError("performance checkpoint project fingerprint mismatch")
+            raise ValueError(
+                "performance checkpoint project fingerprint mismatch")
         if state.project_fingerprint is not None and (
             actual_fingerprint != state.project_fingerprint
         ):
-            raise ValueError("performance checkpoint state project fingerprint mismatch")
+            raise ValueError(
+                "performance checkpoint state project fingerprint mismatch")
         if record.output_project_fingerprint is not None and (
             actual_fingerprint != record.output_project_fingerprint
         ):
-            raise ValueError("performance checkpoint record project fingerprint mismatch")
+            raise ValueError(
+                "performance checkpoint record project fingerprint mismatch")
         embedded = project.metadata.get("performance")
         if embedded != record.to_dict():
-            raise ValueError("performance checkpoint project record does not match sidecar")
+            raise ValueError(
+                "performance checkpoint project record does not match sidecar")
         return project, state, record

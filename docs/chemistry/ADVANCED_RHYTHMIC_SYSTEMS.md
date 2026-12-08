@@ -55,11 +55,11 @@ This is exact for the rational cycle and phase model. It is a structural recurre
 
 Use a 32-beat window with three voices:
 
-| Voice | Cycle | Grid | Pulses | Phase | Drift |
-|---|---:|---:|---:|---:|---:|
-| Kick | 4 beats | 16 | 4 | 0 | 0 |
-| Snare | 5 beats | 10 | 3 | 1/4 | 1/8 per cycle |
-| Hat | 7/2 beats | 14 | 7 | 0 | 0 |
+| Voice |     Cycle | Grid | Pulses | Phase |         Drift |
+| ----- | --------: | ---: | -----: | ----: | ------------: |
+| Kick  |   4 beats |   16 |      4 |     0 |             0 |
+| Snare |   5 beats |   10 |      3 |   1/4 | 1/8 per cycle |
+| Hat   | 7/2 beats |   14 |      7 |     0 |             0 |
 
 The raw cycle lengths align every 140 beats, but that is not yet a full pattern recurrence: the snare phase has advanced through 28 drift increments and has not returned to its starting phase. It takes 40 snare cycles for the additional 1/8-beat drift to return to a whole-cycle offset. The full three-layer pattern therefore recurs after 1,400 beats, well beyond the 32-beat excerpt. The excerpt nevertheless has a stable four-beat kick reference, a five-beat snare cycle that gradually shifts, and a faster seven-pulse upper layer.
 
@@ -67,7 +67,7 @@ With no dropout or ghosts, the excerpt yields 32 kick, 19 snare and 64 hat event
 
 Example construction:
 
-~~~python
+```python
 from fractions import Fraction
 
 from reawarp.composition.rhythm_research import (
@@ -103,7 +103,7 @@ layers = (
 result = build_polymetric_weave(0, 32, layers, seed=4312)
 print(result.alignment_period_beats)  # 1400
 print(result.event_count)             # 115
-~~~
+```
 
 ## 4. What this algorithm solves
 

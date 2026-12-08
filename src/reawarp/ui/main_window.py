@@ -701,7 +701,8 @@ class MainWindow(QMainWindow):
 
     def _update_project_context(self) -> None:
         if hasattr(self, "performance_page"):
-            self.performance_page.set_source_available(self.project is not None)
+            self.performance_page.set_source_available(
+                self.project is not None)
         if self.project is None:
             self.project_context.setText(
                 "NO COMPOSITION  ·  Generate a project to connect the production workspaces."
@@ -758,7 +759,8 @@ class MainWindow(QMainWindow):
             )
             return
         session_payload = dict(payload)
-        checkpoint_path = str(session_payload.pop("checkpoint_path", "")).strip()
+        checkpoint_path = str(session_payload.pop(
+            "checkpoint_path", "")).strip()
         session_id = "performance-" + secrets.token_hex(8)
         session_payload["performance_id"] = session_id
         source_project = None
@@ -778,7 +780,8 @@ class MainWindow(QMainWindow):
         try:
             brief = PerformanceBrief.from_dict(session_payload)
         except Exception as exc:
-            self.performance_page.set_error(f"Invalid performance brief: {exc}")
+            self.performance_page.set_error(
+                f"Invalid performance brief: {exc}")
             return
         if not checkpoint_path:
             checkpoint_path = str(
@@ -856,7 +859,8 @@ class MainWindow(QMainWindow):
         self._performance_worker = worker
         worker.signals.finished.connect(self._performance_finished)
         worker.signals.error.connect(self._performance_failed)
-        self.performance_page.set_busy(True, "Loading the last complete checkpoint…")
+        self.performance_page.set_busy(
+            True, "Loading the last complete checkpoint…")
         self.statusBar().showMessage("Resuming autonomous performance…")
         QThreadPool.globalInstance().start(worker)
 
@@ -2529,7 +2533,8 @@ class MainWindow(QMainWindow):
         score = source_score
         if score is None:
             if self.project is None:
-                raise RuntimeError("load or generate a project before creating an M44 rhythm candidate")
+                raise RuntimeError(
+                    "load or generate a project before creating an M44 rhythm candidate")
             score = self.project.to_score()
         mutation = self._m44_rhythm_service.propose(
             score, spec, cancel_event=cancel_event
@@ -2537,7 +2542,8 @@ class MainWindow(QMainWindow):
         batch = rhythm_candidate_to_phrase_batch(score, mutation)
         for candidate in batch.candidates:
             self._phrase_candidates[candidate.candidate_id] = candidate
-        self.phrase_workbench.set_score(score, selected_phrase_id=batch.phrase_id)
+        self.phrase_workbench.set_score(
+            score, selected_phrase_id=batch.phrase_id)
         candidates = list(self._phrase_candidates.values())
         self.phrase_workbench.set_candidates(
             candidates, selected_id=batch.candidates[0].candidate_id
@@ -2560,7 +2566,8 @@ class MainWindow(QMainWindow):
     ):
         """Create a source-bound M44 break render and publish it into M23 Variations."""
         if self.project is None:
-            raise RuntimeError("load or generate a project before creating an M44 break candidate")
+            raise RuntimeError(
+                "load or generate a project before creating an M44 break candidate")
         base_project = self.project
         stem = str(stem_name).strip()
         if stem not in base_project.stems:
@@ -2572,9 +2579,11 @@ class MainWindow(QMainWindow):
             or region_start_frame < 0
             or region_start_frame + region_frames > len(base_project.stems[stem])
         ):
-            raise ValueError("M44 source region extends beyond the selected project stem")
+            raise ValueError(
+                "M44 source region extends beyond the selected project stem")
         source_region = np.asarray(
-            base_project.stems[stem][region_start_frame:region_start_frame + region_frames],
+            base_project.stems[stem][region_start_frame:
+                                     region_start_frame + region_frames],
             dtype=np.float32,
         ).copy()
         mutation = self._m44_break_service.reassemble(

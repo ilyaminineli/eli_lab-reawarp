@@ -81,7 +81,8 @@ def _number(
         raise ValueError(f"{field_name} must be finite")
     if (result <= low if low_open else result < low) or result > high:
         comparator = ">" if low_open else ">="
-        raise ValueError(f"{field_name} must be {comparator} {low} and <= {high}")
+        raise ValueError(
+            f"{field_name} must be {comparator} {low} and <= {high}")
     return result
 
 
@@ -184,7 +185,8 @@ class _ModalProvider:
         "sine_tail",
     )
     _allowed = frozenset(
-        {"amplitude", "frequency_hz", "partial_ratios", "partial_gains", "decay_seconds"}
+        {"amplitude", "frequency_hz", "partial_ratios",
+            "partial_gains", "decay_seconds"}
     )
 
     def validate(
@@ -235,7 +237,8 @@ class _ModalProvider:
             and "partial_gains" in values
             and len(values["partial_ratios"]) != len(values["partial_gains"])
         ):
-            raise ValueError("partial_ratios and partial_gains must have equal length")
+            raise ValueError(
+                "partial_ratios and partial_gains must have equal length")
         return values
 
     def render(
@@ -261,13 +264,15 @@ class _ModalProvider:
                 else 220.0,
             )
         )
-        partials = spectrum.get("partials", []) if isinstance(spectrum, Mapping) else []
+        partials = spectrum.get("partials", []) if isinstance(
+            spectrum, Mapping) else []
         context_ratios = [
             float(item.get("ratio", 1.0))
             for item in partials
             if isinstance(item, Mapping)
         ]
-        ratios = parameters.get("partial_ratios", context_ratios or [1.0, 1.414, 2.17])
+        ratios = parameters.get(
+            "partial_ratios", context_ratios or [1.0, 1.414, 2.17])
         gains = parameters.get(
             "partial_gains",
             [1.0 / (index + 1) for index in range(len(ratios))],
@@ -284,7 +289,8 @@ class _ModalProvider:
             time = np.arange(start, end, dtype=np.float64) / sample_rate
             partial_audio = np.zeros(end - start, dtype=np.float64)
             for ratio, gain in zip(ratios, gains):
-                partial_audio += np.sin(2.0 * np.pi * frequency * ratio * time) * gain
+                partial_audio += np.sin(2.0 * np.pi *
+                                        frequency * ratio * time) * gain
             if decay_seconds is not None:
                 partial_audio *= np.exp(-time / float(decay_seconds))
             output[start:end] = (partial_audio * amplitude).astype(np.float32)
@@ -305,7 +311,8 @@ class ProceduralSourceRegistry:
             raise ValueError("procedural provider model_id cannot be empty")
         aliases = tuple(
             dict.fromkeys(
-                (model_id, *(str(item).strip().casefold() for item in provider.aliases))
+                (model_id, *(str(item).strip().casefold()
+                 for item in provider.aliases))
             )
         )
         if any(not alias for alias in aliases):
@@ -318,7 +325,8 @@ class ProceduralSourceRegistry:
             )
         version = str(provider.model_version).strip()
         if not version:
-            raise ValueError("procedural provider model_version cannot be empty")
+            raise ValueError(
+                "procedural provider model_version cannot be empty")
         for alias in aliases:
             self._providers[alias] = provider
         self._models[model_id] = provider
@@ -398,9 +406,11 @@ class ProceduralSourceRegistry:
                 f"procedural provider {provider.model_id!r} returned non-finite audio"
             )
         audio = np.ascontiguousarray(audio, dtype=np.float32)
-        mono = audio if audio.ndim == 1 else audio.mean(axis=1, dtype=np.float32)
+        mono = audio if audio.ndim == 1 else audio.mean(
+            axis=1, dtype=np.float32)
         peak = float(np.max(np.abs(mono))) if mono.size else 0.0
-        rms = float(np.sqrt(np.mean(np.square(mono, dtype=np.float64)))) if mono.size else 0.0
+        rms = float(np.sqrt(np.mean(np.square(mono, dtype=np.float64)))
+                    ) if mono.size else 0.0
         diagnostics = {
             "frame_count": frame_count,
             "sample_rate": sample_rate,

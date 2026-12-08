@@ -38,7 +38,8 @@ def _fraction(
     try:
         result = value if isinstance(value, Fraction) else Fraction(str(value))
     except (TypeError, ValueError, ZeroDivisionError) as exc:
-        raise ValueError(f"{field_name} must be a rational beat value") from exc
+        raise ValueError(
+            f"{field_name} must be a rational beat value") from exc
     if positive and result <= 0:
         raise ValueError(f"{field_name} must be positive")
     return result
@@ -165,7 +166,8 @@ class RuptureExpansion:
             _fraction(item, "onset_offsets") for item in self.onset_offsets
         )
         if len(offsets) < 2 or offsets[0] != 0:
-            raise ValueError("expansion offsets must start at zero and contain at least two items")
+            raise ValueError(
+                "expansion offsets must start at zero and contain at least two items")
         if any(item < 0 for item in offsets):
             raise ValueError("expansion offsets cannot be negative")
         if any(right <= left for left, right in zip(offsets, offsets[1:])):
@@ -174,7 +176,8 @@ class RuptureExpansion:
         if len(scales) != len(offsets):
             raise ValueError("velocity_scales must match onset_offsets")
         if any(not math.isfinite(item) or not 0.0 <= item <= 1.0 for item in scales):
-            raise ValueError("velocity scales must be finite values between zero and one")
+            raise ValueError(
+                "velocity scales must be finite values between zero and one")
         object.__setattr__(self, "onset_offsets", offsets)
         object.__setattr__(self, "velocity_scales", scales)
 
@@ -195,7 +198,8 @@ class RuptureExpansion:
                 _fraction(item, "onset_offsets")
                 for item in data["onset_offsets"]
             ),
-            velocity_scales=tuple(float(item) for item in data["velocity_scales"]),
+            velocity_scales=tuple(float(item)
+                                  for item in data["velocity_scales"]),
         )
 
 
@@ -229,7 +233,8 @@ class RuptureRecipe:
         start = _fraction(self.start_beats, "start_beats")
         end = _fraction(self.end_beats, "end_beats")
         if start < 0 or end <= start:
-            raise ValueError("rupture window must satisfy 0 <= start_beats < end_beats")
+            raise ValueError(
+                "rupture window must satisfy 0 <= start_beats < end_beats")
         if not self.source_fingerprint.strip():
             raise ValueError("source_fingerprint cannot be empty")
         if not self.rationale.strip():
@@ -264,7 +269,8 @@ class RuptureRecipe:
         )
         for left, right in windows:
             if left < start or right > end or right <= left:
-                raise ValueError("silence windows must be non-empty and inside the rupture window")
+                raise ValueError(
+                    "silence windows must be non-empty and inside the rupture window")
 
         expansions = tuple(self.expansions)
         expansion_ids = [item.source_event_id for item in expansions]
@@ -280,7 +286,8 @@ class RuptureRecipe:
 
         object.__setattr__(self, "start_beats", start)
         object.__setattr__(self, "end_beats", end)
-        object.__setattr__(self, "protected_event_ids", tuple(sorted(protected)))
+        object.__setattr__(self, "protected_event_ids",
+                           tuple(sorted(protected)))
         object.__setattr__(self, "omitted_event_ids", tuple(sorted(omitted)))
         object.__setattr__(self, "silence_windows", windows)
         object.__setattr__(self, "expansions", expansions)
@@ -439,7 +446,8 @@ def plan_rhythmic_rupture(
     start = _fraction(start_beats, "start_beats")
     end = _fraction(end_beats, "end_beats")
     if start < 0 or end <= start:
-        raise ValueError("rupture window must satisfy 0 <= start_beats < end_beats")
+        raise ValueError(
+            "rupture window must satisfy 0 <= start_beats < end_beats")
     if profile not in RUPTURE_PROFILES:
         raise ValueError(f"unknown rupture profile: {profile}")
     if isinstance(seed, bool) or not isinstance(seed, (int, str)):
@@ -475,7 +483,8 @@ def plan_rhythmic_rupture(
         raise ValueError("rupture window contains no mutable source events")
 
     planner_rng = np.random.default_rng(
-        derive_seed(seed, f"chem03:v{RUPTURE_ALGORITHM_VERSION}:{profile}:planner")
+        derive_seed(
+            seed, f"chem03:v{RUPTURE_ALGORITHM_VERSION}:{profile}:planner")
     )
     omitted: set[str] = set()
     expansions: list[RuptureExpansion] = []
@@ -567,7 +576,8 @@ def plan_rhythmic_rupture(
         expansions.append(expansion)
         gap_start = min(
             end,
-            target.onset_beats + ratchet_span + max(Fraction(1, 16), span / 48),
+            target.onset_beats + ratchet_span +
+            max(Fraction(1, 16), span / 48),
         )
         gap_end = min(end, gap_start + span / 8)
         if gap_end > gap_start:
@@ -601,7 +611,8 @@ def plan_rhythmic_rupture(
             and item.event_id not in terminal_ids
         ]
         for item in candidates:
-            progress = float((item.onset_beats - (start + span / 2)) / (span / 2))
+            progress = float(
+                (item.onset_beats - (start + span / 2)) / (span / 2))
             probability = 0.20 + 0.68 * max(0.0, min(1.0, progress))
             event_rng = np.random.default_rng(
                 derive_seed(
@@ -673,7 +684,8 @@ def apply_rhythmic_rupture(
     if _source_fingerprint(
         source, recipe.start_beats, recipe.end_beats
     ) != recipe.source_fingerprint:
-        raise ValueError("rupture recipe is stale: source fingerprint mismatch")
+        raise ValueError(
+            "rupture recipe is stale: source fingerprint mismatch")
 
     by_id = {item.event_id: item for item in source}
     in_window_ids = {
@@ -700,7 +712,8 @@ def apply_rhythmic_rupture(
     if omitted & protected or set(expansions) & protected:
         raise ValueError("rupture recipe attempts to alter protected events")
 
-    generated_total = sum(len(item.onset_offsets) for item in recipe.expansions)
+    generated_total = sum(len(item.onset_offsets)
+                          for item in recipe.expansions)
     if generated_total > recipe.max_generated_events:
         raise ValueError("rupture recipe exceeds its generated-event budget")
 

@@ -30,15 +30,15 @@ The failure was not hidden by making zero tests acceptable. The next source audi
 
 ## 3. Restored regression tests
 
-| File | Coverage |
-|---|---|
-| `tests/conftest.py` | Small, aligned, exportable project fixture |
-| `tests/test_score_contracts.py` | Rational-beat Score round trip, duplicate event identity rejection, independent deterministic random streams |
-| `tests/test_break_pipeline.py` | Deterministic dropout, float32/shape/finite output, source-buffer immutability, unknown-transform rejection |
-| `tests/test_sound_object_contracts.py` | Legacy v1 SoundObjectPatch loading, procedural modal rendering, deterministic rerender, source and identity preservation |
-| `tests/test_phrase_candidate_contracts.py` | Deterministic M28 candidate batches, target-phrase-only freeze, unrelated event invariance, stale candidate rejection |
-| `tests/test_project_archive_contracts.py` | Project export, manifest presence, archive reopen, Score and aligned stem round trip, source fingerprint preservation |
-| `tests/test_variation_snapshot_contracts.py` | Detached read-only project clone and source fingerprint preservation |
+| File                                         | Coverage                                                                                                                 |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `tests/conftest.py`                          | Small, aligned, exportable project fixture                                                                               |
+| `tests/test_score_contracts.py`              | Rational-beat Score round trip, duplicate event identity rejection, independent deterministic random streams             |
+| `tests/test_break_pipeline.py`               | Deterministic dropout, float32/shape/finite output, source-buffer immutability, unknown-transform rejection              |
+| `tests/test_sound_object_contracts.py`       | Legacy v1 SoundObjectPatch loading, procedural modal rendering, deterministic rerender, source and identity preservation |
+| `tests/test_phrase_candidate_contracts.py`   | Deterministic M28 candidate batches, target-phrase-only freeze, unrelated event invariance, stale candidate rejection    |
+| `tests/test_project_archive_contracts.py`    | Project export, manifest presence, archive reopen, Score and aligned stem round trip, source fingerprint preservation    |
+| `tests/test_variation_snapshot_contracts.py` | Detached read-only project clone and source fingerprint preservation                                                     |
 
 These tests exercise existing contracts; they do not claim coverage of every M27–M34 feature or certify musical quality.
 
@@ -46,30 +46,30 @@ These tests exercise existing contracts; they do not claim coverage of every M27
 
 The current workflow references the following scripts. They were all absent in the initial branch tree and were restored in `9101aaa`.
 
-| Runner | Existing API exercised |
-|---|---|
-| `benchmark_generation.py` | `GenerationConfig`, `ReawarpEngine.generate`, finite/aligned stems |
-| `benchmark_m24_convolution.py` / `render_m24_1_listening_example.py` | `design_resonant_ir`, `convolve_partitioned` |
-| `benchmark_m24_2_spectral_delay.py` / `render_m24_2_listening_example.py` | `spectral_delay`, bounded spectral feedback/tail |
-| `benchmark_m24_3_cross_synthesis.py` / `render_m24_3_listening_example.py` | `vocoder` |
-| `benchmark_m24_4_nonlinear.py` / `render_m24_4_listening_example.py` | `oversampled_waveshaper` |
-| `benchmark_m24_6_feedback_network.py` / `render_m24_6_listening_example.py` | Fixed four-line `feedback_delay_network`, gain/stability/tail limits |
-| `benchmark_m25.py` | Generation at 48 kHz, project export, manifest validation and `ReawarpProject.load` |
+| Runner                                                                      | Existing API exercised                                                              |
+| --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `benchmark_generation.py`                                                   | `GenerationConfig`, `ReawarpEngine.generate`, finite/aligned stems                  |
+| `benchmark_m24_convolution.py` / `render_m24_1_listening_example.py`        | `design_resonant_ir`, `convolve_partitioned`                                        |
+| `benchmark_m24_2_spectral_delay.py` / `render_m24_2_listening_example.py`   | `spectral_delay`, bounded spectral feedback/tail                                    |
+| `benchmark_m24_3_cross_synthesis.py` / `render_m24_3_listening_example.py`  | `vocoder`                                                                           |
+| `benchmark_m24_4_nonlinear.py` / `render_m24_4_listening_example.py`        | `oversampled_waveshaper`                                                            |
+| `benchmark_m24_6_feedback_network.py` / `render_m24_6_listening_example.py` | Fixed four-line `feedback_delay_network`, gain/stability/tail limits                |
+| `benchmark_m25.py`                                                          | Generation at 48 kHz, project export, manifest validation and `ReawarpProject.load` |
 
 `scripts/_common.py` provides deterministic synthetic input, environment metadata, timing and JSON report writing. The runners use existing NumPy-first processors; no new mandatory dependency is introduced. Rendered examples are reproducible test material for listening, not proof that a musical improvement has been heard or accepted.
 
 ## 5. M27–M34 implementation/status reconciliation
 
-| Milestone | Source-backed implementation state | Verification and remaining acceptance |
-|---|---|---|
-| M27 — Artistic intent and mutation contracts | Implemented Generator/GenerationConfig path. `CompositionIntentEditor` is mounted by `MainWindow`; the brief is passed into `ReawarpEngine.generate`; resolved intent is saved and restored through project metadata. | The executable adapter mutates permitted `GenerationConfig` fields once per generation. It does **not** schedule repeated event/pattern/phrase/section-local mutations. |
-| M28 — Phrase grammar and frozen candidates | Core Score-native phrase/motif records, deterministic candidate batches, context IDs, freeze/branch/restore and Workbench exist in `composition/phrases.py` and `ui/pages/phrase_workbench.py`. | Basic reproducibility, stale revision and phrase isolation are covered by the restored suite. Broader edge cases, sound-object-aware phrase transformations and human listening acceptance remain open. |
-| M29 — Perceptual orchestration and attention | Attention/intent records and UI exist in `score/attention.py`, `score/orchestration_intent.py`, and `ui/pages/attention_map.py`; Focus/Recede gestures and MIDI export are described in the milestone ledger. | Render/MIDI parity and figure/ground listening acceptance remain open; current presence does not imply an end-to-end acceptance pass. |
-| M30 — Transition, section memory and endings | Versioned transition plans/actuation, bounded immutable `SectionMemory`, return opportunities and `EndingDirector` exist in `composition/transitions.py`, `section_memory.py` and `endings.py`. | Verify real consumers and audible transition/ending behaviour. Human listening sign-off remains open. |
-| M31 — Sound-object workshop and lineage | Versioned v1 `SoundObjectPatch`, separate source/processing identity, layered `HybridVoiceRenderer`, modal/additive helpers, Workshop and non-destructive print lineage exist. | Legacy v1 compatibility and deterministic procedural rendering now have initial regression coverage. Broader print/source lineage and listening acceptance remain open. |
-| M32 — Critical listening and contextual evaluation | Context auditions, subtraction/invariance probes, review history, diagnostics and report generation are recorded in the milestone ledger and listening implementation. | Full-FX contextual evaluation and human listening acceptance remain open. |
-| M33 — Arrangement and print-to-track | Score-native arrangement clips, move/duplicate/trim/reorder/mute/layer exchange, candidate replacement, freeze/branch, cue editing and dry print/export exist in `composition/arrangement.py` and `ui/pages/arrangement_editor.py`. | Print suitability, export/reopen edge cases and human finishing acceptance remain open. |
-| M34 — Audio-conditioned composition / advanced DSP | Research gate only; current decision defers time-varying audio-conditioned composition absent a concrete real-material case and matched listening evidence. | No production feature approved. Keep it deferred; do not infer approval from the presence of M24 DSP reference processors. |
+| Milestone                                          | Source-backed implementation state                                                                                                                                                                                                  | Verification and remaining acceptance                                                                                                                                                                   |
+| -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M27 — Artistic intent and mutation contracts       | Implemented Generator/GenerationConfig path. `CompositionIntentEditor` is mounted by `MainWindow`; the brief is passed into `ReawarpEngine.generate`; resolved intent is saved and restored through project metadata.               | The executable adapter mutates permitted `GenerationConfig` fields once per generation. It does **not** schedule repeated event/pattern/phrase/section-local mutations.                                 |
+| M28 — Phrase grammar and frozen candidates         | Core Score-native phrase/motif records, deterministic candidate batches, context IDs, freeze/branch/restore and Workbench exist in `composition/phrases.py` and `ui/pages/phrase_workbench.py`.                                     | Basic reproducibility, stale revision and phrase isolation are covered by the restored suite. Broader edge cases, sound-object-aware phrase transformations and human listening acceptance remain open. |
+| M29 — Perceptual orchestration and attention       | Attention/intent records and UI exist in `score/attention.py`, `score/orchestration_intent.py`, and `ui/pages/attention_map.py`; Focus/Recede gestures and MIDI export are described in the milestone ledger.                       | Render/MIDI parity and figure/ground listening acceptance remain open; current presence does not imply an end-to-end acceptance pass.                                                                   |
+| M30 — Transition, section memory and endings       | Versioned transition plans/actuation, bounded immutable `SectionMemory`, return opportunities and `EndingDirector` exist in `composition/transitions.py`, `section_memory.py` and `endings.py`.                                     | Verify real consumers and audible transition/ending behaviour. Human listening sign-off remains open.                                                                                                   |
+| M31 — Sound-object workshop and lineage            | Versioned v1 `SoundObjectPatch`, separate source/processing identity, layered `HybridVoiceRenderer`, modal/additive helpers, Workshop and non-destructive print lineage exist.                                                      | Legacy v1 compatibility and deterministic procedural rendering now have initial regression coverage. Broader print/source lineage and listening acceptance remain open.                                 |
+| M32 — Critical listening and contextual evaluation | Context auditions, subtraction/invariance probes, review history, diagnostics and report generation are recorded in the milestone ledger and listening implementation.                                                              | Full-FX contextual evaluation and human listening acceptance remain open.                                                                                                                               |
+| M33 — Arrangement and print-to-track               | Score-native arrangement clips, move/duplicate/trim/reorder/mute/layer exchange, candidate replacement, freeze/branch, cue editing and dry print/export exist in `composition/arrangement.py` and `ui/pages/arrangement_editor.py`. | Print suitability, export/reopen edge cases and human finishing acceptance remain open.                                                                                                                 |
+| M34 — Audio-conditioned composition / advanced DSP | Research gate only; current decision defers time-varying audio-conditioned composition absent a concrete real-material case and matched listening evidence.                                                                         | No production feature approved. Keep it deferred; do not infer approval from the presence of M24 DSP reference processors.                                                                              |
 
 Status distinctions are deliberate: source presence, automated test evidence, platform CI, target-machine performance and human listening acceptance are separate claims.
 

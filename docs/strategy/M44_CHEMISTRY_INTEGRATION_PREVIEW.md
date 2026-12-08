@@ -27,11 +27,11 @@ Validated break results enter the existing M23 variation lifecycle. The bridge c
 
 The preview includes both branches' desktop functionality without dropping the production Performance workspace:
 
-| Workspace | Index |
-|---|---:|
-| Autonomous Performance | 10 |
-| Break Listening Lab | 11 |
-| Rhythm & Rupture | 12 |
+| Workspace              | Index |
+| ---------------------- | ----: |
+| Autonomous Performance |    10 |
+| Break Listening Lab    |    11 |
+| Rhythm & Rupture       |    12 |
 
 The chemistry research material-commit and human-review signals are bridged to the current M28/M33 project services. M44 candidate creation methods publish Score results to Phrase Workbench/Arrangement and break results to the Variation Browser. The research pages and candidate lifecycle are additive; the Generator, Score, Arrangement and Performance pages remain present.
 
@@ -39,12 +39,12 @@ The chemistry research material-commit and human-review signals are bridged to t
 
 GitHub Actions run [47966954746](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/47966954746) completed successfully:
 
-| Job | Result | Regression tests |
-|---|---|---:|
-| Python 3.10 smoke | Passed | 185 passed |
-| Python 3.11 smoke | Passed | 185 passed |
-| Python 3.12 smoke | Passed | 185 passed |
-| Windows regression (Python 3.11) | Passed | 185 passed |
+| Job                              | Result | Regression tests |
+| -------------------------------- | ------ | ---------------: |
+| Python 3.10 smoke                | Passed |       185 passed |
+| Python 3.11 smoke                | Passed |       185 passed |
+| Python 3.12 smoke                | Passed |       185 passed |
+| Windows regression (Python 3.11) | Passed |       185 passed |
 
 The smoke checks also mounted all 13 workspaces, verified both chemistry research pages, kept Performance start disabled without a CHEM-07 policy, and passed the existing no-Pyo/FX/Score desktop checks.
 

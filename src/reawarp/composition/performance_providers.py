@@ -71,7 +71,8 @@ def _nonnegative_int(value: Any, name: str) -> int:
 
 def _beat(value: Any) -> Fraction:
     if isinstance(value, bool):
-        raise ValueError("snapshot position must be a non-negative rational beat")
+        raise ValueError(
+            "snapshot position must be a non-negative rational beat")
     try:
         result = value if isinstance(value, Fraction) else Fraction(str(value))
     except (TypeError, ValueError, ZeroDivisionError) as exc:
@@ -79,7 +80,8 @@ def _beat(value: Any) -> Fraction:
             "snapshot position must be a non-negative rational beat"
         ) from exc
     if result < 0:
-        raise ValueError("snapshot position must be a non-negative rational beat")
+        raise ValueError(
+            "snapshot position must be a non-negative rational beat")
     return result
 
 
@@ -111,9 +113,11 @@ class PerformanceSnapshot:
                 f"unsupported performance snapshot schema version: {self.schema_version}"
             )
         object.__setattr__(
-            self, "performance_id", _text(self.performance_id, "performance_id")
+            self, "performance_id", _text(
+                self.performance_id, "performance_id")
         )
-        object.__setattr__(self, "revision", _nonnegative_int(self.revision, "revision"))
+        object.__setattr__(self, "revision", _nonnegative_int(
+            self.revision, "revision"))
         object.__setattr__(
             self, "project_fingerprint",
             _sha256(self.project_fingerprint, "project fingerprint"),
@@ -140,7 +144,8 @@ class PerformanceSnapshot:
         unknown_roles = set(self.active_roles) - BRIEF_ROLES
         if unknown_roles:
             raise ValueError(
-                "snapshot contains unknown roles: " + ", ".join(sorted(unknown_roles))
+                "snapshot contains unknown roles: " +
+                ", ".join(sorted(unknown_roles))
             )
         hashes = tuple(
             _sha256(item, "source asset hash") for item in self.source_asset_hashes
@@ -156,10 +161,12 @@ class PerformanceSnapshot:
                     else SectionMemory.from_dict(self.section_memory)
                 )
             except (TypeError, ValueError, KeyError) as exc:
-                raise ValueError(f"invalid snapshot section memory: {exc}") from exc
+                raise ValueError(
+                    f"invalid snapshot section memory: {exc}") from exc
             object.__setattr__(self, "section_memory", memory.to_dict())
         object.__setattr__(
-            self, "diagnostics", _json_object(self.diagnostics, "snapshot diagnostics")
+            self, "diagnostics", _json_object(
+                self.diagnostics, "snapshot diagnostics")
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -180,7 +187,8 @@ class PerformanceSnapshot:
             "active_roles": list(self.active_roles),
             "source_asset_hashes": list(self.source_asset_hashes),
             "section_memory": (
-                None if self.section_memory is None else dict(self.section_memory)
+                None if self.section_memory is None else dict(
+                    self.section_memory)
             ),
             "diagnostics": dict(self.diagnostics),
         }
@@ -189,7 +197,8 @@ class PerformanceSnapshot:
     def from_dict(cls, data: Mapping[str, Any]) -> "PerformanceSnapshot":
         version = data.get("schema_version", 1)
         if version != 1:
-            raise ValueError(f"unsupported performance snapshot schema version: {version}")
+            raise ValueError(
+                f"unsupported performance snapshot schema version: {version}")
         record = dict(data)
         for name in (
             "available_operations",
@@ -239,30 +248,35 @@ class PerformanceActionProposal:
         ):
             object.__setattr__(self, name, _text(getattr(self, name), name))
         object.__setattr__(
-            self, "base_revision", _nonnegative_int(self.base_revision, "base_revision")
+            self, "base_revision", _nonnegative_int(
+                self.base_revision, "base_revision")
         )
         if self.target_kind not in {
             "performance", "section", "phrase", "role", "motif", "sound_object"
         }:
-            raise ValueError(f"unsupported proposal target: {self.target_kind}")
+            raise ValueError(
+                f"unsupported proposal target: {self.target_kind}")
         if self.target_kind == "performance":
             if self.target_id is not None:
                 object.__setattr__(
                     self, "target_id", _text(self.target_id, "target_id")
                 )
         else:
-            object.__setattr__(self, "target_id", _text(self.target_id, "target_id"))
+            object.__setattr__(self, "target_id", _text(
+                self.target_id, "target_id"))
         object.__setattr__(
             self,
             "source_fingerprint",
             _sha256(self.source_fingerprint, "source fingerprint"),
         )
         object.__setattr__(
-            self, "parameters", _json_object(self.parameters, "proposal parameters")
+            self, "parameters", _json_object(
+                self.parameters, "proposal parameters")
         )
         for name in ("mutable_fields", "changed_dimensions", "preserved_dimensions"):
             object.__setattr__(self, name, _unique(getattr(self, name), name))
-        conflict = set(self.changed_dimensions) & set(self.preserved_dimensions)
+        conflict = set(self.changed_dimensions) & set(
+            self.preserved_dimensions)
         if conflict:
             raise ValueError(
                 "proposal dimensions cannot be both changed and preserved: "
@@ -327,13 +341,16 @@ class PerformancePolicyRegistry:
     def register(self, provider: PerformancePolicyProvider) -> None:
         profile = str(provider.profile_id).strip().upper()
         if profile not in PERFORMANCE_PROFILES:
-            raise ValueError(f"unknown performance policy profile: {profile!r}")
+            raise ValueError(
+                f"unknown performance policy profile: {profile!r}")
         if profile in self._providers:
-            raise ValueError(f"performance policy profile already registered: {profile}")
+            raise ValueError(
+                f"performance policy profile already registered: {profile}")
         provider_id = _text(provider.provider_id, "provider_id")
         provider_version = _text(provider.provider_version, "provider_version")
         if not provider_id or not provider_version:
-            raise ValueError("performance policy provider identity is incomplete")
+            raise ValueError(
+                "performance policy provider identity is incomplete")
         self._providers[profile] = provider
 
     def resolve(self, profile_id: str) -> PerformancePolicyProvider:

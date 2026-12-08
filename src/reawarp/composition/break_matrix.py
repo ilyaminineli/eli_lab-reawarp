@@ -43,10 +43,12 @@ def select_balanced_breaks(
 ) -> list[BundledBreak]:
     """Select evenly spaced variants; three selects first, middle and last."""
     if per_family is not None and (
-        isinstance(per_family, bool) or not isinstance(per_family, int) or per_family < 1
+        isinstance(per_family, bool) or not isinstance(
+            per_family, int) or per_family < 1
     ):
         raise ValueError("per_family must be a positive integer or None")
-    requested = {str(item).casefold() for item in families} if families else None
+    requested = {str(item).casefold()
+                 for item in families} if families else None
     grouped: dict[str, list[BundledBreak]] = {}
     for record in records:
         if requested is None or record.family.casefold() in requested:
@@ -63,7 +65,8 @@ def select_balanced_breaks(
             key=lambda item: (item.variant if item.variant is not None else 0,
                               item.path.name.casefold()),
         )
-        count = len(items) if per_family is None else min(per_family, len(items))
+        count = len(items) if per_family is None else min(
+            per_family, len(items))
         if count == len(items):
             indexes = list(range(len(items)))
         elif count == 1:
@@ -143,7 +146,8 @@ def _track_row(
 def _aggregate_family_rows(
     family: str, source_records: list[dict[str, Any]], rows: list[dict[str, Any]]
 ) -> dict[str, Any]:
-    successful = [item for item in source_records if item["status"] == "rendered"]
+    successful = [
+        item for item in source_records if item["status"] == "rendered"]
     per_mode: dict[str, Any] = {}
     for mode in MATRIX_TRACKS:
         mode_rows = [
@@ -169,7 +173,8 @@ def _aggregate_family_rows(
                 float(item["transition_count"]) for item in mode_rows
             ),
         }
-    counts = [int(item["source_features"]["fragment_count"]) for item in successful]
+    counts = [int(item["source_features"]["fragment_count"])
+              for item in successful]
     medians = [
         float(item["source_features"]["median_fragment_ms"]) for item in successful
     ]
@@ -332,10 +337,13 @@ def run_break_family_matrix(
     """Render a balanced matrix with the existing per-source six-track lab."""
     records = discover_bundled_breaks(sample_root)
     if not records:
-        raise ValueError("no bundled PCM break recordings were found under samples/Breaks")
-    selected = select_balanced_breaks(records, per_family=per_family, families=families)
+        raise ValueError(
+            "no bundled PCM break recordings were found under samples/Breaks")
+    selected = select_balanced_breaks(
+        records, per_family=per_family, families=families)
     if not selected:
-        raise ValueError("the requested family selection contains no break recordings")
+        raise ValueError(
+            "the requested family selection contains no break recordings")
 
     destination = Path(output_dir).expanduser().resolve()
     destination.mkdir(parents=True, exist_ok=True)
@@ -478,18 +486,21 @@ def run_break_family_matrix(
     }
     manifest_path = destination / "matrix.json"
     manifest_path.write_text(
-        json.dumps(manifest, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
+        json.dumps(manifest, indent=2, ensure_ascii=False,
+                   allow_nan=False) + "\n",
         encoding="utf-8",
     )
     with (destination / "matrix.csv").open(
         "w", newline="", encoding="utf-8-sig"
     ) as handle:
-        writer = csv.DictWriter(handle, fieldnames=CSV_FIELDS, extrasaction="ignore")
+        writer = csv.DictWriter(
+            handle, fieldnames=CSV_FIELDS, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(csv_rows)
     summary_path = destination / "family_summary.json"
     summary_path.write_text(
-        json.dumps(family_summary, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
+        json.dumps(family_summary, indent=2,
+                   ensure_ascii=False, allow_nan=False) + "\n",
         encoding="utf-8",
     )
     report_path = destination / "index.html"
@@ -497,7 +508,8 @@ def run_break_family_matrix(
         report_path, settings=settings, selection=selection,
         sources=source_records, family_summary=family_summary,
     )
-    rendered_count = sum(item["status"] == "rendered" for item in source_records)
+    rendered_count = sum(
+        item["status"] == "rendered" for item in source_records)
     return {
         "output_dir": destination, "manifest_path": manifest_path,
         "csv_path": destination / "matrix.csv",

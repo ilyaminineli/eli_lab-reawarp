@@ -78,12 +78,14 @@ class _FakeAPI:
                 output_end_frame=(index + 1) * 64,
                 gesture="source",
                 reverse=bool(index == 2),
-                to_dict=lambda index=index: {"fragment_id": f"fragment-{index}"},
+                to_dict=lambda index=index: {
+                    "fragment_id": f"fragment-{index}"},
             )
             for index in range(4)
         )
         return SimpleNamespace(
-            audio=np.asarray(genealogy.source_audio[::-1], dtype=np.float32).copy(),
+            audio=np.asarray(
+                genealogy.source_audio[::-1], dtype=np.float32).copy(),
             recipe=recipe,
             lineage=lineage,
         )
@@ -124,15 +126,15 @@ def test_break_adapter_rejects_fragment_selection_outside_declared_windows():
             source,
             8_000,
             SimpleNamespace(
-            seed=417,
-            source_windows=((0, 128),),
-            max_output_frames=256,
-            recipe={
-                "mode": "reverse_call",
-                "output_frames": 256,
-                "fragment_ids": ["fragment-3"],
-            },
-        ),
+                seed=417,
+                source_windows=((0, 128),),
+                max_output_frames=256,
+                recipe={
+                    "mode": "reverse_call",
+                    "output_frames": 256,
+                    "fragment_ids": ["fragment-3"],
+                },
+            ),
         )
 
 

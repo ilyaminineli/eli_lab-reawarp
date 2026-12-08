@@ -97,7 +97,8 @@ def _level_match(
     source = _audio_2d(source)
     source_metrics = measure_level(source, gate_db=gate_db)
     if source_metrics.active_frames == 0:
-        raise ValueError("source audio is silent; active-RMS matching is impossible")
+        raise ValueError(
+            "source audio is silent; active-RMS matching is impossible")
 
     ceiling = 10.0 ** (peak_ceiling_dbfs / 20.0)
     source_peak = float(np.max(np.abs(source)))
@@ -128,7 +129,8 @@ def _level_match(
         samples = _audio_2d(audio)
         metrics = measure_level(samples, gate_db=gate_db)
         if metrics.active_frames == 0:
-            raise ValueError(f"{name} render is silent; cannot match active RMS")
+            raise ValueError(
+                f"{name} render is silent; cannot match active RMS")
         variant_rms = 10.0 ** (metrics.active_rms_dbfs / 20.0)
         required_gain = target_rms / variant_rms
         peak = float(np.max(np.abs(samples)))
@@ -177,7 +179,8 @@ def _waveform_envelope(audio: np.ndarray, bins: int = 1400) -> list[list[float]]
 
 def _safe_json(data: Any) -> str:
     return (
-        json.dumps(data, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        json.dumps(data, ensure_ascii=False,
+                   separators=(",", ":"), allow_nan=False)
         .replace("<", "\\u003c")
         .replace(">", "\\u003e")
         .replace("&", "\\u0026")
@@ -495,7 +498,7 @@ window.addEventListener("resize",function(){
   });
 });
 </script>
-</body></html>""";
+</body></html>"""
     return template.replace("__LAB_DATA__", data)
 
 
@@ -521,7 +524,8 @@ def run_source_break_listening_lab(
     if not source_path.is_file():
         raise FileNotFoundError(f"source break does not exist: {source_path}")
     if source_path.suffix.lower() != ".wav":
-        raise ValueError("source-break lab currently accepts PCM WAV files only")
+        raise ValueError(
+            "source-break lab currently accepts PCM WAV files only")
     if bit_depth not in (16, 24):
         raise ValueError("bit_depth must be 16 or 24")
     if (
@@ -529,22 +533,26 @@ def run_source_break_listening_lab(
         or not math.isfinite(float(handoff_crossfade_ms))
         or not 0.0 <= handoff_crossfade_ms <= 80.0
     ):
-        raise ValueError("handoff_crossfade_ms must be finite and between zero and 80")
+        raise ValueError(
+            "handoff_crossfade_ms must be finite and between zero and 80")
     if isinstance(seed, bool) or not isinstance(seed, (int, str)):
         raise ValueError("seed must be an integer or string")
     if isinstance(seed, str) and not seed.strip():
         raise ValueError("seed cannot be empty")
     if source_catalog is not None:
         if not isinstance(source_catalog, dict):
-            raise ValueError("source_catalog must be a JSON-compatible dictionary")
+            raise ValueError(
+                "source_catalog must be a JSON-compatible dictionary")
         try:
             json.dumps(source_catalog, ensure_ascii=False, allow_nan=False)
         except (TypeError, ValueError) as exc:
-            raise ValueError("source_catalog must contain only JSON-safe values") from exc
+            raise ValueError(
+                "source_catalog must contain only JSON-safe values") from exc
 
     source_audio, sample_rate = read_wav(source_path)
     if measure_level(source_audio, gate_db=gate_db).active_frames == 0:
-        raise ValueError("source break is silent; cannot create a listening set")
+        raise ValueError(
+            "source break is silent; cannot create a listening set")
     genealogy = analyze_break_genealogy(
         source_audio,
         sample_rate,
@@ -562,7 +570,8 @@ def run_source_break_listening_lab(
     rendered = {}
     mode_seeds = {}
     for mode in LISTENING_MODES:
-        mode_seed = derive_seed(seed, f"chem03:listening-lab:v{LISTENING_SEED_VERSION}:{mode}")
+        mode_seed = derive_seed(
+            seed, f"chem03:listening-lab:v{LISTENING_SEED_VERSION}:{mode}")
         mode_seeds[mode] = mode_seed
         rendered[mode] = compose_fragment_reassembly(
             genealogy,
@@ -596,7 +605,8 @@ def run_source_break_listening_lab(
     tracks: list[dict[str, Any]] = []
 
     reference_name = "source_reference.wav"
-    write_wav(destination / reference_name, reference_audio, sample_rate, bit_depth)
+    write_wav(destination / reference_name,
+              reference_audio, sample_rate, bit_depth)
     source_segments = []
     for index, fragment in enumerate(genealogy.leaf_fragments):
         source_segments.append(
@@ -737,7 +747,8 @@ def run_source_break_listening_lab(
         ],
     }
     (destination / "manifest.json").write_text(
-        json.dumps(manifest, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
+        json.dumps(manifest, indent=2, ensure_ascii=False,
+                   allow_nan=False) + "\n",
         encoding="utf-8",
     )
     html_tracks = [

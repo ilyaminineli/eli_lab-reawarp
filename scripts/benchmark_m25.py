@@ -41,16 +41,19 @@ def main() -> int:
                 lambda: ReawarpProject.load(archive_path)
             )
             if reopened.frame_count != config.frame_count:
-                raise RuntimeError("M25 archive reopen changed project frame count")
+                raise RuntimeError(
+                    "M25 archive reopen changed project frame count")
             if reopened.sample_rate != args.sample_rate:
                 raise RuntimeError("M25 archive reopen changed sample rate")
             if reopened.score is None:
-                raise RuntimeError("M25 archive reopen did not restore canonical Score")
+                raise RuntimeError(
+                    "M25 archive reopen did not restore canonical Score")
             if not (archive_path / "manifest.json").is_file():
                 raise RuntimeError("M25 export did not write its manifest")
             for name, audio in reopened.stems.items():
                 if len(audio) != config.frame_count or not np.isfinite(audio).all():
-                    raise RuntimeError(f"M25 reopened stem {name!r} is invalid")
+                    raise RuntimeError(
+                        f"M25 reopened stem {name!r} is invalid")
             results.append(
                 {
                     "duration_seconds": duration,

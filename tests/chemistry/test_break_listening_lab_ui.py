@@ -1,17 +1,15 @@
 """Offscreen smoke tests for the CHEM-03 Qt listening workspace."""
 
+from reawarp.ui.pages.break_listening_lab import BreakListeningLabPage
+from PySide6.QtWidgets import QApplication
+import pytest
 import os
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-import pytest
 
 pytest.importorskip("PySide6")
 pytest.importorskip("pyqtgraph")
-
-from PySide6.QtWidgets import QApplication
-
-from reawarp.ui.pages.break_listening_lab import BreakListeningLabPage
 
 
 class _Player:
@@ -55,7 +53,8 @@ def test_listening_workspace_loads_the_bundled_break_collection(app):
 
 def test_bundled_selection_updates_family_provenance_and_default_output(app):
     page = BreakListeningLabPage(_Player())
-    target = next(item for item in page._bundled_breaks if item.family == "warp_1")
+    target = next(
+        item for item in page._bundled_breaks if item.family == "warp_1")
     index = page.bundled_source.findData(str(target.path))
 
     assert index > 0

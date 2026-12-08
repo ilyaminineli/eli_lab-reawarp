@@ -100,7 +100,8 @@ class RhythmMutationSpec:
         if not self.target_roles:
             raise ValueError("rhythm mutation target_roles cannot be empty")
         if isinstance(self.seed, bool) or not isinstance(self.seed, int) or self.seed < 0:
-            raise ValueError("rhythm mutation seed must be a non-negative integer")
+            raise ValueError(
+                "rhythm mutation seed must be a non-negative integer")
         if (
             isinstance(self.max_event_count, bool)
             or not isinstance(self.max_event_count, int)
@@ -113,7 +114,8 @@ class RhythmMutationSpec:
                 raise ValueError("expected source fingerprint must be SHA-256")
             object.__setattr__(self, "expected_source_fingerprint", value)
         object.__setattr__(
-            self, "parameters", _json_object(self.parameters or {}, "mutation parameters")
+            self, "parameters", _json_object(
+                self.parameters or {}, "mutation parameters")
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -158,7 +160,8 @@ class RhythmEvolutionRegistry:
         version = _text(provider.algorithm_version, "algorithm_version")
         key = f"{algorithm_id}@{version}"
         if key in self._providers:
-            raise ValueError(f"rhythm mutation provider already registered: {key}")
+            raise ValueError(
+                f"rhythm mutation provider already registered: {key}")
         self._providers[key] = provider
 
     def resolve(self, algorithm_id: str, algorithm_version: str) -> RhythmMutationProvider:
@@ -204,18 +207,24 @@ class RhythmMutationCandidate:
             raise TypeError("rhythm candidate output_score must be a Score")
         if isinstance(self.seed, bool) or not isinstance(self.seed, int) or self.seed < 0:
             raise ValueError("rhythm candidate seed must be non-negative")
-        object.__setattr__(self, "target_roles", _unique(self.target_roles, "target roles"))
+        object.__setattr__(self, "target_roles", _unique(
+            self.target_roles, "target roles"))
         object.__setattr__(
-            self, "changed_event_ids", _unique(self.changed_event_ids, "changed event IDs")
+            self, "changed_event_ids", _unique(
+                self.changed_event_ids, "changed event IDs")
         )
         object.__setattr__(
-            self, "preserved_event_ids", _unique(self.preserved_event_ids, "preserved event IDs")
+            self, "preserved_event_ids", _unique(
+                self.preserved_event_ids, "preserved event IDs")
         )
         if set(self.changed_event_ids) & set(self.preserved_event_ids):
             raise ValueError("changed and preserved event IDs cannot overlap")
-        object.__setattr__(self, "diagnostics", _json_object(self.diagnostics, "diagnostics"))
-        object.__setattr__(self, "lineage", _json_object(self.lineage, "lineage"))
-        object.__setattr__(self, "recipe", _json_object(self.recipe, "provider recipe"))
+        object.__setattr__(self, "diagnostics", _json_object(
+            self.diagnostics, "diagnostics"))
+        object.__setattr__(
+            self, "lineage", _json_object(self.lineage, "lineage"))
+        object.__setattr__(self, "recipe", _json_object(
+            self.recipe, "provider recipe"))
         object.__setattr__(
             self,
             "provider_diagnostics",
@@ -260,7 +269,8 @@ class RhythmEvolutionService:
         if not isinstance(source_score, Score):
             raise TypeError("rhythm mutation source must be a Score")
         if not isinstance(spec, RhythmMutationSpec):
-            raise TypeError("rhythm mutation spec must be a RhythmMutationSpec")
+            raise TypeError(
+                "rhythm mutation spec must be a RhythmMutationSpec")
         self._check_cancel(cancel_event, "start")
         source_payload = source_score.to_dict()
         source_fingerprint = score_fingerprint(source_score)
@@ -278,15 +288,18 @@ class RhythmEvolutionService:
         if phrase is None:
             raise KeyError(f"unknown rhythm mutation phrase: {spec.phrase_id}")
         frozen = set(spec.frozen_phrase_ids)
-        frozen.update(source_score.metadata.get("m28_phrase_freezes", {}).keys())
+        frozen.update(source_score.metadata.get(
+            "m28_phrase_freezes", {}).keys())
         if spec.phrase_id in frozen:
             raise ValueError(f"cannot mutate frozen phrase {spec.phrase_id!r}")
         locked = set(spec.locked_roles)
         forbidden = set(spec.target_roles) & locked
         if forbidden:
-            raise ValueError("cannot mutate locked role(s): " + ", ".join(sorted(forbidden)))
+            raise ValueError("cannot mutate locked role(s): " +
+                             ", ".join(sorted(forbidden)))
         if not set(spec.target_roles).issubset(set(phrase.roles)):
-            raise ValueError("target roles must be declared by the target phrase")
+            raise ValueError(
+                "target roles must be declared by the target phrase")
 
         phrase_event_ids = set(phrase.event_ids)
         source_events = {item.event_id: item for item in source_score.events}
@@ -297,7 +310,8 @@ class RhythmEvolutionService:
             and source_events[event_id].voice_id in set(spec.target_roles)
         }
         if not phrase_role_event_ids:
-            raise ValueError("target phrase contains no events for the selected roles")
+            raise ValueError(
+                "target phrase contains no events for the selected roles")
         protected = set(spec.protected_event_ids)
         unknown_protected = protected - phrase_role_event_ids
         if unknown_protected:
@@ -311,9 +325,11 @@ class RhythmEvolutionService:
                 "target phrase has no mutable events after protected anchors"
             )
 
-        provider = self.registry.resolve(spec.algorithm_id, spec.algorithm_version)
+        provider = self.registry.resolve(
+            spec.algorithm_id, spec.algorithm_version)
         detached_score = Score.from_dict(copy.deepcopy(source_payload))
-        output = provider.mutate(detached_score, spec, cancel_event=cancel_event)
+        output = provider.mutate(detached_score, spec,
+                                 cancel_event=cancel_event)
         self._check_cancel(cancel_event, "provider")
         provider_result = {}
         if isinstance(getattr(output, "metadata", None), Mapping):
@@ -321,7 +337,8 @@ class RhythmEvolutionService:
         if provider_result is None:
             provider_result = {}
         if not isinstance(provider_result, Mapping):
-            raise ValueError("chemistry provider result metadata must be an object")
+            raise ValueError(
+                "chemistry provider result metadata must be an object")
         provider_recipe = _json_object(
             provider_result.get("recipe", {}), "chemistry provider recipe"
         )
@@ -334,11 +351,13 @@ class RhythmEvolutionService:
             output_metadata.pop("_m44_chemistry_result", None)
             output = replace(output, metadata=output_metadata)
         if score_fingerprint(source_score) != source_fingerprint or source_score.to_dict() != source_payload:
-            raise RuntimeError("rhythm mutation provider mutated the source Score")
+            raise RuntimeError(
+                "rhythm mutation provider mutated the source Score")
         if not isinstance(output, Score):
             raise TypeError("rhythm mutation provider must return a Score")
         if output is source_score or output is detached_score:
-            raise ValueError("rhythm mutation provider must return a detached Score")
+            raise ValueError(
+                "rhythm mutation provider must return a detached Score")
         if len(output.events) > spec.max_event_count:
             raise ValueError(
                 f"rhythm mutation event budget exceeded: {len(output.events)} > {spec.max_event_count}"

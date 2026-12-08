@@ -19,12 +19,12 @@ The original algorithm's exact rational beat positions and per-layer diagnostics
 
 The profile selector exposes four existing gestures:
 
-| Profile | Existing symbolic behaviour |
-|---|---|
-| `shatter` | Asymmetric burst and a removed middle/late region |
-| `burst_gap` | Burst followed by an explicit silence window |
-| `stutter_return` | Uneven ratchet with a velocity contour, then a gap |
-| `collapse` | Progressive omission while retaining protected anchors and each voice's final residue |
+| Profile          | Existing symbolic behaviour                                                           |
+| ---------------- | ------------------------------------------------------------------------------------- |
+| `shatter`        | Asymmetric burst and a removed middle/late region                                     |
+| `burst_gap`      | Burst followed by an explicit silence window                                          |
+| `stutter_return` | Uneven ratchet with a velocity contour, then a gap                                    |
+| `collapse`       | Progressive omission while retaining protected anchors and each voice's final residue |
 
 The root seed, beat window, generated-event budget and optional additional protected event IDs are editable. The source selector offers the deterministic reference groove, the latest generated phase weave, or the current project Score when a project is loaded.
 

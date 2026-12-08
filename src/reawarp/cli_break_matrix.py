@@ -31,7 +31,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--min-interval-ms", type=float, default=28.0)
     parser.add_argument("--max-fragments", type=int, default=64)
     parser.add_argument("--gap-ms", type=float, default=22.0)
-    parser.add_argument("--stutter-repeats", type=int, choices=range(2, 9), default=4)
+    parser.add_argument("--stutter-repeats", type=int,
+                        choices=range(2, 9), default=4)
     parser.add_argument("--handoff-crossfade-ms", type=float, default=8.0)
     parser.add_argument("--peak-ceiling-dbfs", type=float, default=-1.0)
     parser.add_argument("--max-makeup-gain-db", type=float, default=12.0)

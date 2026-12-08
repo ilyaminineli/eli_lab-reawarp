@@ -22,13 +22,13 @@ The render is executed through Reawarp's existing background `RenderWorker`, not
 
 ## Existing algorithm surface
 
-| Mode | Gesture exposed in the UI |
-|---|---|
-| Source reference | Original source order and timing with the common reference gain |
-| `cutup` | Internal fragments reordered while opening/ending anchors remain |
-| `fracture` | Asymmetric clusters separated by intentional silence |
+| Mode             | Gesture exposed in the UI                                        |
+| ---------------- | ---------------------------------------------------------------- |
+| Source reference | Original source order and timing with the common reference gain  |
+| `cutup`          | Internal fragments reordered while opening/ending anchors remain |
+| `fracture`       | Asymmetric clusters separated by intentional silence             |
 | `stutter_return` | Uneven repeats of a selected source fragment, a gap and a return |
-| `reverse_call` | A source gesture answered by its reversed copy |
+| `reverse_call`   | A source gesture answered by its reversed copy                   |
 
 The placement table keeps both source and destination frame ranges visible. The fragment table exposes the source partition and descriptive RMS/crest measurements. The HTML report and JSON manifest produced by the backend remain available from the page.
 

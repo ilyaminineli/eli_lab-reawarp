@@ -47,7 +47,8 @@ def test_transient_analysis_builds_an_exact_source_partition():
         left.source_end_frame == right.source_start_frame
         for left, right in zip(fragments, fragments[1:])
     )
-    assert all(item.parent_fragment_id == genealogy.source_id for item in fragments)
+    assert all(item.parent_fragment_id ==
+               genealogy.source_id for item in fragments)
     assert genealogy.channels == 1
 
 
@@ -116,7 +117,8 @@ def test_cutup_keeps_source_edges_and_uses_each_leaf_once():
 def test_cutup_is_deterministic_for_source_seed_and_mode():
     genealogy = _genealogy()
     first = plan_fragment_reassembly(genealogy, mode="cutup", seed="same-seed")
-    second = plan_fragment_reassembly(genealogy, mode="cutup", seed="same-seed")
+    second = plan_fragment_reassembly(
+        genealogy, mode="cutup", seed="same-seed")
 
     assert first == second
     assert first.recipe_id == second.recipe_id
@@ -133,7 +135,8 @@ def test_fracture_builds_asymmetric_clusters_with_intentional_silence():
     for start, end in result.recipe.intentional_gaps:
         assert np.all(result.audio[start:end] == 0.0)
     gestures = {item.gesture for item in result.recipe.placements}
-    assert {"opening_anchor", "fracture_cluster_a", "fracture_cluster_b", "return_anchor"} <= gestures
+    assert {"opening_anchor", "fracture_cluster_a",
+            "fracture_cluster_b", "return_anchor"} <= gestures
 
 
 def test_stutter_return_repeats_one_real_fragment_with_a_velocity_contour():
@@ -320,7 +323,8 @@ def test_recursive_split_rejects_non_leaf_and_invalid_boundaries():
     with pytest.raises(ValueError, match="leaf"):
         subdivide_fragment(refined, parent.fragment_id, (midpoint + 1,))
     with pytest.raises(ValueError, match="strictly inside"):
-        subdivide_fragment(genealogy, parent.fragment_id, (parent.source_start_frame,))
+        subdivide_fragment(genealogy, parent.fragment_id,
+                           (parent.source_start_frame,))
 
 
 def test_reassembly_rejects_too_few_fragments_and_too_small_output_budget():

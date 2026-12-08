@@ -115,7 +115,8 @@ def _beat(value: Any, name: str) -> Fraction:
     try:
         result = value if isinstance(value, Fraction) else Fraction(str(value))
     except (TypeError, ValueError, ZeroDivisionError) as exc:
-        raise ValueError(f"{name} must be a non-negative rational beat") from exc
+        raise ValueError(
+            f"{name} must be a non-negative rational beat") from exc
     if result < 0:
         raise ValueError(f"{name} must be a non-negative rational beat")
     return result
@@ -197,12 +198,15 @@ class PerformanceBrief:
     def __post_init__(self) -> None:
         _schema_version(self.schema_version, "performance brief")
         object.__setattr__(
-            self, "performance_id", _text(self.performance_id, "performance_id")
+            self, "performance_id", _text(
+                self.performance_id, "performance_id")
         )
-        object.__setattr__(self, "title", _text(self.title, "performance title"))
+        object.__setattr__(self, "title", _text(
+            self.title, "performance title"))
         profile = str(self.profile).strip().upper()
         if profile not in PERFORMANCE_PROFILES:
-            raise ValueError(f"unsupported performance profile: {self.profile!r}")
+            raise ValueError(
+                f"unsupported performance profile: {self.profile!r}")
         object.__setattr__(self, "profile", profile)
         object.__setattr__(self, "seed", _seed(self.seed))
 
@@ -222,7 +226,8 @@ class PerformanceBrief:
         try:
             bounds = tuple(float(value) for value in self.tempo_bounds)
         except (TypeError, ValueError, OverflowError) as exc:
-            raise ValueError("tempo_bounds must contain two finite BPM values") from exc
+            raise ValueError(
+                "tempo_bounds must contain two finite BPM values") from exc
         if (
             len(bounds) != 2
             or not all(math.isfinite(value) for value in bounds)
@@ -233,11 +238,13 @@ class PerformanceBrief:
             raise ValueError("tempo_bounds must be ordered within 60–220 BPM")
         object.__setattr__(self, "tempo_bounds", bounds)
 
-        config_record = _json_object(self.base_config, "performance base_config")
+        config_record = _json_object(
+            self.base_config, "performance base_config")
         try:
             config = GenerationConfig.from_dict(config_record)
         except (TypeError, ValueError) as exc:
-            raise ValueError(f"invalid performance base_config: {exc}") from exc
+            raise ValueError(
+                f"invalid performance base_config: {exc}") from exc
         if not bounds[0] <= float(config.bpm) <= bounds[1]:
             raise ValueError(
                 "base GenerationConfig BPM must fall within tempo_bounds"
@@ -248,7 +255,8 @@ class PerformanceBrief:
             object.__setattr__(self, name, _unit(getattr(self, name), name))
 
         if self.source_mode not in {"from_scratch", "from_material"}:
-            raise ValueError("source_mode must be from_scratch or from_material")
+            raise ValueError(
+                "source_mode must be from_scratch or from_material")
         source_fingerprint = _sha256(
             self.source_project_fingerprint,
             "source project fingerprint",
@@ -289,7 +297,8 @@ class PerformanceBrief:
         invalid_roles = (set(output_roles) | set(locked_roles)) - BRIEF_ROLES
         if invalid_roles:
             raise ValueError(
-                "unknown performance role(s): " + ", ".join(sorted(invalid_roles))
+                "unknown performance role(s): " +
+                ", ".join(sorted(invalid_roles))
             )
         object.__setattr__(self, "output_roles", output_roles)
         object.__setattr__(self, "locked_roles", locked_roles)
@@ -306,7 +315,8 @@ class PerformanceBrief:
         object.__setattr__(
             self,
             "protected_source_assets",
-            _unique_texts(self.protected_source_assets, "protected source asset"),
+            _unique_texts(self.protected_source_assets,
+                          "protected source asset"),
         )
 
         sections = _positive_int(self.max_sections, "max_sections")
@@ -324,7 +334,8 @@ class PerformanceBrief:
         try:
             wall_seconds = float(self.max_wall_seconds)
         except (TypeError, ValueError, OverflowError) as exc:
-            raise ValueError("max_wall_seconds must be finite and positive") from exc
+            raise ValueError(
+                "max_wall_seconds must be finite and positive") from exc
         if not math.isfinite(wall_seconds) or wall_seconds <= 0:
             raise ValueError("max_wall_seconds must be finite and positive")
         object.__setattr__(self, "max_wall_seconds", wall_seconds)
@@ -432,12 +443,14 @@ class PerformanceState:
     def __post_init__(self) -> None:
         _schema_version(self.schema_version, "performance state")
         object.__setattr__(
-            self, "performance_id", _text(self.performance_id, "performance_id")
+            self, "performance_id", _text(
+                self.performance_id, "performance_id")
         )
         if self.status not in PERFORMANCE_STATES:
             raise ValueError(f"unsupported performance state: {self.status}")
         object.__setattr__(
-            self, "revision", _positive_int(self.revision, "revision", allow_zero=True)
+            self, "revision", _positive_int(
+                self.revision, "revision", allow_zero=True)
         )
         object.__setattr__(
             self,
@@ -478,7 +491,8 @@ class PerformanceState:
         ):
             values = _unique_texts(getattr(self, name), name)
             if name == "locked_roles" and set(values) - BRIEF_ROLES:
-                raise ValueError("performance state contains an unknown locked role")
+                raise ValueError(
+                    "performance state contains an unknown locked role")
             object.__setattr__(self, name, values)
 
         memory = self.section_memory
@@ -491,7 +505,8 @@ class PerformanceState:
                 )
             except (TypeError, ValueError, KeyError) as exc:
                 raise ValueError(f"invalid section memory: {exc}") from exc
-            object.__setattr__(self, "section_memory", normalized_memory.to_dict())
+            object.__setattr__(self, "section_memory",
+                               normalized_memory.to_dict())
 
         operations = tuple(
             _json_object(item, "recent operation") for item in self.recent_operations
@@ -501,7 +516,8 @@ class PerformanceState:
         object.__setattr__(
             self,
             "decision_index",
-            _positive_int(self.decision_index, "decision_index", allow_zero=True),
+            _positive_int(self.decision_index,
+                          "decision_index", allow_zero=True),
         )
         if len(self.decision_ids) > self.decision_index:
             raise ValueError("decision_ids cannot exceed decision_index")
@@ -543,7 +559,8 @@ class PerformanceState:
             "pinned_motif_ids": list(self.pinned_motif_ids),
             "frozen_phrase_ids": list(self.frozen_phrase_ids),
             "section_memory": (
-                None if self.section_memory is None else dict(self.section_memory)
+                None if self.section_memory is None else dict(
+                    self.section_memory)
             ),
             "recent_operations": [dict(item) for item in self.recent_operations],
             "decision_index": self.decision_index,
@@ -612,39 +629,51 @@ class PerformanceDecision:
             _positive_int(self.decision_index, "decision_index"),
         )
         if self.target_kind not in PERFORMANCE_TARGET_KINDS:
-            raise ValueError(f"unsupported performance decision target: {self.target_kind}")
+            raise ValueError(
+                f"unsupported performance decision target: {self.target_kind}")
         if self.target_kind == "performance":
             if self.target_id is not None:
-                object.__setattr__(self, "target_id", _text(self.target_id, "target_id"))
+                object.__setattr__(self, "target_id", _text(
+                    self.target_id, "target_id"))
         else:
-            object.__setattr__(self, "target_id", _text(self.target_id, "target_id"))
+            object.__setattr__(self, "target_id", _text(
+                self.target_id, "target_id"))
         object.__setattr__(
             self,
             "source_revision",
-            _positive_int(self.source_revision, "source_revision", allow_zero=True),
+            _positive_int(self.source_revision,
+                          "source_revision", allow_zero=True),
         )
         object.__setattr__(
-            self, "source_fingerprint", _sha256(self.source_fingerprint, "source fingerprint")
+            self, "source_fingerprint", _sha256(
+                self.source_fingerprint, "source fingerprint")
         )
         object.__setattr__(
-            self, "parameters", _json_object(self.parameters, "decision parameters")
+            self, "parameters", _json_object(
+                self.parameters, "decision parameters")
         )
-        object.__setattr__(self, "seed", _positive_int(self.seed, "decision seed", allow_zero=True))
+        object.__setattr__(self, "seed", _positive_int(
+            self.seed, "decision seed", allow_zero=True))
         for name in ("mutable_fields", "changed_dimensions", "preserved_dimensions", "candidate_ids"):
-            object.__setattr__(self, name, _unique_texts(getattr(self, name), name))
-        conflict = set(self.changed_dimensions) & set(self.preserved_dimensions)
+            object.__setattr__(self, name, _unique_texts(
+                getattr(self, name), name))
+        conflict = set(self.changed_dimensions) & set(
+            self.preserved_dimensions)
         if conflict:
             raise ValueError(
                 "a decision dimension cannot be both changed and preserved: "
                 + ", ".join(sorted(conflict))
             )
         if self.selected_candidate_id is not None:
-            selected = _text(self.selected_candidate_id, "selected_candidate_id")
+            selected = _text(self.selected_candidate_id,
+                             "selected_candidate_id")
             if selected not in self.candidate_ids:
-                raise ValueError("selected_candidate_id must occur in candidate_ids")
+                raise ValueError(
+                    "selected_candidate_id must occur in candidate_ids")
             object.__setattr__(self, "selected_candidate_id", selected)
         if self.outcome not in PERFORMANCE_DECISION_OUTCOMES:
-            raise ValueError(f"unsupported performance decision outcome: {self.outcome}")
+            raise ValueError(
+                f"unsupported performance decision outcome: {self.outcome}")
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -711,7 +740,8 @@ class PerformanceRecord:
     def __post_init__(self) -> None:
         _schema_version(self.schema_version, "performance record")
         object.__setattr__(
-            self, "performance_id", _text(self.performance_id, "performance_id")
+            self, "performance_id", _text(
+                self.performance_id, "performance_id")
         )
         brief = (
             self.brief
@@ -724,7 +754,8 @@ class PerformanceRecord:
             else PerformanceState.from_dict(self.state)
         )
         if brief.performance_id != self.performance_id or state.performance_id != self.performance_id:
-            raise ValueError("performance record components belong to a different performance")
+            raise ValueError(
+                "performance record components belong to a different performance")
         object.__setattr__(self, "brief", brief)
         object.__setattr__(self, "state", state)
 
@@ -735,16 +766,20 @@ class PerformanceRecord:
             for item in self.decisions
         )
         if any(item.performance_id != self.performance_id for item in decisions):
-            raise ValueError("performance decisions belong to a different performance")
+            raise ValueError(
+                "performance decisions belong to a different performance")
         indices = [item.decision_index for item in decisions]
         if indices != sorted(indices) or len(indices) != len(set(indices)):
-            raise ValueError("performance decisions must be ordered with unique indexes")
+            raise ValueError(
+                "performance decisions must be ordered with unique indexes")
         if state.decision_index < (indices[-1] if indices else 0):
-            raise ValueError("performance state cannot precede its decision history")
+            raise ValueError(
+                "performance state cannot precede its decision history")
         if state.decision_ids and not {
             item.action_id for item in decisions
         }.issubset(set(state.decision_ids)):
-            raise ValueError("performance state omits IDs from its decision history")
+            raise ValueError(
+                "performance state omits IDs from its decision history")
         object.__setattr__(self, "decisions", decisions)
 
         source_fingerprint = _sha256(
@@ -758,30 +793,36 @@ class PerformanceRecord:
                     "performance record source project fingerprint does not match its brief"
                 )
         elif source_fingerprint is not None:
-            raise ValueError("from_scratch performance cannot record a source project")
+            raise ValueError(
+                "from_scratch performance cannot record a source project")
         output_fingerprint = _sha256(
             self.output_project_fingerprint,
             "output project fingerprint",
             optional=True,
         )
-        object.__setattr__(self, "source_project_fingerprint", source_fingerprint)
-        object.__setattr__(self, "output_project_fingerprint", output_fingerprint)
+        object.__setattr__(
+            self, "source_project_fingerprint", source_fingerprint)
+        object.__setattr__(
+            self, "output_project_fingerprint", output_fingerprint)
 
-        hashes = tuple(_sha256(item, "source asset hash") for item in self.source_asset_hashes)
+        hashes = tuple(_sha256(item, "source asset hash")
+                       for item in self.source_asset_hashes)
         if len(hashes) != len(set(hashes)):
             raise ValueError("performance source asset hashes must be unique")
         object.__setattr__(self, "source_asset_hashes", hashes)
 
         versions = _json_object(self.engine_versions, "engine_versions")
         if any(not isinstance(value, (str, int, float)) for value in versions.values()):
-            raise ValueError("engine version values must be scalar identifiers")
+            raise ValueError(
+                "engine version values must be scalar identifiers")
         object.__setattr__(self, "engine_versions", versions)
         render_hashes = _json_object(self.render_hashes, "render_hashes")
         for name, value in render_hashes.items():
             _sha256(value, f"render hash {name}")
         object.__setattr__(self, "render_hashes", render_hashes)
         object.__setattr__(
-            self, "diagnostics", _json_object(self.diagnostics, "performance diagnostics")
+            self, "diagnostics", _json_object(
+                self.diagnostics, "performance diagnostics")
         )
         object.__setattr__(self, "stop_reason", str(self.stop_reason).strip())
         object.__setattr__(

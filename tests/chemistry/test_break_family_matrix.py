@@ -39,7 +39,8 @@ def test_selection_rejects_unknown_family_and_invalid_count():
 
 
 def test_family_matrix_renders_all_selected_sources_with_one_shared_profile(tmp_path):
-    result = run_break_family_matrix(tmp_path / "matrix", per_family=3, seed=4312)
+    result = run_break_family_matrix(
+        tmp_path / "matrix", per_family=3, seed=4312)
     assert result["selected_count"] == 9
     assert result["rendered_count"] == 9
     assert result["failed_count"] == 0
@@ -62,7 +63,8 @@ def test_family_matrix_renders_all_selected_sources_with_one_shared_profile(tmp_
     assert all(item["status"] == "rendered" for item in manifest["sources"])
     source_manifests = [
         json.loads(
-            (result["output_dir"] / item["relative_manifest"]).read_text(encoding="utf-8")
+            (result["output_dir"] / item["relative_manifest"]
+             ).read_text(encoding="utf-8")
         )
         for item in manifest["sources"]
     ]
@@ -85,7 +87,8 @@ def test_family_matrix_renders_all_selected_sources_with_one_shared_profile(tmp_
         "source_reference", "cutup", "fracture", "stutter_return",
         "reverse_call", "cutup_crossfade",
     }
-    assert all(set(item["tracks"]) == expected_modes for item in manifest["sources"])
+    assert all(set(item["tracks"]) ==
+               expected_modes for item in manifest["sources"])
 
     with result["csv_path"].open(encoding="utf-8-sig", newline="") as handle:
         rows = list(csv.DictReader(handle))

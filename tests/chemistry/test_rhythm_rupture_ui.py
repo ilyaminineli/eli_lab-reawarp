@@ -1,5 +1,20 @@
 """Smoke and deterministic audition tests for the CHEM-02/03 Qt workspace."""
 
+from reawarp.ui.pages.rhythm_rupture import (
+    RhythmRupturePage,
+    make_layers,
+)
+from reawarp.score.time import TempoMap
+from reawarp.score.model import Score
+from reawarp.score.events import MusicalEvent
+from reawarp.composition.rhythm_research import PolymetricLayer
+from reawarp.composition.phrases import PhrasePlan, PhraseSpan
+from reawarp.composition.experimental_material import (
+    MATERIAL_METADATA_KEY,
+    apply_experimental_material_to_phrase,
+)
+from PySide6.QtWidgets import QApplication
+import pytest
 import os
 
 import numpy as np
@@ -8,31 +23,15 @@ from threading import Event
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-import pytest
 
 pytest.importorskip("PySide6")
 pytest.importorskip("pyqtgraph")
 
-from PySide6.QtWidgets import QApplication
-
-from reawarp.composition.experimental_material import (
-    MATERIAL_METADATA_KEY,
-    apply_experimental_material_to_phrase,
-)
-from reawarp.composition.phrases import PhrasePlan, PhraseSpan
-from reawarp.composition.rhythm_research import PolymetricLayer
-from reawarp.score.events import MusicalEvent
-from reawarp.score.model import Score
-from reawarp.score.time import TempoMap
-from reawarp.ui.pages.rhythm_rupture import (
-    RhythmRupturePage,
-    make_layers,
-)
-
 
 class _Player:
     def start(self, *_args, **_kwargs):
-        raise RuntimeError("Playback is intentionally not invoked in this smoke test.")
+        raise RuntimeError(
+            "Playback is intentionally not invoked in this smoke test.")
 
     def stop(self):
         pass
@@ -186,6 +185,7 @@ def test_current_project_score_is_exposed_as_a_detached_source_option(app):
     assert "project" not in choices
     page.close()
 
+
 def test_production_bridge_lists_editable_phrases_and_emits_reproducible_recipe(app):
     from types import SimpleNamespace
 
@@ -248,6 +248,7 @@ def test_production_bridge_lists_editable_phrases_and_emits_reproducible_recipe(
 
     page.close()
 
+
 def test_gesture_archive_lists_saved_material_and_emits_review_decision(app):
     source_score = PhrasePlan(
         (
@@ -304,7 +305,8 @@ def test_gesture_archive_lists_saved_material_and_emits_review_decision(app):
 
     emitted = []
     page.materialReviewRequested.connect(emitted.append)
-    page.archive_decision.setCurrentIndex(page.archive_decision.findData("keep"))
+    page.archive_decision.setCurrentIndex(
+        page.archive_decision.findData("keep"))
     page.archive_notes.setPlainText("Stable anchor.")
     page._save_archive_review()
 
@@ -314,6 +316,7 @@ def test_gesture_archive_lists_saved_material_and_emits_review_decision(app):
         "notes": "Stable anchor.",
     }]
     page.close()
+
 
 def test_archive_worker_result_selects_after_and_supports_before_after_preview(app):
     from types import SimpleNamespace
@@ -355,4 +358,3 @@ def test_archive_worker_result_selects_after_and_supports_before_after_preview(a
     assert page.archive_preview._duration > 0
 
     page.close()
-
