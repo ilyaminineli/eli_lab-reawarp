@@ -89,7 +89,7 @@ def test_phrase_operation_freezes_candidate_renders_audio_and_preserves_other_st
     phrase = PhraseSpan(
         phrase_id="phrase-1", start_beats=Fraction(0), end_beats=Fraction(4),
         function="presentation", event_ids=tuple(item.event_id for item in events),
-        motif_ids=("motif-a",), roles=("melody",),
+        motif_ids=(), roles=("melody",),
         parent_section_id="section-1",
     )
     source = _project(config, events, phrase)
