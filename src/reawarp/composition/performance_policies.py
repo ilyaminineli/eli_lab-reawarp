@@ -144,9 +144,16 @@ class BuiltinPerformancePolicy:
         offset = seed % len(operations)
         operations = operations[offset:] + operations[:offset]
         weights = dict(_PROFILE_RULES[self.profile_id]["weights"])
+        chaos = float(brief.chaos)
         density_bias = float(brief.density)
+        space_bias = float(brief.space)
+        # CHAOS increases willingness to trade motif stability for rhythmic
+        # invention; DENSITY and SPACE shape the corresponding counterweights.
+        weights["novelty"] *= 0.70 + chaos * 0.65
+        weights["rhythmic_variety"] *= 0.75 + chaos * 0.50
+        weights["identity_retention"] *= 1.25 - chaos * 0.50
         weights["density_fit"] *= 0.75 + density_bias * 0.5
-        weights["anchor_continuity"] *= 0.75 + float(brief.space) * 0.5
+        weights["anchor_continuity"] *= 0.75 + space_bias * 0.5
         reason = _PROFILE_RULES[self.profile_id]["reason"]
         return PerformanceActionProposal(
             performance_id=brief.performance_id,
