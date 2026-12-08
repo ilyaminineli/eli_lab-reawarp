@@ -708,6 +708,126 @@ class SampleLibrary:
             "errors": errors,
         }
 
+    def index_sample_corpus(self, directory: str | Path | None = None) -> dict[str, Any]:
+        """Index every playable audio file shipped below samples/, retaining pack identity.
+
+        Unlike the project-folder indexer, this entry point enriches IRO files
+        from their manifests and recognises break-family files as well as drum
+        one-shots. Unclassified audio is still indexed as a sample; it is never
+        silently discarded merely because it is not a kick/snare/hat.
+        """
+        from reawarp.samples.catalog import SAMPLE_ROOT, classify_sample_role
+        from reawarp.samples.iro import load_iro_assets
+
+        root = (
+            Path(directory).expanduser().resolve()
+            if directory is not None
+            else SAMPLE_ROOT.expanduser().resolve()
+        )
+        if not root.is_dir():
+            raise NotADirectoryError(root)
+
+        manifest_by_path: dict[str, Any] = {}
+        manifest_errors: list[dict[str, str]] = []
+        try:
+            for item in load_iro_assets():
+                try:
+                    manifest_by_path[str(item.path.expanduser().resolve())] = item
+                except Exception as exc:
+                    manifest_errors.append({
+                        "path": str(getattr(item, "relative_path", item.asset_id)),
+                        "error": str(exc),
+                    })
+        except Exception as exc:
+            # Audio indexing must remain useful even when one optional manifest
+            # is malformed. The raw corpus is still scanned below.
+            manifest_errors.append({"path": "samples/Iro", "error": str(exc)})
+
+        files = sorted(
+            path for path in root.rglob("*")
+            if path.is_file() and path.suffix.casefold() in SUPPORTED_AUDIO_SUFFIXES
+        )
+        indexed = 0
+        by_role: dict[str, int] = {}
+        errors: list[dict[str, str]] = list(manifest_errors)
+        for source in files:
+            relative = source.relative_to(root).as_posix()
+            iro = manifest_by_path.get(str(source.resolve()))
+            inferred_role = classify_sample_role(source)
+            manifest_role = str(getattr(iro, "role", "") or "").casefold()
+            normalized_iro_role = {
+                "sub_kick": "kick",
+                "bass_drum": "kick",
+                "closed_hat": "hat",
+                "open_hat": "hat",
+                "hi_hat": "hat",
+                "hihat": "hat",
+            }.get(manifest_role, manifest_role)
+            role = (
+                inferred_role
+                if inferred_role in {"kick", "snare", "hat", "break"}
+                else (
+                    normalized_iro_role
+                    if normalized_iro_role in {"kick", "snare", "hat", "break"}
+                    else (normalized_iro_role or None)
+                )
+            )
+            pack = str(getattr(iro, "pack", "") or "")
+            family = str(getattr(iro, "family", "") or "")
+            articulation = str(getattr(iro, "articulation", "") or "")
+            tags = ["bundled", "samples-corpus"]
+            if role:
+                tags.append(role)
+            if pack:
+                tags.append(f"pack-{pack}")
+            if family:
+                tags.append(f"family-{family}")
+            metadata = {
+                "corpus_root": str(root),
+                "relative_path": relative,
+                "corpus_role": role or "unclassified",
+                "pack": pack or None,
+                "family": family or None,
+                "articulation": articulation or None,
+                "iro_asset_id": getattr(iro, "asset_id", None),
+                "iro_seed": getattr(iro, "seed", None),
+                "iro_midi_note": getattr(iro, "midi_note", None),
+                "iro_source_feature_index": getattr(
+                    iro, "source_feature_index", None
+                ),
+                "iro_manifest_metadata": dict(
+                    getattr(iro, "metadata", {}) or {}
+                ),
+            }
+            try:
+                self.index_file(
+                    source,
+                    asset_type="sample",
+                    role=role,
+                    tags=tags,
+                    metadata=metadata,
+                )
+                indexed += 1
+                role_key = role or "unclassified"
+                by_role[role_key] = by_role.get(role_key, 0) + 1
+            except Exception as exc:
+                errors.append({"path": relative, "error": str(exc)})
+
+        manifest_missing = [
+            str(getattr(item, "relative_path", item.asset_id))
+            for item in manifest_by_path.values()
+            if not Path(item.path).is_file()
+        ]
+        return {
+            "root": str(root),
+            "discovered": len(files),
+            "indexed": indexed,
+            "by_role": dict(sorted(by_role.items())),
+            "manifest_assets": len(manifest_by_path),
+            "manifest_missing": manifest_missing,
+            "errors": errors,
+        }
+
     def search(
         self,
         *,
