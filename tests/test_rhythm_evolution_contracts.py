@@ -226,7 +226,7 @@ def test_mutation_rebuilds_target_phrase_membership_after_event_removal():
 
     updated_plan = PhrasePlan.from_score(candidate.output_score)
     phrase = next(item for item in updated_plan.phrases if item.phrase_id == "phrase-a")
-    assert phrase.event_ids == ("lead-02", "kick-01")
+    assert phrase.event_ids == ("kick-01", "lead-02")
     assert "lead-01" not in {item.event_id for item in candidate.output_score.events}
     assert candidate.changed_event_ids == ("lead-01",)
     assert source.events[0].event_id == "lead-01"
