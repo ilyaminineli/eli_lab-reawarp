@@ -248,6 +248,14 @@ jobs:
         run: python -m compileall -q src/reawarp
       - name: Run regression suite
         run: python -m pytest -q
+      - name: Benchmark full bundled and IRO material library on Windows (M37)
+        run: python scripts/benchmark_library_m37.py --require-windows --repeats 5 --search-limit 25 --output reawarp-m37-library-windows.json
+      - name: Upload M37 Windows library benchmark evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: reawarp-m37-library-windows-benchmark
+          path: reawarp-m37-library-windows.json
+          if-no-files-found: error
       - name: Smoke-test M25 archive manifest and 48 kHz export/reopen
         run: python scripts/benchmark_m25.py --durations 5 --sample-rate 48000 --output reawarp-m25-windows-smoke.json
       - name: Smoke-test Windows CLI and benchmark
