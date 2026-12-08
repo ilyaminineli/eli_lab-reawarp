@@ -81,6 +81,12 @@ from reawarp.m44_candidate_lifecycle import (
 from reawarp.composition.performance import PerformanceBrief, PerformanceState
 from reawarp.composition.performance_director import PerformanceDirector
 from reawarp.composition.performance_providers import PerformancePolicyRegistry
+from reawarp.composition.performance_policies import (
+    register_builtin_performance_policies,
+)
+from reawarp.core.performance_operations import (
+    register_builtin_performance_operations,
+)
 from reawarp.core.performance_checkpoint import PerformanceCheckpointStore
 from reawarp.core.random_streams import derive_seed
 from reawarp.core.performance_runner import (
@@ -235,6 +241,11 @@ class MainWindow(QMainWindow):
         )
         self._performance_backend = ReawarpPerformanceBackend(
             operation_registry=self._performance_operation_registry
+        )
+        register_builtin_performance_policies(self._performance_policy_registry)
+        register_builtin_performance_operations(
+            self._performance_operation_registry,
+            engine=self._performance_backend.engine,
         )
         self._performance_checkpoint_store = PerformanceCheckpointStore()
         self._performance_runner = PerformanceRunner(
