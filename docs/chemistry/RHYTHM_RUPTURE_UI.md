@@ -48,3 +48,24 @@ The renderer's deterministic reference voice is used for this research audition.
 ## Verification
 
 The chemistry workflow compiles the workspace and runs offscreen Qt smoke tests alongside the existing rhythm, rupture and source-break research suite.
+
+## Materialising selected gestures into production
+
+A production block below the two research tabs is an explicit bridge into the
+existing M28 PhrasePlan and M33 arrangement editor. It lists editable, non-frozen
+phrases from the current Score. Choose either Replace phrase content or Add as a
+new rhythmic layer, then commit the selected static/weave version or the current
+rupture result.
+
+The import maps the experiment source window onto the target phrase using an
+exact rational scale factor. Imported events receive deterministic Score event
+IDs, preserve voice and event parameters, and carry source-event lineage. The
+Score stores the algorithm ID/version, seed, serialisable recipe, source
+fingerprint, source event snapshot where supplied, target/source windows, mapping
+scale and imported event snapshot.
+
+With an active M33 arrangement, the operation updates its matching arrangement
+clip and is recorded as a normal undoable arrangement edit. Frozen clips remain
+protected. Without M33, the same operation updates the existing M28 PhrasePlan
+directly. Both paths commit to the canonical Score and request a production
+render; audition alone never changes the project.
