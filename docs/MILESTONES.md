@@ -231,6 +231,8 @@ The completed milestone history remains consolidated in this document. Future M2
 
 ---
 
+**M37 progress (9 December 2026):** Initial deterministic material-intelligence slice added on `strategy/intelligent-creative-lab`: audio analysis records now carry extractor/schema/config/source-hash provenance; old rows without matching provenance are re-analysed; descriptor-similarity results expose per-dimension retrieval evidence and explicitly state that proximity is not artistic quality. `tests/test_m37_material_intelligence.py` adds cache reuse, extractor-version invalidation, legacy-cache migration and retrieval-evidence regressions. M37 remains in progress pending the Windows/Linux CI matrix and broader sample-library coverage; local semantic embeddings remain deferred until evaluated against this baseline.
+
 ## Strategic extension — M35–M42 (proposed)
 
 The M27–M34 milestone family remains the record of the current composition, orchestration, sound-object, listening and arrangement work. The next product direction is a staged evolution toward an **intelligent creative laboratory**, while preserving the canonical Score-first audio engine and the IDM principles in the four governing guides.
