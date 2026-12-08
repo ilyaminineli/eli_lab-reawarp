@@ -941,6 +941,9 @@ class MainWindow(QMainWindow):
             self.generator_development_status.setText(
                 f"M45 brief rejected · {exc}"
             )
+            self.generator_development_start.setEnabled(
+                self.project is not None
+            )
             return
         runner = self._performance_runner
         bridge = self._performance_progress_bridge
@@ -970,12 +973,20 @@ class MainWindow(QMainWindow):
         self._generator_development_worker = None
         if not isinstance(result, PerformanceResult):
             self.generator_development_status.setText("M45 returned an unexpected result")
+            self.generator_development_start.setEnabled(self.project is not None)
             return
         if (
             self.project is None
             or project_fingerprint(self.project) != self._generator_development_source_fingerprint
         ):
-            self.generator_development_status.setText("Source changed · stale M45 result discarded")
+            self._generator_development_result = None
+            self._generator_development_source_project = None
+            self.generator_development_review_button.setEnabled(False)
+            self.generator_development_accept.setEnabled(False)
+            self.generator_development_start.setEnabled(self.project is not None)
+            self.generator_development_status.setText(
+                "Source changed · stale M45 result discarded"
+            )
             return
         self._generator_development_result = result
         ready = result.state.status == "completed"
@@ -1098,6 +1109,11 @@ class MainWindow(QMainWindow):
         ):
             self.generator_development_status.setText("Source changed · result cannot be applied")
             self.generator_development_accept.setEnabled(False)
+            self.generator_development_review_button.setEnabled(False)
+            self._generator_development_result = None
+            self._generator_development_source_project = None
+            self._generator_development_reviewed = False
+            self.generator_development_start.setEnabled(self.project is not None)
             return
         promoted = clone_project(result.project)
         metadata = copy.deepcopy(promoted.metadata)
@@ -1138,9 +1154,7 @@ class MainWindow(QMainWindow):
             )
 
     def _preview_randomised_variation(self) -> None:
-        if self._generator_preview_worker is not None:
-            self._generator_preview_worker.cancel()
-            self._generator_preview_worker = None
+        self._cancel_generator_preview()
         try:
             config = self._read_config(
                 preserve_break_source=self._generator_randomisation_pending
@@ -2882,7 +2896,9 @@ class MainWindow(QMainWindow):
 
     def _generate(self) -> None:
         try:
-            config = self._read_config()
+            config = self._read_config(
+                preserve_break_source=self._generator_randomisation_pending
+            )
             brief = None
             bounded_exploration = False
             if self.composition_intent_editor.has_user_content():
