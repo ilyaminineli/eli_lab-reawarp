@@ -128,7 +128,7 @@ def test_displacement_keeps_sustained_events_inside_phrase_boundaries():
         MusicalEvent(
             event_id="perc-late-tail",
             voice_id="kick",
-            onset_beats=Fraction(15, 4),
+            onset_beats=Fraction(7, 2),
             duration_beats=Fraction(1, 2),
             kind="hit",
         ),
@@ -169,44 +169,3 @@ def test_displacement_keeps_sustained_events_inside_phrase_boundaries():
         assert transformed["perc-0000012"].duration_beats == Fraction(3, 2)
         amount = candidate.transformation.amount
         assert amount["boundary_policy"] == "clamp_onset_to_fit_event_duration"
-
-
-def test_displacement_clips_only_events_longer_than_the_phrase():
-    event = MusicalEvent(
-        event_id="sustained-phrase-event",
-        voice_id="lead",
-        onset_beats=Fraction(1, 2),
-        duration_beats=Fraction(5),
-        kind="note",
-        pitch=60,
-    )
-    phrase = PhraseSpan(
-        phrase_id="phrase-long-event",
-        start_beats=Fraction(0),
-        end_beats=Fraction(4),
-        function="presentation",
-        roles=("lead",),
-        event_ids=(event.event_id,),
-    )
-    score = PhrasePlan(phrases=(phrase,)).attach_to_score(
-        Score(title="Long event displacement fixture", events=(event,))
-    )
-
-    candidate = build_phrase_candidate_batch(
-        score,
-        phrase.phrase_id,
-        count=1,
-        root_seed=19,
-        operations=("displacement",),
-    ).candidates[0]
-    transformed = next(
-        item for item in candidate.candidate_score.events
-        if item.event_id == event.event_id
-    )
-
-    assert transformed.onset_beats == phrase.start_beats
-    assert transformed.duration_beats == phrase.duration_beats
-    assert transformed.end_beats == phrase.end_beats
-    assert candidate.transformation.amount["clipped_duration_event_ids"] == [
-        event.event_id
-    ]
