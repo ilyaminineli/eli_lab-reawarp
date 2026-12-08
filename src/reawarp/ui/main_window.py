@@ -589,91 +589,29 @@ class MainWindow(QMainWindow):
         ]
         self.navigator = WorkspaceNavigator(
             [
-                (
-                    "COMPOSE",
-                    [
-                        (
-                            "Generator",
-                            "Create the composition plan and its coordinated sound sources.",
-                            0,
-                        ),
-                        (
-                            "Break Lab",
-                            "Transform source breaks for use by the composition engine.",
-                            1,
-                        ),
-                        (
-                            "Variations",
-                            "Batch-generate candidates and compare them before choosing.",
-                            5,
-                        ),
-                        (
-                            "Phrase Workbench",
-                            "Develop phrase grammar, motif lineage and contextual candidates.",
-                            6,
-                        ),
-                        (
-                            "Arrangement",
-                            "Arrange frozen phrases, edit M30 cues and prepare the final package.",
-                            9,
-                        ),
-                        (
-                            "Break Listening Lab",
-                            "Compare source-break reassemblies at matched levels and inspect source-frame lineage.",
-                            11,
-                        ),
-                        (
-                            "Rhythm & Rupture",
-                            "Edit rational cycles, phase drift and rupture gestures; audition source and transformed Scores.",
-                            12,
-                        ),
-                        (
-                            "Attention Map",
-                            "Assign foreground, midground, background and semantic orchestral roles.",
-                            7,
-                        ),
-                    ],
-                ),
-                (
-                    "PRODUCE",
-                    [
-                        (
-                            "Stem Mixer",
-                            "Balance generated roles and shared processing returns.",
-                            2,
-                        ),
-                        (
-                            "FX Lab",
-                            "Design and audition reusable offline effect chains.",
-                            3,
-                        ),
-                    ],
-                ),
-                (
-                    "ASSETS",
-                    [
-                        (
-                            "Library",
-                            "Browse and organise reusable samples, stems and variations.",
-                            4,
-                        ),
-                        (
-                            "Sound Objects",
-                            "Edit transient/body/tail layers and print reusable assets with full source lineage.",
-                            8,
-                        ),
-                    ],
-                ),
-                (
-                    "AUTONOMY",
-                    [
-                        (
-                            "Performance",
-                            "Configure, monitor and resume chemistry-directed autonomous performance sessions.",
-                            10,
-                        ),
-                    ],
-                ),
+                ("CREATE", [
+                    ("Generator", "Create a connected composition from rhythm, form and source material.", 0),
+                    ("Variations", "Generate and compare alternate versions.", 5),
+                    ("Arrangement", "Assemble phrases and finish the track.", 9),
+                ]),
+                ("EDIT", [
+                    ("Phrase Workbench", "Develop and compare Score-native phrases.", 6),
+                    ("Rhythm & Rupture", "Explore phase weave and rhythmic rupture.", 12),
+                    ("Attention Map", "Shape figure/ground orchestration roles.", 7),
+                ]),
+                ("SOUND", [
+                    ("Break Lab", "Analyse and transform source breaks.", 1),
+                    ("Break Listening Lab", "Audition reassembled break families.", 11),
+                    ("Sound Objects", "Build and print layered sound objects.", 8),
+                    ("Library", "Browse and organise reusable assets.", 4),
+                ]),
+                ("MIX", [
+                    ("Stem Mixer", "Balance musical roles.", 2),
+                    ("FX Lab", "Design and compare processing chains.", 3),
+                ]),
+                ("AUTONOMY", [
+                    ("Performance", "Run bounded autonomous musical development.", 10),
+                ]),
             ]
         )
         self.navigator.workspaceSelected.connect(self._set_workspace)
@@ -696,8 +634,8 @@ class MainWindow(QMainWindow):
         header_layout.addLayout(title_row)
         self.workspace_description = QLabel()
         self.workspace_description.setObjectName("muted")
-        self.workspace_description.setWordWrap(True)
-        header_layout.addWidget(self.workspace_description)
+        self.workspace_description.setWordWrap(False)
+        self.workspace_description.setVisible(False)
         root_layout.addWidget(workspace_header)
         root_layout.addWidget(self.transport_bar)
 
@@ -953,6 +891,20 @@ class MainWindow(QMainWindow):
             12000,
         )
 
+    def _toggle_generator_advanced(self, expanded: bool) -> None:
+        for widget in getattr(self, "generator_advanced_groups", ()):
+            widget.setVisible(bool(expanded))
+        if hasattr(self, "generator_advanced_toggle"):
+            self.generator_advanced_toggle.setText(
+                "ADVANCED CONTROLS  −" if expanded else "ADVANCED CONTROLS  +"
+            )
+
+    def _toggle_composition_intent(self, expanded: bool) -> None:
+        self.composition_intent_editor.setVisible(bool(expanded))
+        self.composition_intent_toggle.setText(
+            "COMPOSITION INTENT  −" if expanded else "COMPOSITION INTENT  +"
+        )
+
     def _build_generator_page(self) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
@@ -1080,6 +1032,17 @@ class MainWindow(QMainWindow):
         self.composition_intent_editor.applyRequested.connect(
             self._intent_apply_to_project
         )
+        self.composition_intent_editor.setVisible(False)
+        self.composition_intent_toggle = QPushButton("COMPOSITION INTENT  +")
+        self.composition_intent_toggle.setCheckable(True)
+        self.composition_intent_toggle.setObjectName("disclosureButton")
+        self.composition_intent_toggle.setToolTip(
+            "Open the optional long-form artistic brief and constraints."
+        )
+        self.composition_intent_toggle.toggled.connect(
+            self._toggle_composition_intent
+        )
+        form_layout.addWidget(self.composition_intent_toggle)
         form_layout.addWidget(self.composition_intent_editor)
 
         axes_group = QGroupBox("COMPOSITION AXES")
@@ -1156,8 +1119,8 @@ class MainWindow(QMainWindow):
         modules_layout.addWidget(ambience_row)
         voices_layout.addWidget(modules)
 
-        source_group = QGroupBox("BUNDLED PERCUSSION SOURCES")
-        source_form = QFormLayout(source_group)
+        percussion_source_group = QGroupBox("BUNDLED PERCUSSION SOURCES")
+        source_form = QFormLayout(percussion_source_group)
         self.sample_selectors: dict[str, QComboBox] = {}
         self.sample_library = {
             role: discover_bundled_samples(role=role)
@@ -1371,6 +1334,22 @@ class MainWindow(QMainWindow):
         source_layout.addWidget(browse)
         rhythm_layout.addWidget(source_group)
 
+        # The main surface exposes only the few decisions users need to start.
+        # Specialist controls remain live in the same widget tree and are
+        # revealed through one explicit advanced-controls switch.
+        self.generator_advanced_groups = [
+            axes_group, modules, percussion_source_group,
+            self.composition_intent_editor, source_group,
+        ]
+        for advanced_group in self.generator_advanced_groups:
+            advanced_group.setVisible(False)
+        self.generator_advanced_toggle = QPushButton("ADVANCED CONTROLS  +")
+        self.generator_advanced_toggle.setObjectName("disclosureButton")
+        self.generator_advanced_toggle.setCheckable(True)
+        self.generator_advanced_toggle.toggled.connect(
+            self._toggle_generator_advanced
+        )
+        controls_layout.addWidget(self.generator_advanced_toggle)
         controls_layout.addStretch(1)
         panel_layout.addWidget(controls_page, 1)
 
@@ -1435,11 +1414,11 @@ class MainWindow(QMainWindow):
         action_layout = QHBoxLayout(action_bar)
         action_layout.setContentsMargins(16, 11, 16, 11)
         action_copy = QVBoxLayout()
-        action_title = QLabel("GENERATE A TRACK")
+        action_title = QLabel("CREATE")
         action_title.setObjectName("sectionTitle")
         action_copy.addWidget(action_title)
         action_flow = QLabel(
-            "FORM  →  DRUM PARTS  →  SAMPLE LIBRARY  →  SYNTHESIS  →  RENDER"
+            "IDEA  /  GENERATE  /  DEVELOP  /  ARRANGE"
         )
         action_flow.setObjectName("muted")
         action_copy.addWidget(action_flow)
@@ -1465,11 +1444,20 @@ class MainWindow(QMainWindow):
         )
         self.generate_button.clicked.connect(self._generate)
         action_layout.addWidget(self.generate_button)
-        self.randomise_button = QPushButton("FULL RANDOMISE")
+        self.randomise_button = QPushButton("EXPLORE VARIATION")
         self.randomise_button.setMinimumHeight(54)
+        self.randomise_scope = QComboBox()
+        self.randomise_scope.addItem("BALANCED", "balanced")
+        self.randomise_scope.addItem("RHYTHM", "rhythm")
+        self.randomise_scope.addItem("TEXTURE", "texture")
+        self.randomise_scope.addItem("STRUCTURE", "structure")
+        self.randomise_scope.addItem("WILD", "wild")
+        self.randomise_scope.setToolTip(
+            "Choose which connected musical dimensions the variation explores."
+        )
+        action_layout.addWidget(self.randomise_scope)
         self.randomise_button.setToolTip(
-            "Randomise every generator setting except BPM and duration. "
-            "The generated values are written into the visible controls."
+            "Explore a coherent variation while preserving tempo, duration, enabled layers and selected sample assets."
         )
         self.randomise_button.clicked.connect(self._randomise_all_parameters)
         action_layout.addWidget(self.randomise_button)
@@ -2234,7 +2222,7 @@ class MainWindow(QMainWindow):
         )
 
     def _randomise_all_parameters(self) -> None:
-        """Randomise every exposed generator setting while preserving tempo and length."""
+        """Explore a coherent variation without losing the source setup."""
         from reawarp.randomization import random_generation_config
 
         bpm = float(self.bpm.value())
@@ -2242,7 +2230,9 @@ class MainWindow(QMainWindow):
         try:
             base = self._read_config()
             seed = secrets.randbelow(2**31 - 1) + 1
-            config = random_generation_config(base, seed=seed)
+            config = random_generation_config(
+                base, seed=seed, scope=str(self.randomise_scope.currentData())
+            )
             config = replace(config, bpm=bpm, duration=duration)
             self._apply_config_to_controls(config)
         except Exception as exc:
@@ -2250,7 +2240,7 @@ class MainWindow(QMainWindow):
             return
         self.seed.setText(str(seed))
         self.statusBar().showMessage(
-            f"Full generator randomisation prepared · {bpm:g} BPM · {duration:g}s · "
+            f"{self.randomise_scope.currentText()} variation prepared · {bpm:g} BPM · {duration:g}s · "
             f"seed {seed}. Settings remain editable; press GENERATE TRACK to render.",
             12000,
         )

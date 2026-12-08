@@ -8,6 +8,7 @@ import struct
 import wave
 
 import numpy as np
+from PySide6.QtCore import Qt
 
 from reawarp.config import GenerationConfig
 from reawarp.composition.chemistry_adapters import register_chemistry_m44_providers
@@ -130,6 +131,25 @@ def test_randomisation_keeps_sample_assets_and_clock_unchanged():
     assert config.sample_paths == base.sample_paths
     assert config.sample_metadata == base.sample_metadata
     assert config.sample_banks == base.sample_banks
+
+
+def test_workspace_navigation_routes_keep_all_workspaces_reachable():
+    from reawarp.ui.navigation import WorkspaceNavigator
+    from PySide6.QtWidgets import QApplication
+    app = QApplication.instance() or QApplication([])
+    groups = [
+        ("CREATE", [("Generator", "", 0), ("Variations", "", 5), ("Arrangement", "", 9)]),
+        ("EDIT", [("Phrase Workbench", "", 6), ("Rhythm & Rupture", "", 12), ("Attention Map", "", 7)]),
+        ("SOUND", [("Break Lab", "", 1), ("Break Listening Lab", "", 11), ("Sound Objects", "", 8), ("Library", "", 4)]),
+        ("MIX", [("Stem Mixer", "", 2), ("FX Lab", "", 3)]),
+        ("AUTONOMY", [("Performance", "", 10)]),
+    ]
+    navigator = WorkspaceNavigator(groups)
+    assert navigator.workspace_count() == 13
+    for index in range(13):
+        navigator.select_workspace(index)
+        assert navigator.currentItem() is not None
+        assert navigator.currentItem().data(0, Qt.ItemDataRole.UserRole) == index
 
 def _write_pcm16(path, *, sample_rate=22_050, duration_seconds=1.0, frequency=110.0):
     frame_count = int(sample_rate * duration_seconds)

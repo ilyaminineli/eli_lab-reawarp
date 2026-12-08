@@ -38,6 +38,9 @@ QPushButton:pressed { background: #303030; }
 QPushButton:checked { background: #ededed; color: #090909; border-color: #ededed; }
 QPushButton:disabled { background: #101010; color: #626262; border-color: #262626; }
 QPushButton#primaryAction { background: #ededed; color: #090909; border-color: #ededed; font-weight: 700; }
+QPushButton#disclosureButton { text-align: left; color: #b7b7b7; background: #111; border: 1px solid #333; padding: 8px 11px; letter-spacing: 0.05em; }
+QPushButton#disclosureButton:hover { background: #1b1b1b; border-color: #666; color: #fff; }
+QPushButton#disclosureButton:checked { color: #fff; border-color: #777; background: #181818; }
 QToolButton { background: transparent; color: #dedede; border: 1px solid transparent; border-radius: 1px; padding: 5px; }
 QToolButton:hover { background: #181818; border-color: #424242; }
 QToolButton:checked { background: #ededed; color: #101010; border-color: #ededed; }
