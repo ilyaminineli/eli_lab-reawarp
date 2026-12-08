@@ -361,7 +361,7 @@ class LibraryPage(QWidget):
             return library.index_directory(folder)
 
     @staticmethod
-    def _index_sample_corpus() -> dict[str, Any]:
+    def _run_sample_corpus_index() -> dict[str, Any]:
         from reawarp.library.store import SampleLibrary
 
         with SampleLibrary() as library:
@@ -372,7 +372,7 @@ class LibraryPage(QWidget):
             return
         self.index_button.setEnabled(False)
         self.index_corpus_button.setEnabled(False)
-        worker = RenderWorker(self._index_sample_corpus)
+        worker = RenderWorker(self._run_sample_corpus_index)
         self._worker = worker
         worker.signals.finished.connect(self._sample_corpus_index_finished)
         worker.signals.error.connect(self._index_failed)
