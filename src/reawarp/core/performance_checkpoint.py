@@ -27,7 +27,7 @@ from reawarp.variations import clone_project, project_fingerprint
 CHECKPOINT_FORMAT = "eli_lab_reawarp_performance_checkpoint"
 CHECKPOINT_SCHEMA_VERSION = 1
 _POINTER_FORMAT = "eli_lab_reawarp_performance_checkpoint_pointer"
-_CHECKPOINT_ID = re.compile(r"^revision-[0-9]{8}-[0-9a-f]{16}-[0-9]{6}$")
+_CHECKPOINT_ID = re.compile(r"^revision-[0-9]{8}-[0-9a-f]{12,16}-[0-9]{6}(?:-[0-9a-f]{12})?$")
 
 
 def _cancelled(cancel_event: Any | None, operation: str) -> None:
@@ -113,9 +113,11 @@ class PerformanceCheckpointStore:
             "record": performance_record,
         }
         checkpoint_hash = _digest(payload)
+        # Include the payload digest so a terminal/checkpointed state at
+        # the same project revision can supersede its earlier checkpoint.
         checkpoint_id = (
-            f"revision-{state.revision:08d}-{fingerprint[:16]}-"
-            f"{state.decision_index:06d}"
+            f"revision-{state.revision:08d}-{fingerprint[:12]}-"
+            f"{state.decision_index:06d}-{checkpoint_hash[:12]}"
         )
 
         root = Path(path).expanduser().resolve()

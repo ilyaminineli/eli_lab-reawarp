@@ -649,14 +649,9 @@ class PerformanceRunner:
                     "wall_seconds": round(perf_counter() - started, 6),
                 },
             )
-            latest_checkpoint = self._save_checkpoint(
-                committed_project,
-                brief,
-                committed_state,
-                committed_decisions,
-                source_fingerprint,
-                checkpoint_path,
-            ) or latest_checkpoint
+            # Persist the exact record returned to the caller. The checkpoint
+            # location is returned separately because embedding it in the
+            # checkpoint record would make the record self-referential.
             record = self._record(
                 brief,
                 committed_state,
@@ -665,11 +660,16 @@ class PerformanceRunner:
                 source_fingerprint,
                 diagnostics={
                     "elapsed_wall_seconds": round(perf_counter() - started, 6),
-                    "checkpoint_path": (
-                        str(latest_checkpoint) if latest_checkpoint is not None else None
-                    ),
                 },
             )
+            if checkpoint_path is not None:
+                latest_checkpoint = self.checkpoint_store.save(
+                    committed_project,
+                    committed_state,
+                    record,
+                    checkpoint_path,
+                    cancel_event=None,
+                )
             return PerformanceResult(
                 project=committed_project,
                 state=committed_state,
