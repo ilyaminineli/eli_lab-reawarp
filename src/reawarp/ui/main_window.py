@@ -743,7 +743,9 @@ class MainWindow(QMainWindow):
 
     def register_performance_policy_provider(self, provider: Any) -> None:
         """Register a chemistry-owned policy implementation before session start."""
-        self._performance_policy_registry.register(provider)
+        self._performance_policy_registry.register(
+            provider, replace_existing=True
+        )
         self.performance_page.set_capabilities(
             self._performance_policy_registry.available_profiles(),
             self._performance_operation_registry.available_operations(),
