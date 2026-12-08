@@ -354,12 +354,20 @@ def build_generate_track_chemistry_candidates(
                 max_event_count=4096,
                 parameters={"layers": layers},
             )
-            weave_candidate = rhythm_service.propose(
-                score, weave_spec, cancel_event=cancel_event
-            )
-            phrase_batches.append(
-                rhythm_candidate_to_phrase_batch(score, weave_candidate)
-            )
+            try:
+                weave_candidate = rhythm_service.propose(
+                    score, weave_spec, cancel_event=cancel_event
+                )
+                phrase_batches.append(
+                    rhythm_candidate_to_phrase_batch(score, weave_candidate)
+                )
+            except Exception as exc:
+                _check_generation_chemistry_cancel(
+                    cancel_event, "polymetric phase weave"
+                )
+                warnings.append(
+                    f"Polymetric phase weave provider rejected this source: {exc}"
+                )
         else:
             warnings.append(
                 "Polymetric phase weave skipped: no unfrozen phrase has two "
@@ -411,12 +419,20 @@ def build_generate_track_chemistry_candidates(
                     ),
                 },
             )
-            rupture_candidate = rhythm_service.propose(
-                score, rupture_spec, cancel_event=cancel_event
-            )
-            phrase_batches.append(
-                rhythm_candidate_to_phrase_batch(score, rupture_candidate)
-            )
+            try:
+                rupture_candidate = rhythm_service.propose(
+                    score, rupture_spec, cancel_event=cancel_event
+                )
+                phrase_batches.append(
+                    rhythm_candidate_to_phrase_batch(score, rupture_candidate)
+                )
+            except Exception as exc:
+                _check_generation_chemistry_cancel(
+                    cancel_event, "rhythmic rupture"
+                )
+                warnings.append(
+                    f"Rhythmic rupture provider rejected this source: {exc}"
+                )
         else:
             warnings.append(
                 "Rhythmic rupture skipped: selected phrase has no mutable role "
@@ -516,19 +532,27 @@ def build_generate_track_chemistry_candidates(
                     ),
                 ),
             )
-            break_candidate = break_service.reassemble(
-                source_region,
-                base_project.sample_rate,
-                break_spec,
-                cancel_event=cancel_event,
-            )
-            variation_batch = break_candidate_to_variation_batch(
-                base_project,
-                break_stem,
-                break_candidate,
-                region_start_frame=region_start,
-                label=f"Chemistry / {break_stem} / reverse call",
-            )
+            try:
+                break_candidate = break_service.reassemble(
+                    source_region,
+                    base_project.sample_rate,
+                    break_spec,
+                    cancel_event=cancel_event,
+                )
+                variation_batch = break_candidate_to_variation_batch(
+                    base_project,
+                    break_stem,
+                    break_candidate,
+                    region_start_frame=region_start,
+                    label=f"Chemistry / {break_stem} / reverse call",
+                )
+            except Exception as exc:
+                _check_generation_chemistry_cancel(
+                    cancel_event, "break genealogy"
+                )
+                warnings.append(
+                    f"Break genealogy provider rejected this source: {exc}"
+                )
 
     _check_generation_chemistry_cancel(cancel_event, "candidate publication")
     return {
