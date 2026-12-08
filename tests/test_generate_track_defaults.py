@@ -1,11 +1,8 @@
 """Regression coverage for palette-safe and M44-ready Generate Track defaults."""
 
-from fractions import Fraction
 import math
 import struct
 import wave
-
-import numpy as np
 
 from reawarp.config import GenerationConfig
 from reawarp.composition.phrases import PhrasePlan
