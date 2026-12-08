@@ -53,13 +53,13 @@ def _read_pcm_wave(path: Path) -> tuple[np.ndarray, int]:
 def sample_io_backend_identity(
     source_sample_rate: int,
     target_sample_rate: int,
-) -> dict[str, object]:
+) -> dict[str, str | None]:
     """Describe the decoder and resampler implementation selected by this runtime."""
     try:
         import soundfile as sf
 
         decoder = "soundfile"
-        decoder_version = str(sf.__version__)
+        decoder_version: str | None = str(sf.__version__)
     except ImportError:
         decoder = "wave_pcm"
         decoder_version = None
@@ -82,17 +82,6 @@ def sample_io_backend_identity(
         "decoder_version": decoder_version,
         "resampler": resampler,
         "resampler_version": resampler_version,
-        "source_sample_rate": int(source_sample_rate),
-        "target_sample_rate": int(target_sample_rate),
-        "channel_mix": "arithmetic_mean_across_channels",
-        "decode_dtype": "float32",
-        "non_finite_policy": "replace_nan_and_infinities_with_zero",
-        "clip_policy": "clip_to_minus1_plus1",
-        "target_length_policy": "round_source_frames_times_rate_ratio_minimum_one",
-        "scipy_resample_window": ["kaiser", 5.0],
-        "scipy_resample_padtype": "constant",
-        "scipy_edge_policy": "trim_or_right_zero_pad_to_target_length",
-        "numpy_interpolation_policy": "linear_between_endpoint_aligned_linspace_positions",
     }
 
 
@@ -127,6 +116,7 @@ def read_sample_with_info(
 
     if audio.size == 0:
         raise ValueError(f"sample is empty: {source}")
+    source_frames = int(len(audio))
     if not np.all(np.isfinite(audio)):
         audio = np.nan_to_num(audio, nan=0.0, posinf=0.0, neginf=0.0)
     audio = np.clip(audio, -1.0, 1.0).astype(np.float32, copy=False)
@@ -175,20 +165,24 @@ def read_sample_with_info(
             resampler_version = str(np.__version__)
 
     io_info: dict[str, object] = {
-        "decoder": decoder,
-        "decoder_version": decoder_version,
-        "resampler": resampler,
-        "resampler_version": resampler_version,
+        **sample_io_backend_identity(int(source_rate), int(target_sample_rate)),
         "source_sample_rate": int(source_rate),
         "target_sample_rate": int(target_sample_rate),
-        "source_frames": int(len(audio)) if resampler == "none" else None,
+        "source_frames": source_frames,
+        "output_frames": int(len(audio)),
         "channel_mix": "arithmetic_mean_across_channels",
         "decode_dtype": "float32",
         "non_finite_policy": "replace_nan_and_infinities_with_zero",
         "clip_policy": "clip_to_minus1_plus1",
         "target_length_policy": "round_source_frames_times_rate_ratio_minimum_one",
-        "resample_window": resample_window,
-        "resample_padtype": resample_padtype,
+        "resample_window": (
+            ["kaiser", 5.0]
+            if resampler == "scipy.signal.resample_poly"
+            else None
+        ),
+        "resample_padtype": (
+            "constant" if resampler == "scipy.signal.resample_poly" else None
+        ),
         "edge_policy": (
             "trim_or_right_zero_pad_to_target_length"
             if resampler == "scipy.signal.resample_poly"
@@ -199,7 +193,6 @@ def read_sample_with_info(
             if resampler == "numpy.interp"
             else None
         ),
-        "output_frames": int(len(audio)),
     }
     return np.asarray(audio, dtype=np.float32), io_info
 
