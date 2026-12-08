@@ -393,6 +393,8 @@ def run_source_break_listening_lab(
         raise ValueError("seed cannot be empty")
 
     source_audio, sample_rate = read_wav(source_path)
+    if measure_level(source_audio, gate_db=gate_db).active_frames == 0:
+        raise ValueError("source break is silent; cannot create a listening set")
     genealogy = analyze_break_genealogy(
         source_audio,
         sample_rate,
