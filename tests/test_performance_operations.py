@@ -151,3 +151,56 @@ def test_phrase_operation_replaces_stale_audio_with_silence_when_a_voice_is_remo
 
     assert not np.any(result.project.stems["melody"])
     assert np.any(source.stems["melody"])
+
+
+def test_phrase_development_displacement_handles_a_sustained_percussion_event_at_phrase_edge():
+    config = GenerationConfig(duration=5.0, sample_rate=22_050, seed=417)
+    event = MusicalEvent(
+        event_id="perc-0000012",
+        voice_id="melody",
+        onset_beats=Fraction(5, 2),
+        duration_beats=Fraction(3, 2),
+        kind="note",
+        pitch=60,
+        velocity=0.8,
+    )
+    phrase = PhraseSpan(
+        phrase_id="phrase-1",
+        start_beats=Fraction(0),
+        end_beats=Fraction(4),
+        function="presentation",
+        event_ids=(event.event_id,),
+        motif_ids=(),
+        roles=("melody",),
+        parent_section_id="section-1",
+    )
+    source = _project(config, (event,), phrase)
+    source_score = source.to_score().to_dict()
+
+    result = PhraseDevelopmentOperation(engine=ReawarpEngine()).apply(
+        source,
+        _decision(source, phrase.phrase_id, operation="displacement"),
+        PerformanceBrief(
+            performance_id="operation-test",
+            title="Displacement boundary test",
+            profile="ORGANIC",
+            seed=417,
+            base_config=config.to_dict(),
+            duration_seconds=5.0,
+        ),
+        PerformanceState(
+            performance_id="operation-test",
+            status="generating",
+        ),
+    )
+
+    developed = {
+        item.event_id: item for item in result.project.to_score().events
+    }[event.event_id]
+    assert developed.onset_beats >= phrase.start_beats
+    assert developed.end_beats <= phrase.end_beats
+    assert developed.duration_beats == event.duration_beats
+    assert source.to_score().to_dict() == source_score
+    assert result.diagnostics["transformation"]["amount"][
+        "boundary_policy"
+    ] == "clamp_onset_to_fit_event_duration"
