@@ -251,6 +251,7 @@ jobs:
       - name: Benchmark full bundled and IRO material library on Windows (M37)
         run: python scripts/benchmark_library_m37.py --require-windows --repeats 5 --search-limit 25 --output reawarp-m37-library-windows.json
       - name: Upload M37 Windows library benchmark evidence
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: reawarp-m37-library-windows-benchmark
