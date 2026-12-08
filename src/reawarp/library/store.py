@@ -474,7 +474,9 @@ class SampleLibrary:
         row: sqlite3.Row,
         *,
         similarity: float | None = None,
+        retrieval_evidence: dict[str, Any] | None = None,
     ) -> LibraryAsset:
+        metadata = json.loads(row["metadata_json"])
         return LibraryAsset(
             asset_id=str(row["asset_id"]),
             path=str(row["path"]),
@@ -488,14 +490,11 @@ class SampleLibrary:
             channels=int(row["channels"]),
             analysis_sample_rate=int(row["analysis_sample_rate"]),
             features=json.loads(row["feature_json"]),
-            metadata=json.loads(row["metadata_json"]),
+            metadata=metadata,
             indexed_at=str(row["indexed_at"]),
             similarity=similarity,
-            analysis_provenance=(
-                json.loads(row["metadata_json"]).get("analysis_provenance")
-                if isinstance(json.loads(row["metadata_json"]), dict)
-                else None
-            ),
+            analysis_provenance=metadata.get("analysis_provenance"),
+            retrieval_evidence=retrieval_evidence,
         )
 
     def index_project(self, directory: str | Path) -> dict[str, Any]:
