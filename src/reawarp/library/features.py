@@ -110,12 +110,26 @@ class AudioAnalysisConfig:
             raise ValueError("transient timing and flux settings are invalid")
         if not 0.0 < self.spectral_rolloff_fraction <= 1.0:
             raise ValueError("spectral_rolloff_fraction must be in (0, 1]")
+        if self.spectral_power_exponent <= 0:
+            raise ValueError("spectral_power_exponent must be positive")
+        if self.spectral_short_clip_policy != "zero_pad_to_frame_length":
+            raise ValueError("unsupported spectral short-clip policy")
+        if self.spectral_frame_selection != "evenly_spaced_inclusive_max_frames":
+            raise ValueError("unsupported spectral frame-selection policy")
+        if self.energy_accumulation_dtype != "float64":
+            raise ValueError("only float64 accumulation is currently supported")
+        if self.tempo_estimator != "median_inter_onset_interval":
+            raise ValueError("unsupported tempo estimator")
         if self.rhythm_histogram_bins < 1 or self.rhythm_cycle_beats < 1:
             raise ValueError("rhythm histogram bins and cycle beats must be positive")
         if not 0.0 < self.tempo_min_bpm <= self.tempo_max_bpm:
             raise ValueError("tempo range must be positive and ordered")
         if not 0.0 < self.transient_threshold <= 1.0:
             raise ValueError("transient_threshold must be in (0, 1]")
+        if self.librosa_onset_reference != "numpy.max":
+            raise ValueError("unsupported librosa onset reference")
+        if self.librosa_onset_aggregate != "numpy.mean":
+            raise ValueError("unsupported librosa onset aggregation")
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -257,12 +271,15 @@ def _spectral_descriptors(
             starts_array = starts_array[np.unique(selected)]
         starts = starts_array.tolist()
 
-    window = np.hanning(frame_length).astype(np.float64)
-    frames = np.zeros((len(starts), frame_length), dtype=np.float64)
+    accumulation_dtype = np.dtype(config.energy_accumulation_dtype)
+    window = np.hanning(frame_length).astype(accumulation_dtype)
+    frames = np.zeros((len(starts), frame_length), dtype=accumulation_dtype)
     for index, start in enumerate(starts):
         chunk = audio[start: start + frame_length]
         frames[index, : len(chunk)] = chunk
-    power = np.abs(np.fft.rfft(frames * window[None, :], axis=1)) ** 2
+    power = np.abs(np.fft.rfft(frames * window[None, :], axis=1)) ** (
+        config.spectral_power_exponent
+    )
     frequencies = np.fft.rfftfreq(frame_length, 1.0 / float(sample_rate))
     totals = np.sum(power, axis=1) + config.spectral_epsilon
 
@@ -273,7 +290,8 @@ def _spectral_descriptors(
     )
     rolloff = frequencies[rolloff_indices]
 
-    positive_power = np.maximum(power[:, 1:], config.spectral_epsilon)
+    flatness_power = power[:, 1:] if config.spectral_flatness_excludes_dc else power
+    positive_power = np.maximum(flatness_power, config.spectral_epsilon)
     flatness = np.exp(np.mean(np.log(positive_power), axis=1)) / (
         np.mean(positive_power, axis=1) + config.spectral_epsilon
     )
@@ -411,10 +429,10 @@ def analyze_audio_file(
                 hop_length=config.librosa_onset_hop_length,
                 lag=config.librosa_onset_lag,
                 max_size=config.librosa_onset_max_size,
-                ref=np.max,
+                ref={"numpy.max": np.max}[config.librosa_onset_reference],
                 detrend=config.librosa_onset_detrend,
                 center=config.librosa_onset_center,
-                aggregate=np.mean,
+                aggregate={"numpy.mean": np.mean}[config.librosa_onset_aggregate],
             )
             onset_frames = librosa.onset.onset_detect(
                 onset_envelope=onset_envelope,
