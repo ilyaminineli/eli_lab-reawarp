@@ -961,20 +961,18 @@ class SampleLibrary:
                         )
                     ),
                 }
-                item = LibraryAsset(
-                    **{
-                        **item.to_dict(),
-                        "similarity": similarity,
-                        "retrieval_evidence": {
-                            "method": "weighted_descriptor_distance",
-                            "reference_asset_id": reference.asset_id,
-                            "distance": float(distance),
-                            "dimensions": evidence_dimensions,
-                            "interpretation": (
-                                "descriptor proximity only; not an artistic quality score"
-                            ),
-                        },
-                    }
+                item = self._asset_from_row(
+                    row,
+                    similarity=similarity,
+                    retrieval_evidence={
+                        "method": "weighted_descriptor_distance",
+                        "reference_asset_id": reference.asset_id,
+                        "distance": float(distance),
+                        "dimensions": evidence_dimensions,
+                        "interpretation": (
+                            "descriptor proximity only; not an artistic quality score"
+                        ),
+                    },
                 )
             results.append(item)
 
