@@ -552,6 +552,116 @@ def _replace_phrases(score: Score, changes: Mapping[str, PhraseSpan]) -> Score:
     return updated.attach_to_score(score)
 
 
+def apply_experimental_material_to_arrangement(
+    score: Score,
+    phrase_id: str,
+    events: Any,
+    *,
+    source_start_beats: Any,
+    source_end_beats: Any,
+    algorithm_id: str,
+    algorithm_version: int,
+    seed: int | str,
+    recipe: dict[str, Any],
+    mode: str = "replace",
+    source_snapshot_events: Any = (),
+) -> Score:
+    """Commit a CHEM gesture as a normal, undoable M33 arrangement edit."""
+    _record_for_score(score)
+    plan = ArrangementPlan.from_score(score)
+    phrase_key = str(phrase_id).strip()
+    clip = next((item for item in plan.clips if item.phrase_id == phrase_key), None)
+    if clip is None:
+        raise ValueError(
+            f"phrase {phrase_key!r} is not represented by an arrangement clip"
+        )
+    if clip.frozen:
+        raise ValueError(
+            "the selected arrangement clip is frozen; branch or duplicate it before importing material"
+        )
+
+    from reawarp.composition.experimental_material import (
+        apply_experimental_material_to_phrase,
+    )
+
+    updated = apply_experimental_material_to_phrase(
+        score,
+        phrase_key,
+        events,
+        source_start_beats=source_start_beats,
+        source_end_beats=source_end_beats,
+        algorithm_id=algorithm_id,
+        algorithm_version=algorithm_version,
+        seed=seed,
+        recipe=recipe,
+        mode=mode,
+        source_snapshot_events=source_snapshot_events,
+    )
+    updated_phrase = next(
+        item for item in PhrasePlan.from_score(updated).phrases
+        if item.phrase_id == phrase_key
+    )
+    history = updated.metadata.get("reawarp_experimental_material", [])
+    material = history[-1] if isinstance(history, list) and history else {}
+    gesture_label = str(material.get("algorithm_id", "experimental gesture"))
+    gesture_label = gesture_label.replace("_", " ").title()
+    imported_sources = tuple(material.get("source_event_ids", ()))
+    updated_clip = replace(
+        clip,
+        event_ids=updated_phrase.event_ids,
+        source_event_ids=tuple(
+            dict.fromkeys((*clip.source_event_ids, *imported_sources))
+        ),
+        candidate_id=None,
+        original_velocities={},
+        label=f"{clip.label or phrase_key} / {gesture_label}",
+        origin="manual",
+        revision=clip.revision + 1,
+    )
+    clips = [
+        updated_clip if item.clip_id == clip.clip_id else item
+        for item in plan.clips
+    ]
+    return _commit_edit(
+        score,
+        updated,
+        action="apply_experimental_material",
+        details={
+            "clip_id": clip.clip_id,
+            "phrase_id": phrase_key,
+            "material_id": material.get("material_id", ""),
+            "algorithm_id": algorithm_id,
+            "algorithm_version": algorithm_version,
+            "seed": seed,
+            "mode": mode,
+            "material_event_ids": list(updated_phrase.event_ids),
+        },
+        record_updates={"clips": [item.to_dict() for item in clips]},
+    )
+
+
+def record_experimental_material_review_in_arrangement(
+    score: Score,
+    material_id: str,
+    decision: str,
+    notes: str = "",
+) -> Score:
+    """Record a saved-gesture decision as a reversible M33 audit edit."""
+    _record_for_score(score)
+    from reawarp.composition.experimental_material import (
+        list_experimental_material_reviews,
+        record_experimental_material_review,
+    )
+
+    updated = record_experimental_material_review(
+        score, material_id, decision, notes
+    )
+    review = list_experimental_material_reviews(updated)[-1]
+    return _commit_edit(
+        score, updated, action="review_experimental_material", details=review
+    )
+
+
 def _shift_transition_plans(score: Score, phrase_id: str, delta: Fraction) -> Score:
     if not score.metadata.get("m30_transition_plans"):
         return score
@@ -1720,6 +1830,7 @@ __all__ = [
     "ArrangementClip",
     "ArrangementPlan",
     "arrangement_snapshot",
+    "apply_experimental_material_to_arrangement",
     "arrangement_timeline",
     "branch_arrangement",
     "clip_score_for_render",
@@ -1736,6 +1847,7 @@ __all__ = [
     "reorder_clip",
     "replace_clip_with_candidate",
     "refresh_arrangement_fingerprint",
+    "record_experimental_material_review_in_arrangement",
     "relink_transition",
     "revert_to_generation",
     "set_checklist_item",

@@ -75,6 +75,8 @@ from reawarp.composition.patterns import PATTERN_FAMILIES, PATTERN_RELATIONSHIPS
 from reawarp.composition.arrangement import (
     ARRANGEMENT_METADATA_KEY,
     ArrangementPlan,
+    apply_experimental_material_to_arrangement,
+    record_experimental_material_review_in_arrangement,
     branch_arrangement,
     clip_score_for_render,
     create_arrangement,
@@ -94,6 +96,10 @@ from reawarp.composition.arrangement import (
     set_clip_muted,
     trim_clip,
     undo_arrangement_edit,
+)
+from reawarp.composition.experimental_material import (
+    apply_experimental_material_to_phrase,
+    record_experimental_material_review,
 )
 from reawarp.composition.phrases import (
     PhrasePlan,
@@ -153,6 +159,8 @@ from reawarp.ui.pages.score_automation import ScoreAutomationEditor
 from reawarp.ui.pages.library import LibraryPage
 from reawarp.ui.pages.variations import VariationBrowserPage
 from reawarp.ui.pages.phrase_workbench import PhraseWorkbenchPage
+from reawarp.ui.pages.break_listening_lab import BreakListeningLabPage
+from reawarp.ui.pages.rhythm_rupture import RhythmRupturePage
 from reawarp.ui.pages.attention_map import AttentionMapPage
 from reawarp.ui.pages.sound_object_editor import SoundObjectEditorPage
 from reawarp.ui.pages.arrangement_editor import ArrangementEditorPage
@@ -359,6 +367,14 @@ class MainWindow(QMainWindow):
         self.attention_map_page = AttentionMapPage(self)
 
         self.sound_object_page = SoundObjectEditorPage(self)
+        self.break_listening_lab = BreakListeningLabPage(self.player, self)
+        self.rhythm_rupture_page = RhythmRupturePage(self.player, self)
+        self.rhythm_rupture_page.materialCommitRequested.connect(
+            self._chemistry_material_commit_requested
+        )
+        self.rhythm_rupture_page.materialReviewRequested.connect(
+            self._chemistry_material_review_requested
+        )
         self.arrangement_page = ArrangementEditorPage(self)
         self.arrangement_page.createRequested.connect(
             self._m33_create_requested)
@@ -461,6 +477,8 @@ class MainWindow(QMainWindow):
             self.sound_object_page,
             self.arrangement_page,
             self.performance_page,
+            self.break_listening_lab,
+            self.rhythm_rupture_page,
         ):
             self.workspace_stack.addWidget(workspace)
 
@@ -503,6 +521,14 @@ class MainWindow(QMainWindow):
                 "AUTONOMOUS PERFORMANCE",
                 "Configure bounded offline sessions, inspect deterministic decisions, checkpoint and promote outputs explicitly.",
             ),
+            (
+                "BREAK LISTENING LAB",
+                "Compare source-derived reassemblies at matched playback levels and inspect fragment lineage.",
+            ),
+            (
+                "RHYTHM & RUPTURE",
+                "Explore polymetric phase weave and phrase-scale rupture with deterministic Score-native before/after audition.",
+            ),
         ]
         self.navigator = WorkspaceNavigator(
             [
@@ -533,6 +559,16 @@ class MainWindow(QMainWindow):
                             "Arrangement",
                             "Arrange frozen phrases, edit M30 cues and prepare the final package.",
                             9,
+                        ),
+                        (
+                            "Break Listening Lab",
+                            "Compare source-break reassemblies at matched levels and inspect source-frame lineage.",
+                            11,
+                        ),
+                        (
+                            "Rhythm & Rupture",
+                            "Edit rational cycles, phase drift and rupture gestures; audition source and transformed Scores.",
+                            12,
                         ),
                         (
                             "Attention Map",
@@ -632,7 +668,7 @@ class MainWindow(QMainWindow):
         title, description = self._workspace_info[index]
         self.workspace_title.setText(title)
         self.workspace_description.setText(description)
-        self.transport_bar.setVisible(index in (0, 2, 5, 7, 8))
+        self.transport_bar.setVisible(index in (0, 2, 5, 7, 8, 12))
 
     def _update_project_context(self) -> None:
         if hasattr(self, "performance_page"):
@@ -680,7 +716,11 @@ class MainWindow(QMainWindow):
             "_fx_variation_worker",
             "_performance_worker",
         )
-        return any(getattr(self, name, None) is not None for name in worker_names)
+        return (
+            any(getattr(self, name, None) is not None for name in worker_names)
+            or getattr(self.break_listening_lab, "_worker", None) is not None
+            or getattr(self.rhythm_rupture_page, "_worker", None) is not None
+        )
 
     def _performance_start_requested(self, payload: dict[str, Any]) -> None:
         if self._performance_operation_in_progress():
@@ -2378,6 +2418,7 @@ class MainWindow(QMainWindow):
         self.phrase_workbench.set_score(score)
         self.attention_map_page.set_score(score)
         self.arrangement_page.set_score(score)
+        self.rhythm_rupture_page.set_project_score(score)
         self._update_project_context()
 
     def _m33_commit_score(self, updated, message: str, *, render: bool = True) -> None:
@@ -2447,6 +2488,114 @@ class MainWindow(QMainWindow):
                 f"Arrangement edit rejected: {exc}")
             return
         self._m33_commit_score(updated, message, render=render)
+
+    def _chemistry_material_commit_requested(
+        self, payload: dict[str, Any]
+    ) -> None:
+        """Route an explicit CHEM gesture commit into canonical M28/M33 state."""
+        if self.project is None:
+            self.rhythm_rupture_page.set_commit_status(
+                "Generate or load a composition before committing a gesture."
+            )
+            return
+        if (
+            self._worker is not None
+            or self._export_worker is not None
+            or self._m33_print_worker is not None
+            or self._pending_export_destination is not None
+            or getattr(self.break_listening_lab, "_worker", None) is not None
+        ):
+            self.rhythm_rupture_page.set_commit_status(
+                "Wait for the current render, export, print or listening operation to finish."
+            )
+            return
+        score = self.project.to_score()
+        phrase_id = str(payload.get("phrase_id", "")).strip()
+        message = (
+            f"Committing {payload.get('label', 'experimental rhythm gesture')} "
+            f"into phrase {phrase_id} and rendering the production Score…"
+        )
+        arguments = {
+            "source_start_beats": payload["source_start_beats"],
+            "source_end_beats": payload["source_end_beats"],
+            "algorithm_id": str(payload["algorithm_id"]),
+            "algorithm_version": int(payload["algorithm_version"]),
+            "seed": payload["seed"],
+            "recipe": dict(payload["recipe"]),
+            "mode": str(payload.get("mode", "replace")),
+            "source_snapshot_events": tuple(
+                payload.get("source_snapshot_events", ())
+            ),
+        }
+        try:
+            if ARRANGEMENT_METADATA_KEY in score.metadata:
+                updated = apply_experimental_material_to_arrangement(
+                    score, phrase_id, tuple(payload["events"]), **arguments
+                )
+            else:
+                updated = apply_experimental_material_to_phrase(
+                    score, phrase_id, tuple(payload["events"]), **arguments
+                )
+        except Exception as exc:
+            self.rhythm_rupture_page.set_commit_status(
+                f"PRODUCTION COMMIT REJECTED · {exc}"
+            )
+            return
+        self._m33_commit_score(updated, message, render=True)
+        self.rhythm_rupture_page.set_commit_status(
+            f"Committed to {phrase_id} · seed {payload.get('seed')} · "
+            "production render queued; recipe and event lineage are stored in the Score."
+        )
+
+    def _chemistry_material_review_requested(
+        self, payload: dict[str, Any]
+    ) -> None:
+        """Persist a human archive decision without changing Score audio."""
+        if self.project is None:
+            self.rhythm_rupture_page.set_archive_status(
+                "Load a project before recording an archive decision."
+            )
+            return
+        if (
+            self._worker is not None
+            or self._export_worker is not None
+            or self._m33_print_worker is not None
+            or self._pending_export_destination is not None
+            or getattr(self.break_listening_lab, "_worker", None) is not None
+        ):
+            self.rhythm_rupture_page.set_archive_status(
+                "Wait for the current render, export, print or listening operation to finish."
+            )
+            return
+        score = self.project.to_score()
+        try:
+            if ARRANGEMENT_METADATA_KEY in score.metadata:
+                updated = record_experimental_material_review_in_arrangement(
+                    score,
+                    str(payload["material_id"]),
+                    str(payload["decision"]),
+                    str(payload.get("notes", "")),
+                )
+            else:
+                updated = record_experimental_material_review(
+                    score,
+                    str(payload["material_id"]),
+                    str(payload["decision"]),
+                    str(payload.get("notes", "")),
+                )
+        except Exception as exc:
+            self.rhythm_rupture_page.set_archive_status(
+                f"REVIEW NOT SAVED · {exc}"
+            )
+            return
+        self._m33_commit_score(
+            updated,
+            f"Saved {payload['decision']} review for gesture {payload['material_id']}.",
+            render=False,
+        )
+        self.rhythm_rupture_page.set_archive_status(
+            "Human review decision saved to the project. Audio and source material were not changed."
+        )
 
     def _m33_create_requested(self) -> None:
         self._m33_apply_edit(
@@ -5111,6 +5260,7 @@ class MainWindow(QMainWindow):
         self.score_automation_editor.set_score(result.to_score())
         self.phrase_workbench.set_score(result.to_score())
         self.attention_map_page.set_score(result.to_score())
+        self.rhythm_rupture_page.set_project_score(result.to_score())
         self.arrangement_page.set_score(result.to_score())
         if not self._m33_preserve_candidates:
             self._phrase_candidates.clear()

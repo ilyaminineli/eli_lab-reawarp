@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+import re
 
 SUPPORTED_SAMPLE_SUFFIXES = {".wav", ".flac", ".aif", ".aiff", ".ogg"}
 SAMPLE_ROOT = Path(__file__).resolve().parents[3] / "samples"
@@ -48,6 +49,30 @@ class BundledSample:
 
     def __str__(self) -> str:
         return self.label
+
+
+@dataclass(frozen=True, slots=True)
+class BundledBreak:
+    """A numbered source-break recording from the repository Breaks corpus."""
+
+    path: Path
+    family: str
+    variant: int | None
+    relative_path: str
+
+    @property
+    def label(self) -> str:
+        number = f"{self.variant:02d}" if self.variant is not None else "—"
+        return f"{self.family} / {number} · {self.path.name}"
+
+    def catalog_metadata(self) -> dict[str, str | int | None]:
+        """Return stable, JSON-safe provenance for a listening-lab manifest."""
+        return {
+            "collection": "samples/Breaks",
+            "family": self.family,
+            "variant": self.variant,
+            "relative_path": self.relative_path,
+        }
 
 
 def classify_sample_role(path: str | Path) -> str | None:
@@ -96,6 +121,58 @@ def discover_bundled_samples(
             )
         )
     return records
+
+
+def discover_bundled_breaks(
+    root: str | Path | None = None,
+) -> list[BundledBreak]:
+    """Discover numbered PCM WAV breaks below the samples/Breaks directory.
+
+    Breaks are phrase-length source material, not one-shot kick/snare/hat samples.
+    Other sample trees, including Iro entities and drum-kit assets, are not mixed in.
+    """
+    sample_root = (
+        Path(root).expanduser().resolve() if root is not None else SAMPLE_ROOT
+    )
+    break_root = sample_root / "Breaks"
+    if not break_root.is_dir():
+        return []
+
+    records: list[BundledBreak] = []
+    for path in break_root.rglob("*"):
+        if not path.is_file() or path.suffix.casefold() != ".wav":
+            continue
+        relative_parts = path.relative_to(break_root).parts
+        if len(relative_parts) < 2:
+            continue
+        family = relative_parts[0]
+        match = re.search(r"_(\d+)$", path.stem)
+        variant = int(match.group(1)) if match else None
+        records.append(
+            BundledBreak(
+                path=path,
+                family=family,
+                variant=variant,
+                relative_path=path.relative_to(sample_root).as_posix(),
+            )
+        )
+
+    return sorted(
+        records,
+        key=lambda item: (
+            item.family.casefold(),
+            item.variant if item.variant is not None else 0,
+            item.path.name.casefold(),
+        ),
+    )
+
+
+def break_family_counts(root: str | Path | None = None) -> dict[str, int]:
+    """Return the number of discovered break recordings in each family."""
+    counts: dict[str, int] = {}
+    for item in discover_bundled_breaks(root):
+        counts[item.family] = counts.get(item.family, 0) + 1
+    return dict(sorted(counts.items(), key=lambda pair: pair[0].casefold()))
 
 
 def default_sample_for_role(
