@@ -15,7 +15,7 @@ def _score():
         MusicalEvent("lead-a","lead",Fraction(0),Fraction(1,4),kind="note",pitch=60),
     )
     plan = PhrasePlan((
-        PhraseSpan("phrase-a",Fraction(0),Fraction(4),"statement",roles=("kick","snare","lead"),event_ids=tuple(e.event_id for e in events)),
+        PhraseSpan("phrase-a",Fraction(0),Fraction(4),"presentation",roles=("kick","snare","lead"),event_ids=tuple(e.event_id for e in events)),
         PhraseSpan("phrase-b",Fraction(4),Fraction(8),"continuation",roles=("kick","snare","lead")),
     ))
     return plan.attach_to_score(Score(title="M44 adapter fixture",events=events))
