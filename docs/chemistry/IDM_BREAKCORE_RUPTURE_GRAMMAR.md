@@ -1,7 +1,7 @@
 # CHEM-03 — IDM / Breakcore Rupture Grammar
 
 **Workstream:** chemistry  
-**Status:** deterministic research prototype; not production M44 integration
+**Status:** deterministic symbolic and source-audio research prototypes; not production M44 integration
 
 ## 1. Musical objective
 
@@ -17,90 +17,96 @@ The research follows the IDM Composition Atlas:
 - ratchets are local gestures, not continuous density increases;
 - repetition is retained when it strengthens recognition.
 
-## 2. Implemented prototype
+## 2. Symbolic phrase rupture
 
-**Module:** src/reawarp/composition/rupture_research.py
+**Module:** `src/reawarp/composition/rupture_research.py`
 
-The module accepts an immutable sequence of MusicalEvent values and a rational beat window. It produces a serializable RuptureRecipe, then applies that recipe to produce a detached event sequence. It does not modify a Score, active project, sample buffer or source asset.
-
-### Four initial profiles
+The symbolic layer accepts an immutable sequence of `MusicalEvent` values and a rational beat window. It produces a serializable `RuptureRecipe`, then applies that recipe to produce a detached event sequence.
 
 | Profile | Gesture | Musical purpose |
 |---|---|---|
-| shatter | An early source event becomes an asymmetric burst; an unprotected middle-late region is removed | Make a known phrase fracture, then leave a readable gap |
-| burst_gap | A short irregular burst is followed by an explicit silence window | Make the burst act as a pickup into negative space |
-| stutter_return | One source event becomes an uneven ratchet with a velocity contour; a short gap follows | Create a local time fracture and let the established context reassert itself |
-| collapse | Non-anchor events are progressively omitted toward the end; the final event in each voice is retained | Make the groove lose parts of itself while leaving a residue |
+| `shatter` | An early source event becomes an asymmetric burst; an unprotected middle-late region is removed | Make a known phrase fracture, then leave a readable gap |
+| `burst_gap` | A short irregular burst is followed by an explicit silence window | Make the burst act as a pickup into negative space |
+| `stutter_return` | One source event becomes an uneven ratchet with a velocity contour; a short gap follows | Create a local time fracture and let the established context reassert itself |
+| `collapse` | Non-anchor events are progressively omitted toward the end; the final event in each voice is retained | Make the groove lose parts of itself while leaving a residue |
 
-These are four distinct behaviours, not four density settings.
+These are four distinct behaviours, not four density settings. Bursts and ratchets use separate interval vocabularies and velocity contours. Generated events preserve the parent event's voice, pitch/frequency, channel, tuning and core parameters. New IDs, source lineage, seed and `chem_rupture` metadata make each derived event inspectable.
 
-### Burst versus ratchet
+Omission operates on event identity, not on a global random mute probability. A recipe explicitly records omitted and protected event IDs, intentional silence windows, the selected source event, exact rational onset offsets and velocity scales. Events tagged `anchor` / `protected`, or marked with parameters `is_anchor` / `protected`, are automatically protected. The caller can add further protected IDs.
 
-A **burst** is an irregular cluster. Its inter-event gaps are drawn from weighted gap templates, so its internal rhythm is asymmetric.
+## 3. Source-break genealogy and fragment reassembly
 
-A **ratchet** subdivides a source gesture using a more regular but still variable set of interval weights. It uses a separate velocity contour so the repeats can decay, swell or reattack instead of becoming identical machine-gun repetitions.
+**Module:** `src/reawarp/composition/break_genealogy.py`  
+**Specification:** [BREAK_GENEALOGY_AND_REASSEMBLY.md](BREAK_GENEALOGY_AND_REASSEMBLY.md)
 
-The generated events preserve the parent event's voice, pitch/frequency, channel, tuning and core parameters. New IDs, source_id lineage, seed and chem_rupture metadata make each derived event inspectable.
+This layer operates on imported audio buffers, not generated MIDI events. `analyze_break_genealogy` uses the existing `auto_slice` transient detector and records each slice as a source-bound region with:
+- a stable fragment ID and parent ID;
+- exact half-open source frame offsets and split depth;
+- RMS, peak, crest factor and zero-crossing-rate descriptors;
+- a SHA-256 fingerprint binding the genealogy to its original sample data.
 
-### Omission and silence
+The source waveform is retained read-only. `subdivide_fragment` can split a region again using absolute source-frame boundaries; the parent remains available as provenance while its children become active leaves.
 
-Omission operates on event identity, not on a global random mute probability. A recipe explicitly records:
-- event IDs selected for removal;
-- protected event IDs;
-- intentional silence windows;
-- source event selected for burst/ratchet;
-- exact rational onset offsets and velocity scales.
+### Reassembly modes
 
-Events tagged anchor or protected, or marked with parameters is_anchor / protected, are protected automatically. The caller can add further protected IDs. The collapse profile also retains the last non-protected event in each voice as a terminal residue.
+| Mode | Gesture | Musical purpose |
+|---|---|---|
+| `cutup` | Keep the opening and ending fragments fixed; permute internal fragments | Preserve source recognition while changing internal phrase logic |
+| `fracture` | Form two asymmetric middle clusters, vary their order and separate them with silence | Create burst clusters and negative space from the actual break |
+| `stutter_return` | Repeat one short, high-crest source fragment with uneven durations, leave a gap, then resume the source | Build a local breakcore rupture with a readable return |
+| `reverse_call` | Place a reversed copy after its original source fragment | Let a source gesture answer itself |
 
-## 3. Determinism, stale-source protection and budgets
+`plan_fragment_reassembly` produces a deterministic serializable recipe. Each placement records the fragment ID, exact output frame, target duration, gain, reverse flag and gesture. `apply_fragment_reassembly` renders from the original source intervals and returns a placement-level ancestry map. A stale-source check prevents applying a recipe to a changed waveform.
 
-The recipe is bound to a SHA-256 fingerprint of all source events whose onset lies inside the target window. If the source phrase changes after planning, applying the recipe fails with a stale-source error.
+The recipe does not store the waveform. The genealogy manifest is JSON-safe metadata; the original audio remains necessary for rendering. Duration changes currently use interpolation, and placements are deliberately non-overlapping.
 
-Every child event receives a deterministic identity and independently derived seed. Recipe serialization retains exact Fraction positions as strings. Generated-event limits are checked before application.
+## 4. Determinism, stale-source protection and budgets
 
-This is a detached research transformation. Production adoption should route it through the canonical M44 Score candidate and transformation registry, with the implementation branch's own invariant and candidate lifecycle checks. Do not introduce a second candidate database or a new project format.
+Both layers are detached research transformations:
+- symbolic recipes use rational beat positions and source-event fingerprints;
+- audio recipes use integer frame positions and source-audio fingerprints;
+- deterministic named random streams make same-source/same-seed plans reproducible;
+- generated event and fragment/placement counts are bounded;
+- source objects are not mutated.
 
-## 4. Suggested listening experiment
+Neither layer owns a Score candidate lifecycle, source registry, production worker or renderer. Production adoption should route validated ideas through the canonical M44 source and transformation architecture. Do not introduce a second candidate database or project format.
 
-Use one 8- or 16-bar source break with an identifiable kick/snare relationship. Keep tempo, sample, gain, effects and surrounding arrangement fixed.
+## 5. Listening experiments
 
-Render a matched set:
+### Symbolic phrase rupture
 
-1. Source phrase, unchanged.
-2. shatter, with one recognizable metric anchor protected.
-3. burst_gap, preserving the post-burst return.
-4. stutter_return, with the original rhythmic context audible after the ratchet.
-5. collapse, retaining the final residue.
+Use one 8- or 16-bar source break with an identifiable kick/snare relationship. Keep tempo, sample, gain, effects and surrounding arrangement fixed. Compare the source with `shatter`, `burst_gap`, `stutter_return` and `collapse`.
 
-Compare at matched playback level and in the same surrounding musical context.
+### Audio fragment reassembly
+
+Use the **same imported waveform** for:
+1. unchanged source;
+2. `cutup`;
+3. `fracture`;
+4. `stutter_return`;
+5. `reverse_call`.
+
+Compare at matched playback level and in the same surrounding musical context. Record recipe ID, seed, source fingerprint and raw listening notes.
 
 Review questions:
-- Can the listener identify the source phrase after the rupture?
+- Can the listener identify the source break after reassembly?
 - Does the burst sound like a deliberate interruption rather than extra ornamentation?
 - Is the gap perceptible as a structural gesture?
 - Does the return feel earned and recognisable?
 - Does the ratchet have an internal shape, or does it merely sound faster?
-- Does collapse leave a meaningful residue?
-- Are anchors still doing useful orienting work?
-- Does the event count change explain the listening result, or is the perceptual result caused by timing, accent, grouping and absence?
+- Does reversed material answer the original gesture or simply obscure it?
+- Are stable anchors still doing useful orienting work?
 
-Do not select a winner using event count, entropy or a single scalar quality score. Record the candidate/recipe ID, seed, source fingerprint, playback context and raw listening notes.
+Do not select a winner using event count, entropy or a single scalar quality score. Structural tests validate timing and provenance; they do not establish artistic success.
 
-## 5. Current limitations
+## 6. Current limitations and next research
 
-- The profiles currently operate on symbolic MusicalEvent input. They do not yet slice or rewrite imported audio buffers.
-- The burst and ratchet interval vocabularies are small fixed grammars. They need curated listening before expansion.
-- The silence windows are declared intentions; whether they are perceptually effective depends on the other voices in the arrangement.
-- Anchor protection is event-ID/tag based. Automatic motif-identity inference is deferred to CHEM-04.
-- The current collapse policy is a controlled thinning experiment, not a learned or adaptive performance director.
-- No audio-quality or musical-quality claim is made until rendered examples have been listened to.
+- The symbolic profiles still operate on `MusicalEvent` input; the audio reassembly layer is a separate prototype, not yet a combined score/audio transformation.
+- Transient detection is a dependency-free energy-flux heuristic. It can miss soft attacks or split layered hits imperfectly; manual subdivision is available for refinement.
+- Fragment descriptors are descriptive aids, not learned kick/snare/hat role labels.
+- Audio reassembly currently uses non-overlapping placements. Crossfaded overlap, simultaneous fragment layers and multi-break genealogy remain future work.
+- Duration changes use interpolation rather than a high-quality time-stretch engine.
+- The audio genealogy layer uses `auto_slice`; it does not yet orchestrate the broader `apply_break_transforms` pipeline.
+- No matched rendered listening study has yet been carried out.
 
-## 6. Next CHEM-03 extensions
-
-1. Break genealogy: parent/child region maps for transient slices, using the existing auto_slice and apply_break_transforms pipeline.
-2. Recurrence-aware omission: repeat a missing slot every second or fourth phrase so absence itself becomes a learned motif.
-3. Fragment reassembly: split a source break into separated clusters, then reassemble only selected fragments.
-4. Accent inversion without onset movement: retain the event sequence while changing the listener's expected emphasis.
-5. Cross-voice rupture: interrupt one role while another voice completes its phrase, rather than muting the whole scene.
-6. Listening examples that compare the source and each recipe in matched context.
+Next research should focus on curated listening examples, stronger transient/role descriptors, recurrence-aware omission, accent inversion and cross-voice rupture. Only after the audio gestures have passed listening review should they be adapted to the production M44 candidate lifecycle.
