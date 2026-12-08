@@ -230,3 +230,45 @@ def test_performance_page_accepts_builtin_policy_and_phrase_operation_capabiliti
     assert page.start_button.isEnabled()
     assert "ORGANIC" in page.profile_status.text()
     assert "develop_phrase@1" in page.operation_status.text()
+
+
+def test_performance_page_preserves_large_seed_in_decision_history_item_data():
+    import json
+    from PySide6.QtCore import Qt
+
+    _app()
+    seed = 17_322_655_897_690_397_300
+    page = PerformancePage()
+    state = PerformanceState(
+        performance_id="large-seed-session",
+        status="generating",
+        decision_index=1,
+    )
+    decision = PerformanceDecision(
+        performance_id="large-seed-session",
+        action_id="large-seed-action",
+        decision_index=1,
+        target_kind="phrase",
+        target_id="phrase-01",
+        operation="develop_phrase",
+        operation_version="1",
+        reason="Exercise lossless Qt history storage.",
+        source_revision=0,
+        source_fingerprint="0" * 64,
+        parameters={"nested": {"candidate_seed": seed}},
+        seed_stream="performance/large-seed",
+        seed=seed,
+        changed_dimensions=("rhythm",),
+    )
+
+    page.set_state(state, decision)
+
+    item = page.decision_history.item(0)
+    payload = item.data(Qt.ItemDataRole.UserRole)
+    assert isinstance(payload, str)
+    restored = json.loads(payload)
+    assert restored == decision.to_dict()
+    assert restored["seed"] == seed
+    assert restored["parameters"]["nested"]["candidate_seed"] == seed
+    page.close()
+
