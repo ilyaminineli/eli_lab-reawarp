@@ -47,6 +47,7 @@ class PerformancePage(QWidget):
     startRequested = Signal(dict)
     cancelRequested = Signal()
     resumeRequested = Signal(str)
+    auditionRequested = Signal()
     promoteRequested = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
@@ -66,10 +67,10 @@ class PerformancePage(QWidget):
         heading.setObjectName("sectionTitle")
         root.addWidget(heading)
         intro = QLabel(
-            "An autonomous offline composition session. Built-in musical profiles "
-            "develop Score-native phrases, compare their musical properties, render the "
-            "selected changes and preserve a complete decision history. Source projects "
-            "remain detached until you explicitly promote a finished result."
+            "Offline composition: no sound plays while the session is generating. "
+            "Policies develop Score-native phrases, render selected changes and preserve "
+            "a decision history. When finished, use AUDITION OUTPUT to hear the result; "
+            "PROMOTE OUTPUT TO PROJECT is a separate action."
         )
         intro.setObjectName("muted")
         intro.setWordWrap(True)
@@ -229,6 +230,9 @@ class PerformancePage(QWidget):
         self.cancel_button.setEnabled(False)
         self.resume_button = QPushButton("RESUME CHECKPOINT")
         self.resume_button.clicked.connect(self._resume)
+        self.audition_button = QPushButton("AUDITION OUTPUT")
+        self.audition_button.clicked.connect(self.auditionRequested.emit)
+        self.audition_button.setEnabled(False)
         self.promote_button = QPushButton("PROMOTE OUTPUT TO PROJECT")
         self.promote_button.clicked.connect(self.promoteRequested.emit)
         self.promote_button.setEnabled(False)
@@ -236,6 +240,7 @@ class PerformancePage(QWidget):
             self.start_button,
             self.cancel_button,
             self.resume_button,
+            self.audition_button,
             self.promote_button,
         ):
             actions.addWidget(button)
@@ -429,12 +434,28 @@ class PerformancePage(QWidget):
         if result.checkpoint_path is not None:
             self.checkpoint_path.setText(
                 str(Path(result.checkpoint_path).parent.parent))
-        self.promote_button.setEnabled(result.state.status == "completed")
-        self.status.setText(
-            f"PERFORMANCE {result.state.status.upper()}  ·  "
-            f"{len(result.record.decisions)} committed decision(s)  ·  "
-            f"{result.state.stop_reason or 'no stop reason recorded'}"
+        self.audition_button.setEnabled(
+            result.state.status in {"completed", "cancelled"}
         )
+        self.promote_button.setEnabled(result.state.status == "completed")
+        checkpoint_error = getattr(result, "checkpoint_error", None)
+        if checkpoint_error:
+            message = (
+                f"PERFORMANCE {result.state.status.upper()}  ·  "
+                f"{len(result.record.decisions)} committed decision(s)  ·  "
+                "audio result retained in memory, but checkpoint was NOT saved. "
+                "Choose another checkpoint drive or free disk space. "
+                f"Storage error: {checkpoint_error}  ·  "
+                "Use AUDITION OUTPUT to listen now."
+            )
+        else:
+            message = (
+                f"PERFORMANCE {result.state.status.upper()}  ·  "
+                f"{len(result.record.decisions)} committed decision(s)  ·  "
+                f"{result.state.stop_reason or 'no stop reason recorded'}  ·  "
+                "offline render ready; use AUDITION OUTPUT to listen."
+            )
+        self.status.setText(message)
         self.set_busy(False)
 
     def set_error(self, message: str) -> None:
@@ -444,6 +465,7 @@ class PerformancePage(QWidget):
     def set_initial_state(self, state: PerformanceState) -> None:
         self.decision_history.clear()
         self._last_result = None
+        self.audition_button.setEnabled(False)
         self.promote_button.setEnabled(False)
         self.set_state(state)
 
