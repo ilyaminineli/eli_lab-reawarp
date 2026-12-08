@@ -310,7 +310,8 @@ def _rhythm_descriptors(
 ) -> tuple[float, float, float | None, tuple[float, ...]]:
     if len(onsets) >= 2:
         intervals = np.diff(np.asarray(
-            onsets, dtype=np.float64)) / float(sample_rate)
+            onsets, dtype=np.dtype(config.energy_accumulation_dtype)
+        )) / float(sample_rate)
         median_interval = float(np.median(intervals))
         interval_cv = float(
             np.std(intervals) / (np.mean(intervals) + config.rhythm_interval_epsilon)
@@ -328,7 +329,10 @@ def _rhythm_descriptors(
         interval_cv = 0.0
         tempo_bpm = None
 
-    histogram = np.zeros(config.rhythm_histogram_bins, dtype=np.float64)
+    histogram = np.zeros(
+        config.rhythm_histogram_bins,
+        dtype=np.dtype(config.energy_accumulation_dtype),
+    )
     if onsets:
         if tempo_bpm is not None:
             cycle_seconds = (60.0 * config.rhythm_cycle_beats) / tempo_bpm
@@ -337,7 +341,8 @@ def _rhythm_descriptors(
                 duration_seconds, config.rhythm_min_duration_seconds
             )
         onset_seconds = np.asarray(
-            onsets, dtype=np.float64) / float(sample_rate)
+            onsets, dtype=np.dtype(config.energy_accumulation_dtype)
+        ) / float(sample_rate)
         phase = np.mod(onset_seconds, cycle_seconds) / cycle_seconds
         bins = np.minimum(
             config.rhythm_histogram_bins - 1,
@@ -368,7 +373,8 @@ def analyze_audio_file(
     frames = int(audio.size)
     duration = frames / float(config.analysis_sample_rate)
     peak = float(np.max(np.abs(audio)))
-    rms = float(np.sqrt(np.mean(np.square(audio, dtype=np.float64))))
+    accumulation_dtype = np.dtype(config.energy_accumulation_dtype)
+    rms = float(np.sqrt(np.mean(np.square(audio, dtype=accumulation_dtype))))
     rms_dbfs = float(20.0 * math.log10(max(rms, config.amplitude_floor)))
     crest_db = float(
         20.0 * math.log10(max(peak, config.amplitude_floor) / max(rms, config.amplitude_floor))
@@ -417,10 +423,10 @@ def analyze_audio_file(
                 mask=config.librosa_hpss_mask,
             )
             harmonic_rms = _finite_optional(
-                np.sqrt(np.mean(np.square(harmonic, dtype=np.float64)))
+                np.sqrt(np.mean(np.square(harmonic, dtype=accumulation_dtype)))
             )
             percussive_rms = _finite_optional(
-                np.sqrt(np.mean(np.square(percussive, dtype=np.float64)))
+                np.sqrt(np.mean(np.square(percussive, dtype=accumulation_dtype)))
             )
             onset_envelope = librosa.onset.onset_strength(
                 y=audio,
@@ -450,7 +456,7 @@ def analyze_audio_file(
                 normalize=config.librosa_detect_normalize,
             )
             librosa_onset_density = _finite_optional(
-                len(onset_frames) / max(duration, 1e-9)
+                len(onset_frames) / max(duration, config.rhythm_min_duration_seconds)
             )
             analysis_backends.append("librosa_hpss_onset")
         except Exception:
