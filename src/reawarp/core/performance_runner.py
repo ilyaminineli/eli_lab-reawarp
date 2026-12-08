@@ -115,6 +115,8 @@ class PerformanceExecutionResult:
     macro_state: Mapping[str, Any] | None = None
     section_memory: Mapping[str, Any] | None = None
     budget_consumption: Mapping[str, Any] | None = None
+    candidate_ids: tuple[str, ...] = ()
+    selected_candidate_id: str | None = None
     diagnostics: Mapping[str, Any] = None  # type: ignore[assignment]
 
     def __post_init__(self) -> None:
@@ -139,6 +141,15 @@ class PerformanceExecutionResult:
                     raise ValueError(
                         f"{name} must contain unique non-empty IDs")
                 object.__setattr__(self, name, normalized)
+        candidates = tuple(str(item).strip() for item in self.candidate_ids)
+        if any(not item for item in candidates) or len(candidates) != len(set(candidates)):
+            raise ValueError("execution candidate_ids must be unique and non-empty")
+        object.__setattr__(self, "candidate_ids", candidates)
+        if self.selected_candidate_id is not None:
+            selected = str(self.selected_candidate_id).strip()
+            if not selected or selected not in candidates:
+                raise ValueError("selected_candidate_id must occur in candidate_ids")
+            object.__setattr__(self, "selected_candidate_id", selected)
         if self.macro_state is not None:
             object.__setattr__(
                 self, "macro_state", _json_object(
@@ -342,15 +353,37 @@ class ReawarpPerformanceBackend:
                 pass
 
         phrase_ids: tuple[str, ...] = ()
+        phrase_summaries: list[dict[str, Any]] = []
         if isinstance(score.metadata.get("m28_phrase_plan"), dict):
             try:
                 from reawarp.composition.phrases import PhrasePlan
 
-                phrase_ids = tuple(
-                    item.phrase_id for item in PhrasePlan.from_score(score).phrases
-                )
+                phrase_plan = PhrasePlan.from_score(score)
+                event_by_id = {item.event_id: item for item in score.events}
+                phrase_ids = tuple(item.phrase_id for item in phrase_plan.phrases)
+                for phrase in phrase_plan.phrases:
+                    phrase_events = tuple(
+                        event_by_id[event_id]
+                        for event_id in phrase.event_ids
+                        if event_id in event_by_id
+                    )
+                    roles = sorted({
+                        str(event.voice_id) for event in phrase_events
+                    }) or sorted(str(role) for role in phrase.roles)
+                    phrase_summaries.append({
+                        "phrase_id": phrase.phrase_id,
+                        "start_beats": str(phrase.start_beats),
+                        "end_beats": str(phrase.end_beats),
+                        "function": phrase.function,
+                        "state": phrase.state,
+                        "parent_section_id": phrase.parent_section_id,
+                        "motif_ids": list(phrase.motif_ids),
+                        "roles": roles,
+                        "event_count": len(phrase_events),
+                    })
             except (TypeError, ValueError, KeyError):
                 phrase_ids = ()
+                phrase_summaries = []
 
         section_ids = tuple(item.section_id for item in memory.states)
         motif_ids = tuple(
@@ -393,6 +426,7 @@ class ReawarpPerformanceBackend:
             "tempo_bpm": tempo,
             "stem_names": sorted(project.stems),
             "engine_version": getattr(self.engine, "VERSION", "unknown"),
+            "phrase_summaries": phrase_summaries,
         }
         return PerformanceSnapshot(
             performance_id=brief.performance_id,
@@ -761,7 +795,17 @@ class PerformanceRunner:
                     )
                 candidate_project = execution.project
                 candidate_fingerprint = project_fingerprint(candidate_project)
-                applied = replace(decision, outcome="applied")
+                applied = replace(
+                    decision,
+                    outcome="applied",
+                    candidate_ids=(
+                        execution.candidate_ids or decision.candidate_ids
+                    ),
+                    selected_candidate_id=(
+                        execution.selected_candidate_id
+                        or decision.selected_candidate_id
+                    ),
+                )
                 next_decisions = committed_decisions + (applied,)
                 if len(next_decisions) != committed_state.decision_index + 1:
                     raise RuntimeError(
@@ -788,6 +832,26 @@ class PerformanceRunner:
                 seed_counters[decision.seed_stream] = (
                     int(seed_counters.get(decision.seed_stream, 0)) + 1
                 )
+                operation_diagnostics = dict(execution.diagnostics or {})
+                operation_record = {
+                    "action_id": applied.action_id,
+                    "decision_index": applied.decision_index,
+                    "operation": applied.operation,
+                    "operation_version": applied.operation_version,
+                    "target_kind": applied.target_kind,
+                    "target_id": applied.target_id,
+                    "candidate_ids": list(applied.candidate_ids),
+                    "selected_candidate_id": applied.selected_candidate_id,
+                    "quality_metrics": operation_diagnostics.get(
+                        "quality_metrics", {}
+                    ),
+                    "quality_weights": operation_diagnostics.get(
+                        "quality_weights", {}
+                    ),
+                }
+                recent_operations = (
+                    committed_state.recent_operations + (operation_record,)
+                )[-12:]
                 next_state = replace(
                     committed_state,
                     revision=committed_state.revision + 1,
@@ -826,6 +890,7 @@ class PerformanceRunner:
                     decision_index=committed_state.decision_index + 1,
                     decision_ids=committed_state.decision_ids +
                     (applied.action_id,),
+                    recent_operations=recent_operations,
                     seed_counters=seed_counters,
                     project_fingerprint=candidate_fingerprint,
                     budget_consumption=budget,
