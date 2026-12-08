@@ -4,10 +4,14 @@ import math
 import struct
 import wave
 
+import pytest
+
 from reawarp.config import GenerationConfig
 from reawarp.composition.phrases import PhrasePlan
 from reawarp.core.score_generation import build_score_generation_plan
 from reawarp.library.store import SampleLibrary
+from reawarp.samples.catalog import discover_bundled_samples
+from reawarp.samples.iro import IROAsset
 from reawarp.randomization import random_generation_config
 from reawarp.synthesis.profiles import (
     melody_profile_catalogue_for_palette,
@@ -74,9 +78,16 @@ def _write_pcm16(path, *, sample_rate=22_050, duration_seconds=1.0, frequency=11
         wav.setnchannels(1)
         wav.setsampwidth(2)
         wav.setframerate(sample_rate)
-        for index in range(frame_count):
-            value = int(12_000 * math.sin(2.0 * math.pi * frequency * index / sample_rate))
-            wav.writeframesraw(struct.pack("<h", value))
+        payload = b"".join(
+            struct.pack(
+                "<h",
+                int(12_000 * math.sin(
+                    2.0 * math.pi * frequency * index / sample_rate
+                )),
+            )
+            for index in range(frame_count)
+        )
+        wav.writeframes(payload)
 
 
 def test_sample_corpus_indexer_indexes_unclassified_audio_too(tmp_path):
@@ -97,3 +108,33 @@ def test_sample_corpus_indexer_indexes_unclassified_audio_too(tmp_path):
         "kick.wav",
         "atmospheric-object.wav",
     }
+
+
+
+def test_generator_discovers_manifest_role_iro_drum_samples(tmp_path, monkeypatch):
+    sample_root = tmp_path / "samples"
+    source = sample_root / "Iro" / "experimental-drum-kit-211" / "kit_odd_07.wav"
+    source.parent.mkdir(parents=True)
+    _write_pcm16(source, frequency=8_800.0)
+    asset = IROAsset(
+        asset_id="experimental-drum-kit-211:kit_odd_07.wav",
+        path=source,
+        relative_path="kit_odd_07.wav",
+        role="closed_hat",
+        family="inharmonic-metal",
+        pack="experimental-drum-kit-211",
+        articulation="closed",
+        available=True,
+    )
+    monkeypatch.setattr(
+        "reawarp.samples.iro.load_drum_assets",
+        lambda: [asset],
+    )
+
+    samples = discover_bundled_samples(sample_root, role="hat")
+
+    assert len(samples) == 1
+    assert samples[0].path == source
+    assert samples[0].role == "hat"
+    assert "IRO" in samples[0].label
+    assert "inharmonic-metal" in samples[0].label
