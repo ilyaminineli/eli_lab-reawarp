@@ -237,6 +237,16 @@ class PerformanceCheckpointStore:
             self._prune_checkpoints(
                 checkpoint_root, keep=protected_ids
             )
+        else:
+            # Even when no pointer exists, abandoned staging folders are not
+            # valid checkpoints and can otherwise strand a large amount of disk.
+            retained_ids = {
+                entry.name for entry in checkpoint_root.iterdir()
+                if entry.is_dir() and _CHECKPOINT_ID.fullmatch(entry.name)
+            }
+            self._prune_checkpoints(
+                checkpoint_root, keep=retained_ids
+            )
 
         if destination.exists():
             # Idempotent retries after a crash between directory publish and
