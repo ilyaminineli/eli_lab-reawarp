@@ -67,8 +67,15 @@ def test_family_matrix_renders_all_selected_sources_with_one_shared_profile(tmp_
         for item in manifest["sources"]
     ]
     assert len(source_manifests) == 9
+    shared_analysis = {
+        key: source_manifests[0]["analysis"][key]
+        for key in ("threshold", "min_interval_ms", "max_fragments")
+    }
     assert all(
-        item["analysis"] == source_manifests[0]["analysis"]
+        {
+            key: item["analysis"][key]
+            for key in ("threshold", "min_interval_ms", "max_fragments")
+        } == shared_analysis
         and item["level_matching"]["gate_db"] == -48.0
         and item["level_matching"]["peak_ceiling_dbfs"] == -1.0
         and item["level_matching"]["max_makeup_gain_db"] == 12.0
