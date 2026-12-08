@@ -355,3 +355,34 @@ def test_library_evidence_formatter_explains_descriptor_proximity():
     assert "centroid: Δ 230.000 Hz" in text
     assert "tempo: Δ 4.000 BPM" in text
     assert "config aaaaaaaaaaaa" in text
+
+
+def test_library_evidence_formatter_explains_descriptor_proximity():
+    from types import SimpleNamespace
+
+    from reawarp.ui.pages.library import LibraryPage
+
+    asset = SimpleNamespace(
+        similarity=0.82,
+        retrieval_evidence={
+            "distance": 0.2195,
+            "dimensions": {
+                "duration_seconds": 0.12,
+                "spectral_centroid_hz": 230.0,
+                "tempo_bpm": 4.0,
+            },
+        },
+        analysis_provenance={
+            "extractor": "reawarp.numpy",
+            "extractor_version": "2",
+            "analysis_config_sha256": "a" * 64,
+            "analysis_backends": ["numpy"],
+            "backend_versions": {"numpy": "2.0"},
+        },
+    )
+    text = LibraryPage._asset_evidence_text(asset)
+    assert "DESCRIPTOR PROXIMITY" in text
+    assert "not an artistic-quality rating" in text
+    assert "centroid: Δ 230.000 Hz" in text
+    assert "tempo: Δ 4.000 BPM" in text
+    assert "config aaaaaaaaaaaa" in text
