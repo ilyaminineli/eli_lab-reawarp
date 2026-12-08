@@ -289,6 +289,30 @@ def test_generator_randomisation_feedback_exposes_locked_dimensions(qtbot=None):
     assert window.generator_preview_button.isEnabled()
     window.close()
 
+
+def test_generator_presents_a_continuous_develop_review_accept_arrangement_path():
+    from PySide6.QtWidgets import QApplication
+    from reawarp.ui.main_window import MainWindow
+
+    app = QApplication.instance() or QApplication([])
+    window = MainWindow()
+
+    assert window.generator_development_start.text() == "DEVELOP CURRENT TRACK"
+    assert window.generator_development_review_button.text() == "REVIEW M45"
+    assert not window.generator_development_start.isEnabled()
+    assert not window.generator_development_review_button.isEnabled()
+    assert not window.generator_development_accept.isEnabled()
+    assert window.generator_development_accept.text() == (
+        "ACCEPT & OPEN ARRANGEMENT  →"
+    )
+    assert window.open_arrangement_button.text() == "ARRANGEMENT"
+    assert not window.open_arrangement_button.isEnabled()
+    assert not window.generator_preview_button.isEnabled()
+
+    window._set_workspace(9)
+    assert window.workspace_stack.currentWidget() is window.arrangement_page
+    window.close()
+
 def _write_pcm16(path, *, sample_rate=22_050, duration_seconds=1.0, frequency=110.0):
     frame_count = int(sample_rate * duration_seconds)
     with wave.open(str(path), "wb") as wav:
