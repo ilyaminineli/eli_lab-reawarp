@@ -200,8 +200,10 @@ audio{width:100%;height:34px}.chips{display:flex;flex-wrap:wrap;gap:6px;margin-t
 .metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:10px}.metric{background:var(--panel2);border-radius:6px;padding:7px}.metric b{display:block;font-size:13px;font-variant-numeric:tabular-nums}.metric span{display:block;color:var(--muted);font-size:10px}
 .legend{font-size:11px;color:var(--muted);display:flex;flex-wrap:wrap;gap:8px}.dot{width:8px;height:8px;border-radius:2px;display:inline-block;margin-right:4px}
 table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-weight:600}td code{font-size:10px;color:var(--accent);overflow-wrap:anywhere}
-.score-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.score-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}.score-row{display:grid;grid-template-columns:1fr 100px;gap:10px;align-items:center;margin:9px 0}.score-row label{font-size:12px;color:var(--muted)}select,textarea,button{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:7px;font:inherit;padding:8px}select{width:100%}textarea{width:100%;min-height:76px;resize:vertical}button{cursor:pointer;background:var(--accent);color:#171a12;border-color:var(--accent);font-weight:700;padding:10px 14px}button.secondary{background:var(--panel2);color:var(--ink);border-color:var(--line)}.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px}.footnote{font-size:11px;color:var(--muted);max-width:850px}
-@media(max-width:720px){main{padding:22px 14px 40px}.source-grid,.score-grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:12px}th:nth-child(2),td:nth-child(2){display:none}.wave{height:96px}}
+.score-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.ab-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.ab-grid label{display:grid;gap:6px;color:var(--muted);font-size:12px}.ab-progress{display:grid;grid-template-columns:1fr;gap:6px;margin-top:10px}.ab-progress input{width:100%;accent-color:var(--accent)}.loop-toggle{display:inline-flex;align-items:center;gap:7px;color:var(--muted);font-size:12px}.loop-toggle input{accent-color:var(--accent)}.chip-button{cursor:pointer;background:var(--panel2);color:var(--ink);font:inherit;text-align:left}.chip-button:hover{border-color:var(--accent);color:var(--accent)}
+.score-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}.score-row{display:grid;grid-template-columns:1fr 100px;gap:10px;align-items:center;margin:9px 0}.score-row label{font-size:12px;color:var(--muted)}select,textarea,button{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:7px;font:inherit;padding:8px}select{width:100%}textarea{width:100%;min-height:76px;resize:vertical}button{cursor:pointer;background:var(--accent);color:#171a12;border-color:var(--accent);font-weight:700;padding:10px 14px}button.secondary{background:var(--panel2);color:var(--ink);border-color:var(--line)}.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:16px}.footnote{font-size:11px;color:var(--muted);max-width:850px}
+@media(max-width:720px){main{padding:22px 14px 40px}.source-grid,.score-grid,.ab-grid{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.panel{padding:12px}th:nth-child(2),td:nth-child(2){display:none}.wave{height:96px}}
 </style>
 </head>
 <body>
@@ -218,7 +220,29 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;p
 <div class="source-grid" id="tracks"></div>
 </section>
 <section class="section">
-<h2>02 / Source fragment map</h2>
+<h2>02 / Focused A/B fragment audition</h2>
+<p class="footnote">Choose one transformation and one placement. A plays the untouched source fragment; B plays the corresponding reassembled placement. Use Switch A/B to alternate at the same relative point, or loop the selected region while listening.</p>
+<div class="panel">
+<div class="ab-grid">
+<label>Transformation<select id="ab-variant"></select></label>
+<label>Fragment / placement<select id="ab-fragment"></select></label>
+</div>
+<div class="actions">
+<button id="ab-play-a">Play A · source</button>
+<button id="ab-play-b">Play B · reassembled</button>
+<button class="secondary" id="ab-switch">Switch A / B</button>
+<button class="secondary" id="ab-pause">Pause</button>
+<label class="loop-toggle"><input type="checkbox" id="ab-loop"> Loop selected region</label>
+</div>
+<div class="ab-progress">
+<input type="range" id="ab-position" min="0" max="1000" value="0" aria-label="Audition position">
+<span id="ab-status" class="footnote" aria-live="polite">Ready · choose a placement or compare the full phrase</span>
+</div>
+<audio id="ab-player" preload="none" hidden></audio>
+</div>
+</section>
+<section class="section">
+<h2>03 / Source fragment map</h2>
 <p class="footnote">Detected boundaries are measured in source frames. Colored regions identify fragment IDs; output lanes show the fragment's new placement and its source interval. Silence is left blank.</p>
 <div class="panel">
 <canvas class="wave" id="source-map" aria-label="Detected source fragment boundaries"></canvas>
@@ -230,7 +254,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;p
 <div id="lineage-maps"></div>
 </section>
 <section class="section">
-<h2>03 / Listening evaluation</h2>
+<h2>04 / Listening evaluation</h2>
 <p class="footnote">Rate the musical result, not its event count. Use 1 = weak / unclear and 5 = compelling / clear. The scores are a personal listening record, not an automatic quality model.</p>
 <div class="score-grid" id="scorecards"></div>
 <div class="actions">
@@ -240,7 +264,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;p
 </div>
 </section>
 <section class="section">
-<h2>04 / Experiment record</h2>
+<h2>05 / Experiment record</h2>
 <p class="footnote">The companion manifest contains exact recipes, seeds, frame ranges, level-match details and source fingerprint. Use it to reproduce or discuss a listening result.</p>
 <p><a href="manifest.json" style="color:var(--accent)">Open manifest.json</a></p>
 </section>
@@ -294,6 +318,100 @@ function createTrack(track,trackIndex) {
 }
 LAB.tracks.forEach(function(track,index){createTrack(track,index);});
 const sourceTrack=LAB.tracks[0];
+const abPlayer=$("ab-player");
+const nativePlayers=Array.from(document.querySelectorAll("#tracks audio"));
+let abRegion={side:"A",start:0,end:sourceTrack.frame_count,track:sourceTrack};
+let abCurrentSide="A";
+let abIsSwitching=false;
+const abVariant=$("ab-variant"),abFragment=$("ab-fragment"),abPosition=$("ab-position");
+LAB.tracks.slice(1).forEach(function(track){abVariant.append(new Option(track.label,track.mode));});
+function selectedVariant(){return LAB.tracks.find(function(track){return track.mode===abVariant.value;})||LAB.tracks[1];}
+function populateABFragments(){
+  const track=selectedVariant();
+  abFragment.replaceChildren();
+  abFragment.append(new Option("Full phrase","full"));
+  track.segments.forEach(function(segment,index){
+    const occurrence=track.segments.slice(0,index+1).filter(function(item){return item.fragment_id===segment.fragment_id;}).length;
+    const extra=occurrence>1?" · copy "+occurrence:"";
+    abFragment.append(new Option(segment.short_id+" · "+(segment.gesture||"source")+extra,String(index)));
+  });
+  abFragment.value="full";
+}
+function resolveABRegion(side){
+  const track=selectedVariant();
+  const value=abFragment.value;
+  if(value==="full"){
+    const selected=side==="A"?sourceTrack:track;
+    return {track:selected,start:0,end:selected.frame_count,label:side==="A"?"source phrase":track.mode+" phrase"};
+  }
+  const segment=track.segments[Number(value)];
+  if(!segment) return resolveABRegion("A");
+  if(side==="A"){
+    return {track:sourceTrack,start:segment.source_start_frame,end:segment.source_end_frame,label:segment.short_id+" source fragment"};
+  }
+  return {track:track,start:segment.output_start_frame,end:segment.output_end_frame,label:segment.short_id+" reassembled placement"};
+}
+function stopNativePlayers(){
+  nativePlayers.forEach(function(player){player.pause();});
+}
+function updateABProgress(){
+  const length=abRegion.end-abRegion.start;
+  if(length<=0) return;
+  if(abPlayer.currentTime>=abRegion.end/abRegion.track.sample_rate){
+    if($("ab-loop").checked){
+      abPlayer.currentTime=abRegion.start/abRegion.track.sample_rate;
+    }else{
+      abPlayer.pause();
+      abPosition.value="1000";
+      return;
+    }
+  }
+  const current=abPlayer.currentTime*abRegion.track.sample_rate;
+  const fraction=Math.max(0,Math.min(1,(current-abRegion.start)/length));
+  abPosition.value=String(Math.round(fraction*1000));
+}
+function playABSide(side,normalizedPosition){
+  const region=resolveABRegion(side);
+  if(region.end<=region.start) return;
+  stopNativePlayers();
+  abPlayer.pause();
+  abRegion=region;
+  abCurrentSide=side;
+  abIsSwitching=true;
+  const requestedPosition=Math.max(0,Math.min(1,Number(normalizedPosition)||0));
+  const startSeconds=region.start/region.track.sample_rate;
+  const endSeconds=region.end/region.track.sample_rate;
+  const onReady=function(){
+    abPlayer.removeEventListener("loadedmetadata",onReady);
+    abPlayer.currentTime=startSeconds+(endSeconds-startSeconds)*requestedPosition;
+    abPosition.value=String(Math.round(requestedPosition*1000));
+    $("ab-status").textContent=(side==="A"?"A · source · ":"B · reassembled · ")+region.label;
+    abPlayer.play().then(function(){$("ab-status").textContent=(side==="A"?"Playing A · ":"Playing B · ")+region.label;}).catch(function(error){
+      $("ab-status").textContent="Playback could not start: "+error.message;
+    }).finally(function(){abIsSwitching=false;});
+  };
+  abPlayer.src=region.track.filename;
+  abPlayer.load();
+  if(abPlayer.readyState>=1) onReady();
+  else abPlayer.addEventListener("loadedmetadata",onReady,{once:true});
+}
+abVariant.addEventListener("change",populateABFragments);
+populateABFragments();
+$("ab-play-a").addEventListener("click",function(){playABSide("A",0);});
+$("ab-play-b").addEventListener("click",function(){playABSide("B",0);});
+$("ab-switch").addEventListener("click",function(){
+  const progress=Number(abPosition.value)/1000;
+  playABSide(abCurrentSide==="A"?"B":"A",progress);
+});
+$("ab-pause").addEventListener("click",function(){abPlayer.pause();$("ab-status").textContent="Paused · "+(abCurrentSide==="A"?"A source":"B reassembled");});
+abPosition.addEventListener("input",function(){
+  if(abRegion.end<=abRegion.start||abPlayer.readyState<1) return;
+  const fraction=Number(abPosition.value)/1000;
+  abPlayer.currentTime=(abRegion.start+(abRegion.end-abRegion.start)*fraction)/abRegion.track.sample_rate;
+});
+abPlayer.addEventListener("timeupdate",updateABProgress);
+abPlayer.addEventListener("play",stopNativePlayers);
+nativePlayers.forEach(function(player){player.addEventListener("play",function(){abPlayer.pause();nativePlayers.forEach(function(other){if(other!==player) other.pause();});});});
 $("source-map").dataset.trackIndex="0";$("source-map").dataset.fragments="true";drawWave($("source-map"),sourceTrack,true);
 LAB.fragments.forEach(function(f,i){const span=document.createElement("span"),dot=document.createElement("i");dot.className="dot";dot.style.background=COLORS[i%COLORS.length];span.append(dot,document.createTextNode(f.short_id));$("fragment-legend").append(span);});
 
@@ -306,8 +424,12 @@ LAB.tracks.slice(1).forEach(function(track){
   const canvas=document.createElement("canvas");canvas.className="wave";canvas.dataset.trackIndex=String(LAB.tracks.indexOf(track));panel.append(canvas);lineageRoot.append(panel);drawWave(canvas,track,false);
   const rows=document.createElement("div");rows.style.cssText="display:flex;flex-wrap:wrap;gap:5px";
   track.segments.forEach(function(s){
-    const chip=document.createElement("span");chip.className="chip";chip.style.borderLeft="3px solid "+COLORS[s.color_index%COLORS.length];
-    chip.textContent=s.short_id+": src "+s.source_start_frame+"–"+s.source_end_frame+" → out "+s.output_start_frame+"–"+s.output_end_frame+(s.reverse?" · reverse":"");
+    const chip=document.createElement("button");chip.type="button";chip.className="chip chip-button";chip.style.borderLeft="3px solid "+COLORS[s.color_index%COLORS.length];
+    chip.textContent=s.short_id+": src "+s.source_start_frame+"–"+s.source_end_frame+" → out "+s.output_start_frame+"–"+s.output_end_frame+(s.reverse?" · reverse":"")+" · audition";
+    chip.addEventListener("click",function(){
+      abVariant.value=track.mode;populateABFragments();abFragment.value=String(track.segments.indexOf(s));playABSide("B",0);
+      $("ab-play-a").focus();
+    });
     rows.append(chip);
   });
   panel.append(rows);
