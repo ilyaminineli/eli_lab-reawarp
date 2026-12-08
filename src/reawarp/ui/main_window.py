@@ -919,6 +919,7 @@ class MainWindow(QMainWindow):
                 sample_rate,
                 device=self.output_device.currentData(),
             )
+            self.play_button.setEnabled(True)
             self.play_button.setText("PAUSE")
             self.statusBar().showMessage(
                 f"Auditioning detached performance output · {sample_rate:,} Hz · "
@@ -7321,6 +7322,9 @@ class MainWindow(QMainWindow):
                 self.player.pause()
                 self.play_button.setText("RESUME")
             return
+        if self.project is None and self._performance_result is not None:
+            self._performance_audition_requested()
+            return
         audio = self._current_preview_audio()
         if audio is None or self.project is None:
             self.statusBar().showMessage(
@@ -7352,6 +7356,13 @@ class MainWindow(QMainWindow):
     def _playback_stopped(self) -> None:
         self._performance_audition_sample_rate = None
         self.play_button.setText("PLAY")
+        self.play_button.setEnabled(
+            self.project is not None
+            or (
+                self._performance_result is not None
+                and self._performance_result.state.status in {"completed", "cancelled"}
+            )
+        )
         self.transport_position.setText("00:00.0 / 00:00.0")
 
     def _update_transport(self) -> None:
