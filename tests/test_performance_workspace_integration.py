@@ -35,7 +35,9 @@ def test_performance_is_mounted_as_an_additional_workspace_without_replacing_exi
     assert window.workspace_stack.count() == 13
     assert window.workspace_stack.widget(10) is window.performance_page
     assert window._workspace_info[10][0] == "AUTONOMOUS PERFORMANCE"
-    assert window.performance_page.start_button.isEnabled() is False
+    assert window.performance_page.start_button.isEnabled() is True
+    assert len(window._performance_policy_registry.available_profiles()) == 8
+    assert "develop_phrase@1" in window._performance_operation_registry.available_operations()
     assert window.workspace_stack.widget(11) is window.break_listening_lab
     assert window.workspace_stack.widget(12) is window.rhythm_rupture_page
 
@@ -50,7 +52,10 @@ def test_performance_capabilities_are_injected_through_explicit_registries():
     window = MainWindow()
 
     window.register_performance_policy_provider(_Policy())
-    assert window.performance_page.start_button.isEnabled() is False
+    assert window.performance_page.start_button.isEnabled() is True
+    assert window._performance_policy_registry.resolve("ORGANIC").provider_id == (
+        "integration-test"
+    )
 
     window.register_performance_operation_provider(_Operation())
     assert window.performance_page.start_button.isEnabled() is True
