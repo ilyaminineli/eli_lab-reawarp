@@ -1,5 +1,6 @@
 """Tests for committing CHEM gestures into canonical Score phrase material."""
 
+from dataclasses import replace
 from fractions import Fraction
 
 import pytest

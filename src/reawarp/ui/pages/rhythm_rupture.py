@@ -253,6 +253,7 @@ class RhythmRupturePage(QWidget):
     """Editable UI for the rational phase weave and symbolic rupture grammar."""
 
     materialCommitRequested = Signal(dict)
+    materialReviewRequested = Signal(dict)
 
     def __init__(self, player: Any, parent: QWidget | None = None) -> None:
         super().__init__(parent)
