@@ -132,3 +132,81 @@ def test_a_b_controls_disable_for_the_unchanged_source_reference(qapp):
     assert not page.play_output_fragment_button.isEnabled()
     assert not page.play_ab_pair_button.isEnabled()
     page.close()
+
+def test_render_finished_uses_level_matched_source_reference_for_side_a(qapp, tmp_path):
+    from reawarp.export.wav import write_wav
+
+    original_path = tmp_path / "original.wav"
+    original = np.full(16, 0.8, dtype=np.float32)
+    write_wav(original_path, original, 8_000, bit_depth=24)
+
+    output_dir = tmp_path / "rendered"
+    output_dir.mkdir()
+    matched_reference = np.full(16, 0.2, dtype=np.float32)
+    write_wav(
+        output_dir / "source_reference.wav",
+        matched_reference,
+        8_000,
+        bit_depth=24,
+    )
+    modes = ("source_reference", "cutup", "fracture", "stutter_return", "reverse_call")
+    tracks = []
+    for index, mode in enumerate(modes):
+        filename = (
+            "source_reference.wav"
+            if mode == "source_reference"
+            else f"{index}_{mode}.wav"
+        )
+        if mode != "source_reference":
+            write_wav(output_dir / filename, matched_reference, 8_000, bit_depth=24)
+        tracks.append(
+            {
+                "mode": mode,
+                "label": mode,
+                "description": mode,
+                "filename": filename,
+                "frame_count": 16,
+                "duration_seconds": 16 / 8_000,
+                "sample_rate": 8_000,
+                "level": {
+                    "active_rms_dbfs": -14.0,
+                    "peak_dbfs": -14.0,
+                    "level_delta_db": 0.0,
+                    "match_status": "reference" if index == 0 else "matched",
+                },
+                "segments": [],
+                "gaps": [],
+            }
+        )
+
+    manifest_path = output_dir / "manifest.json"
+    manifest_path.write_text(
+        json.dumps(
+            {
+                "source": {"sample_rate": 8_000, "frame_count": 16},
+                "fragments": [],
+                "seed": 1,
+            }
+        ),
+        encoding="utf-8",
+    )
+    report_path = output_dir / "index.html"
+    report_path.write_text("<html></html>", encoding="utf-8")
+
+    page = BreakListeningLabPage(_FakePlayer())
+    page._source_path = original_path
+    page._render_finished(
+        {
+            "output_dir": output_dir,
+            "manifest_path": manifest_path,
+            "report_path": report_path,
+            "tracks": tracks,
+            "fragment_count": 1,
+            "source_fingerprint": "test-fingerprint",
+        }
+    )
+
+    np.testing.assert_allclose(page._source_audio[:, 0], matched_reference, atol=1e-6)
+    assert not np.allclose(page._source_audio[:, 0], original)
+    page.close()
+
