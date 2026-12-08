@@ -13,7 +13,7 @@ from typing import Any
 from PySide6.QtCore import Qt, QThreadPool, QUrl
 from PySide6.QtGui import QDesktopServices
 from PySide6.QtWidgets import (
-    QAbstractItemView, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout,
+    QAbstractItemView, QCheckBox, QComboBox, QDoubleSpinBox, QFileDialog, QFormLayout,
     QGroupBox, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QListWidget,
     QListWidgetItem, QMessageBox, QPlainTextEdit, QPushButton, QScrollArea,
     QSpinBox, QSplitter, QTabWidget, QTableWidget, QTableWidgetItem,
@@ -33,6 +33,8 @@ class BreakListeningLabPage(QWidget):
         super().__init__(parent)
         self.player = player
         self._source_path: Path | None = None
+        self._source_audio: Any | None = None
+        self._source_sample_rate = 48_000
         self._worker: RenderWorker | None = None
         self._result: dict[str, Any] | None = None
         self._manifest: dict[str, Any] = {}
@@ -237,7 +239,44 @@ class BreakListeningLabPage(QWidget):
         )
         self.detail_tabs.addTab(self.lineage_table, "PLACEMENT LINEAGE")
         self.detail_tabs.addTab(self.fragment_table, "SOURCE FRAGMENTS")
+        self.lineage_table.itemSelectionChanged.connect(
+            self._lineage_selection_changed
+        )
         detail_layout.addWidget(self.detail_tabs, 1)
+
+        audition_group = QGroupBox("FRAGMENT A/B AUDITION")
+        audition_layout = QVBoxLayout(audition_group)
+        audition_note = QLabel(
+            "Select a placement above. A plays its untouched source interval; "
+            "B plays the corresponding output placement."
+        )
+        audition_note.setObjectName("muted")
+        audition_note.setWordWrap(True)
+        audition_layout.addWidget(audition_note)
+        audition_buttons = QHBoxLayout()
+        self.play_source_fragment_button = QPushButton("PLAY A · SOURCE")
+        self.play_source_fragment_button.clicked.connect(
+            self._play_source_fragment
+        )
+        self.play_source_fragment_button.setEnabled(False)
+        audition_buttons.addWidget(self.play_source_fragment_button)
+        self.play_output_fragment_button = QPushButton("PLAY B · OUTPUT")
+        self.play_output_fragment_button.clicked.connect(
+            self._play_output_fragment
+        )
+        self.play_output_fragment_button.setEnabled(False)
+        audition_buttons.addWidget(self.play_output_fragment_button)
+        self.play_ab_pair_button = QPushButton("PLAY A → B")
+        self.play_ab_pair_button.clicked.connect(self._play_ab_pair)
+        self.play_ab_pair_button.setEnabled(False)
+        audition_buttons.addWidget(self.play_ab_pair_button)
+        audition_layout.addLayout(audition_buttons)
+        self.repeat_audition = QCheckBox("Repeat audition 4×")
+        self.repeat_audition.setToolTip(
+            "Repeat the selected fragment, or the A → B pair, four times."
+        )
+        audition_layout.addWidget(self.repeat_audition)
+        detail_layout.addWidget(audition_group)
         comparison.addWidget(detail_panel)
         comparison.setSizes([190, 760])
         results_layout.addWidget(comparison, 1)
@@ -305,7 +344,21 @@ class BreakListeningLabPage(QWidget):
         )
         if not path:
             return
+        self._stop_playback()
         self._source_path = Path(path).expanduser().resolve()
+        self._source_audio = None
+        self._result = None
+        self._manifest = {}
+        self._selected_track = None
+        self._current_audio = None
+        self.track_list.clear()
+        self.lineage_table.setRowCount(0)
+        self.fragment_table.setRowCount(0)
+        self.preview.set_audio(None)
+        self.open_report_button.setEnabled(False)
+        self.open_folder_button.setEnabled(False)
+        self.save_review_button.setEnabled(False)
+        self._update_fragment_audition_state()
         self.source_path.setText(str(self._source_path))
         if self.output_path.text().strip() in (
             str(Path.cwd() / "output" / "break-lab"), ""
@@ -401,6 +454,19 @@ class BreakListeningLabPage(QWidget):
             self._render_failed(f"Listening set was incomplete: {exc}")
             return
 
+        try:
+            if self._source_path is None or not self._source_path.is_file():
+                raise ValueError("The source WAV is no longer available.")
+            source_audio, source_sample_rate = read_wav(self._source_path)
+            expected_sample_rate = int(manifest.get("source", {}).get("sample_rate", 0))
+            if source_sample_rate != expected_sample_rate:
+                raise ValueError("Source sample rate changed after the listening set was rendered.")
+        except (OSError, ValueError) as exc:
+            self._render_failed(f"Could not load source reference for A/B audition: {exc}")
+            return
+
+        self._source_audio = source_audio
+        self._source_sample_rate = int(source_sample_rate)
         self._result = result
         self._manifest = manifest
         self._reviews = {}
@@ -528,6 +594,7 @@ class BreakListeningLabPage(QWidget):
         )
         self._populate_lineage(track)
         self.play_button.setEnabled(True)
+        self._update_fragment_audition_state()
         self._restore_review(str(track.get("mode", "")))
 
     def _populate_lineage(self, track: dict[str, Any]) -> None:
@@ -552,6 +619,124 @@ class BreakListeningLabPage(QWidget):
                 cell = QTableWidgetItem(str(value))
                 cell.setToolTip(str(segment.get("fragment_id", "")))
                 self.lineage_table.setItem(row, column, cell)
+        if segments:
+            self.lineage_table.selectRow(0)
+        else:
+            self._update_fragment_audition_state()
+
+    def _lineage_selection_changed(self) -> None:
+        self._update_fragment_audition_state()
+
+    def _selected_fragment_placement(self) -> dict[str, Any] | None:
+        if self._selected_track is None:
+            return None
+        segments = self._selected_track.get("segments", [])
+        row = self.lineage_table.currentRow()
+        if not 0 <= row < len(segments):
+            return None
+        return segments[row]
+
+    def _update_fragment_audition_state(self) -> None:
+        available = (
+            self._source_audio is not None
+            and self._current_audio is not None
+            and self._selected_track is not None
+            and self._selected_track.get("mode") != "source_reference"
+            and self._selected_fragment_placement() is not None
+        )
+        for button in (
+            self.play_source_fragment_button,
+            self.play_output_fragment_button,
+            self.play_ab_pair_button,
+        ):
+            button.setEnabled(bool(available))
+
+    @staticmethod
+    def _player_layout(audio: np.ndarray) -> np.ndarray:
+        samples = np.asarray(audio, dtype=np.float32)
+        if samples.ndim == 2 and samples.shape[1] == 1:
+            return samples[:, 0]
+        return samples
+
+    def _get_fragment_a_b_buffers(
+        self,
+    ) -> tuple[np.ndarray, np.ndarray] | None:
+        segment = self._selected_fragment_placement()
+        if (
+            segment is None
+            or self._source_audio is None
+            or self._current_audio is None
+        ):
+            return None
+        source_start = int(segment.get("source_start_frame", -1))
+        source_end = int(segment.get("source_end_frame", -1))
+        output_start = int(segment.get("output_start_frame", -1))
+        output_end = int(segment.get("output_end_frame", -1))
+        if (
+            source_start < 0
+            or source_end <= source_start
+            or source_end > len(self._source_audio)
+            or output_start < 0
+            or output_end <= output_start
+            or output_end > len(self._current_audio)
+        ):
+            self.status.setText("Selected lineage placement has invalid frame bounds.")
+            return None
+        source_fragment = np.ascontiguousarray(
+            self._source_audio[source_start:source_end]
+        )
+        output_fragment = np.ascontiguousarray(
+            self._current_audio[output_start:output_end]
+        )
+        if len(source_fragment) == 0 or len(output_fragment) == 0:
+            self.status.setText("Selected lineage placement is empty.")
+            return None
+        return source_fragment, output_fragment
+
+    def _start_fragment_audition(self, audio: np.ndarray, label: str) -> None:
+        samples = np.asarray(audio, dtype=np.float32)
+        if self.repeat_audition.isChecked():
+            if samples.ndim == 1:
+                samples = np.tile(samples, 4)
+            else:
+                samples = np.tile(samples, (4, 1))
+        try:
+            self.player.start(
+                self._player_layout(samples), self._current_sample_rate
+            )
+        except Exception as exc:
+            QMessageBox.warning(self, "Fragment audition", str(exc))
+            self.status.setText(f"Fragment audition unavailable · {exc}")
+            return
+        self.stop_button.setEnabled(True)
+        self.status.setText(label)
+
+    def _play_source_fragment(self) -> None:
+        buffers = self._get_fragment_a_b_buffers()
+        if buffers is None:
+            return
+        self._start_fragment_audition(buffers[0], "Playing A · untouched source fragment.")
+
+    def _play_output_fragment(self) -> None:
+        buffers = self._get_fragment_a_b_buffers()
+        if buffers is None:
+            return
+        self._start_fragment_audition(buffers[1], "Playing B · reassembled output placement.")
+
+    def _play_ab_pair(self) -> None:
+        buffers = self._get_fragment_a_b_buffers()
+        if buffers is None:
+            return
+        source, output = buffers
+        if source.ndim == 1:
+            gap = np.zeros(max(1, round(self._current_sample_rate * 0.20)), dtype=np.float32)
+        else:
+            gap = np.zeros(
+                (max(1, round(self._current_sample_rate * 0.20)), source.shape[1]),
+                dtype=np.float32,
+            )
+        pair = np.concatenate((source, gap, output), axis=0)
+        self._start_fragment_audition(pair, "Playing A → B · source fragment, then its reassembled placement.")
 
     def _play_selected(self) -> None:
         if self._current_audio is None:
