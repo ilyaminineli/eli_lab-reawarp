@@ -1185,7 +1185,7 @@ class MainWindow(QMainWindow):
         self.generator_preview_button.setText("RENDERING SKETCH…")
         self.randomisation_feedback.setText(
             self.randomisation_feedback.text().split("\n", 1)[0]
-            + "\nRendering a short 8-second audition sketch; the active project is untouched."
+            + "\nRendering a short audition sketch (up to 8 seconds); the active project is untouched."
         )
 
         def operation(cancel_event):
@@ -1236,23 +1236,23 @@ class MainWindow(QMainWindow):
             )
         except Exception as exc:
             self.generator_preview_button.setEnabled(True)
-            self.generator_preview_button.setText("AUDITION 8s SKETCH  →")
+            self.generator_preview_button.setText("AUDITION SHORT SKETCH  →")
             self.randomisation_feedback.setText(
                 self.randomisation_feedback.text().split("\n", 1)[0]
-                + f"\nPreview render completed, but audio output failed: {exc}"
+                + f"\nSketch render completed, but audio output failed: {exc}"
             )
             return
 
         self.generator_preview_button.setEnabled(True)
-        self.generator_preview_button.setText("PLAY 8s SKETCH AGAIN  →")
+        self.generator_preview_button.setText("RENDER SKETCH AGAIN  →")
         self.render_summary.setText(
-            f"8s VARIATION SKETCH  ·  {project.config.bpm:g} BPM  ·  "
+            f"SHORT VARIATION SKETCH  ·  {project.duration:.1f}s  ·  {project.config.bpm:g} BPM  ·  "
             f"{len(project.events)} events  ·  audition {report['output_rms_dbfs']:.1f} dBFS RMS\n"
             "Preview only · no project, source sample or arrangement has been replaced."
         )
         self.randomisation_feedback.setText(
             self.randomisation_feedback.text().split("\n", 1)[0]
-            + "\n8-second sketch ready · auditioning the proposed sound and groove."
+            + "\nShort sketch ready · auditioning the proposed sound and groove."
         )
         self.statusBar().showMessage(
             "Variation sketch ready · matched-level audition · source project untouched.",
@@ -1267,7 +1267,7 @@ class MainWindow(QMainWindow):
             return
         self._generator_preview_worker = None
         self.generator_preview_button.setEnabled(True)
-        self.generator_preview_button.setText("AUDITION 8s SKETCH  →")
+        self.generator_preview_button.setText("AUDITION SHORT SKETCH  →")
         detail = str(message).splitlines()[0] if str(message) else "unknown error"
         self.randomisation_feedback.setText(
             self.randomisation_feedback.text().split("\n", 1)[0]
@@ -1911,7 +1911,7 @@ class MainWindow(QMainWindow):
             self._update_randomisation_scope_hint
         )
         action_layout.addWidget(self.randomise_scope)
-        self.generator_preview_button = QPushButton("AUDITION 8s SKETCH  →")
+        self.generator_preview_button = QPushButton("AUDITION SHORT SKETCH  →")
         self.generator_preview_button.setToolTip(
             "Render and audition a short sketch of the current randomised settings without replacing the active project."
         )
@@ -2735,7 +2735,7 @@ class MainWindow(QMainWindow):
         self._generator_randomised_config = config
         self._generator_randomisation_pending = True
         self.generator_preview_button.setEnabled(True)
-        self.generator_preview_button.setText("AUDITION 8s SKETCH  →")
+        self.generator_preview_button.setText("AUDITION SHORT SKETCH  →")
 
         groups = {
             "rhythm": (
@@ -2809,7 +2809,7 @@ class MainWindow(QMainWindow):
         self.randomisation_feedback.setToolTip("\n".join(changes))
         self.statusBar().showMessage(
             f"{scope.upper()} variation prepared · {len(changes)} visible parameter changes · "
-            "audition the 8-second sketch or generate the full track.",
+            "audition the short sketch or generate the full track.",
             12000,
         )
 
