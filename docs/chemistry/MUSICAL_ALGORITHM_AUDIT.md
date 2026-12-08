@@ -75,3 +75,9 @@ This branch now establishes a focused tests/chemistry/ suite for the initial pro
 4. Study source-derived ambient state changes using the existing source/object abstractions.
 5. Build a compact improvisation policy experiment that consumes SectionMemory and emits inspectable decisions without orchestrating audio rendering.
 6. Deliver integration contracts and matched listening evidence to the M43–M46 implementation branch.
+
+## CHEM-03 implementation update — 8 December 2026
+
+Added src/reawarp/composition/rupture_research.py as a separate research grammar. It composes burst, ratchet, omission and collapse gestures from detached MusicalEvent sequences. Recipes are serializable, source-fingerprinted and exact in beat time; protected anchors cannot be omitted or expanded. A focused test file covers deterministic output, stale-source rejection, lineage, exact offsets, residue preservation and event budgets.
+
+This does not replace generators/percussion.py, the low-level audio transformation pipeline, or the production M44 candidate service. Imported-audio break genealogy and perceptual listening examples remain next-stage work.

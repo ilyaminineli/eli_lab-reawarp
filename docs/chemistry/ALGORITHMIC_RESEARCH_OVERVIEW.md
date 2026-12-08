@@ -57,3 +57,9 @@ Statistical measures may explain a candidate; they do not establish that it is a
 The rhythm_research.py module implements a detached rational polymetric weave. It combines Euclidean pulse distributions with independent rational cycle lengths, per-cycle phase drift, protected anchors, bounded dropout/ghost events and independent deterministic streams down to each voice/cycle/cell.
 
 The prototype returns MusicalEvent values and diagnostics. It does not mutate a Score or own candidate lifecycle. The production M44 branch may adopt the algorithm or adapt its contract into the canonical mutation service after review.
+
+## CHEM-03 progress — IDM / Breakcore rupture grammar
+
+The first CHEM-03 prototype is in src/reawarp/composition/rupture_research.py. It adds four source-bound, serializable phrase gestures: shatter, burst_gap, stutter_return, and collapse. These are symbolic Score-event transformations with exact rational timing, protected anchors, deterministic child-event lineage, stale-source checks and generated-event budgets.
+
+The prototype intentionally changes timing, phrase grouping and silence before increasing event count. It does not yet rewrite audio buffers or claim perceptual success; matched-context rendering and listening remain required.
