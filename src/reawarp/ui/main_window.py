@@ -259,6 +259,7 @@ class MainWindow(QMainWindow):
         self._performance_worker: CancellableRenderWorker | None = None
         self._performance_result: PerformanceResult | None = None
         self._performance_checkpoint_path: Path | None = None
+        self._performance_audition_sample_rate: int | None = None
         self._generator_development_result: PerformanceResult | None = None
         self._generator_development_worker: CancellableRenderWorker | None = None
         self._generator_development_source_fingerprint: str | None = None
@@ -523,6 +524,9 @@ class MainWindow(QMainWindow):
         self.performance_page.resumeRequested.connect(
             self._performance_resume_requested
         )
+        self.performance_page.auditionRequested.connect(
+            self._performance_audition_requested
+        )
         self.performance_page.promoteRequested.connect(
             self._performance_promote_requested
         )
@@ -769,6 +773,9 @@ class MainWindow(QMainWindow):
                 Path.home() / "Reawarp" / "performances" / session_id
             )
         self._performance_checkpoint_path = Path(checkpoint_path).expanduser()
+        self.performance_page.checkpoint_path.setText(
+            str(self._performance_checkpoint_path)
+        )
         self._performance_result = None
         self.performance_page.set_initial_state(
             PerformanceState(
@@ -869,10 +876,61 @@ class MainWindow(QMainWindow):
             return
         self._performance_result = result
         self.performance_page.set_result(result)
-        self.statusBar().showMessage(
-            f"Performance {result.state.status} · {result.state.decision_index} decision(s) committed.",
-            10000,
+        message = (
+            f"Performance {result.state.status} · "
+            f"{result.state.decision_index} decision(s) committed. "
+            "Generation is offline; use AUDITION OUTPUT to hear the result."
         )
+        if result.checkpoint_error:
+            message += (
+                " Checkpoint was not saved; the output remains available in memory. "
+                "Choose another drive or free disk space."
+            )
+        self.statusBar().showMessage(message, 15000)
+
+    def _performance_audition_requested(self) -> None:
+        """Play the detached performance result without promoting it to the project."""
+        result = self._performance_result
+        if result is None or result.state.status not in {"completed", "cancelled"}:
+            self.performance_page.set_error(
+                "There is no finished performance output available to audition."
+            )
+            return
+        try:
+            audio = result.project.render_master()
+            if audio.size == 0:
+                self.performance_page.set_error(
+                    "The performance produced an empty audio buffer."
+                )
+                return
+            peak = float(np.max(np.abs(audio)))
+            if not np.isfinite(peak) or peak <= 1e-7:
+                self.performance_page.set_error(
+                    "The performance output is silent (master peak is zero). "
+                    "The composition data may have changed without producing audible stem audio."
+                )
+                return
+            if self.player.is_playing:
+                self.player.stop()
+            sample_rate = int(result.project.sample_rate)
+            self._performance_audition_sample_rate = sample_rate
+            self.player.start(
+                audio,
+                sample_rate,
+                device=self.output_device.currentData(),
+            )
+            self.play_button.setText("PAUSE")
+            self.statusBar().showMessage(
+                f"Auditioning detached performance output · {sample_rate:,} Hz · "
+                f"peak {peak:.3f}. The active project has not been replaced.",
+                10000,
+            )
+        except Exception as exc:
+            self._performance_audition_sample_rate = None
+            self.performance_page.set_error(
+                f"Could not audition performance output: {exc}"
+            )
+            self._show_error(str(exc))
 
     def _performance_failed(self, message: str) -> None:
         self._performance_worker = None
@@ -7270,6 +7328,7 @@ class MainWindow(QMainWindow):
             )
             return
         try:
+            self._performance_audition_sample_rate = None
             self.player.start(
                 audio, self.project.sample_rate, device=self.output_device.currentData()
             )
@@ -7280,7 +7339,10 @@ class MainWindow(QMainWindow):
     def _playback_finished(self) -> None:
         self.play_button.setText("PLAY")
         if self.player.duration_frames > 0:
-            sample_rate = self.project.sample_rate if self.project else 48_000
+            sample_rate = (
+                self._performance_audition_sample_rate
+                or (self.project.sample_rate if self.project else 48_000)
+            )
             duration = self.player.duration_frames / float(sample_rate)
             self.transport_position.setText(
                 f"{duration // 60:02.0f}:{duration % 60:04.1f} / "
@@ -7288,13 +7350,17 @@ class MainWindow(QMainWindow):
             )
 
     def _playback_stopped(self) -> None:
+        self._performance_audition_sample_rate = None
         self.play_button.setText("PLAY")
         self.transport_position.setText("00:00.0 / 00:00.0")
 
     def _update_transport(self) -> None:
         if not self.player.is_playing or self.player.duration_frames <= 0:
             return
-        sample_rate = self.project.sample_rate if self.project else 48_000
+        sample_rate = (
+            self._performance_audition_sample_rate
+            or (self.project.sample_rate if self.project else 48_000)
+        )
         position = self.player.position_frames / float(sample_rate)
         duration = self.player.duration_frames / float(sample_rate)
         self.transport_position.setText(
