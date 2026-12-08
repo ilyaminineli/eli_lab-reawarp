@@ -98,6 +98,39 @@ def test_generated_score_has_m28_phrase_plan_for_chemistry_candidates():
     )
 
 
+
+def test_coherent_randomisation_preserves_enabled_layers_and_limits_extremes():
+    base = GenerationConfig(
+        include_melody=True, include_texture=True, include_ambience=True,
+        break_time_stretch=1.0, break_pitch_semitones=0.0,
+    )
+    for seed in range(64):
+        config = random_generation_config(base, seed=seed)
+        assert config.include_melody is True
+        assert config.include_texture is True
+        assert config.include_ambience is True
+        assert 0.65 <= config.break_time_stretch <= 1.55
+        assert -7.0 <= config.break_pitch_semitones <= 7.0
+        assert 0.08 <= config.break_dropout_probability <= 0.34
+        assert 8 <= config.break_slice_count <= 32
+        assert 2 <= config.break_stutter_repeats <= 8
+
+
+def test_randomisation_keeps_sample_assets_and_clock_unchanged():
+    base = GenerationConfig(
+        bpm=121.5, duration=37.0, sample_rate=44_100,
+        sample_paths={"kick": "samples/kick.wav"},
+        sample_metadata={"kick": {"pack": "fixture"}},
+        sample_banks={"hat": ({"path": "samples/hat.wav"},)}, seed=88,
+    )
+    config = random_generation_config(base, seed=1234)
+    assert config.bpm == base.bpm
+    assert config.duration == base.duration
+    assert config.sample_rate == base.sample_rate
+    assert config.sample_paths == base.sample_paths
+    assert config.sample_metadata == base.sample_metadata
+    assert config.sample_banks == base.sample_banks
+
 def _write_pcm16(path, *, sample_rate=22_050, duration_seconds=1.0, frequency=110.0):
     frame_count = int(sample_rate * duration_seconds)
     with wave.open(str(path), "wb") as wav:
