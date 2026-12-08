@@ -586,6 +586,13 @@ class RhythmRupturePage(QWidget):
         actions = QHBoxLayout()
         self.archive_verify_button = QPushButton("VERIFY & REPLAY")
         self.archive_verify_button.clicked.connect(self._verify_archive_selection)
+        self.archive_version = QComboBox()
+        self.archive_version.addItem("BEFORE / SOURCE", "before")
+        self.archive_version.addItem("AFTER / SAVED GESTURE", "after")
+        self.archive_version.setEnabled(False)
+        self.archive_version.currentIndexChanged.connect(
+            self._archive_version_changed
+        )
         self.archive_play_button = QPushButton("PLAY")
         self.archive_play_button.clicked.connect(self._play_archive_audio)
         self.archive_stop_button = QPushButton("STOP")
@@ -593,6 +600,7 @@ class RhythmRupturePage(QWidget):
         self.archive_use_button = QPushButton("USE IN SELECTED PHRASE")
         self.archive_use_button.clicked.connect(self._use_archived_material)
         actions.addWidget(self.archive_verify_button)
+        actions.addWidget(self.archive_version, 1)
         actions.addWidget(self.archive_play_button)
         actions.addWidget(self.archive_stop_button)
         actions.addWidget(self.archive_use_button)
@@ -849,7 +857,7 @@ class RhythmRupturePage(QWidget):
             self.rupture_budget, self.protected_ids, self.layer_table,
             self.material_target, self.material_mode,
             self.archive_table, self.archive_decision, self.archive_notes,
-            self.archive_verify_button, self.archive_play_button,
+            self.archive_version, self.archive_verify_button, self.archive_play_button,
             self.archive_stop_button, self.archive_use_button,
             self.archive_review_button,
         ):
@@ -885,6 +893,8 @@ class RhythmRupturePage(QWidget):
             )
         elif kind == "archive":
             self._archive_replay = result
+            self.archive_version.setCurrentIndex(1)
+            self._archive_version_changed(self.archive_version.currentIndex())
             self.archive_details.setText(
                 f"VERIFIED · {result['algorithm_id']} v{result['algorithm_version']} · "
                 f"SEED {result['seed']} · {len(result['events'])} regenerated event(s)\n"
@@ -1169,6 +1179,7 @@ class RhythmRupturePage(QWidget):
         self.archive_review_button.setEnabled(idle and has_archive)
         self.archive_decision.setEnabled(idle and has_archive)
         self.archive_notes.setEnabled(idle and has_archive)
+        self.archive_version.setEnabled(idle and self._archive_replay is not None)
         self.archive_play_button.setEnabled(idle and self._archive_replay is not None)
 
     def set_commit_status(self, message: str) -> None:
@@ -1349,13 +1360,21 @@ class RhythmRupturePage(QWidget):
         replay = replay_experimental_material(score, material_id)
         if cancel.is_set():
             raise RuntimeError("gesture archive replay cancelled")
-        audio = render_event_window(
-            replay.selected_events,
+        before_audio = render_event_window(
+            replay.before_events,
             replay.source_start_beats,
             replay.source_end_beats,
             score.tempo_map,
             cancel,
         )
+        after_audio = render_event_window(
+            replay.after_events,
+            replay.source_start_beats,
+            replay.source_end_beats,
+            score.tempo_map,
+            cancel,
+        )
+        before_audio, after_audio = apply_shared_headroom(before_audio, after_audio)
         return {
             "material_id": replay.material_id,
             "algorithm_id": replay.algorithm_id,
@@ -1364,14 +1383,30 @@ class RhythmRupturePage(QWidget):
             "target_phrase_id": replay.target_phrase_id,
             "events": replay.selected_events,
             "replay": replay,
-            "audio": audio,
+            "before_audio": before_audio,
+            "after_audio": after_audio,
+            "sample_rate": SAMPLE_RATE,
         }
+
+    def _archive_version_changed(self, _index: int) -> None:
+        if self._archive_replay is None:
+            return
+        key = str(self.archive_version.currentData())
+        audio = self._archive_replay[
+            "before_audio" if key == "before" else "after_audio"
+        ]
+        self.archive_preview.set_audio(audio, self._archive_replay["sample_rate"])
+        self.archive_play_button.setEnabled(bool(audio.size))
 
     def _play_archive_audio(self) -> None:
         if self._archive_replay is None:
             return
+        key = str(self.archive_version.currentData())
+        audio = self._archive_replay[
+            "before_audio" if key == "before" else "after_audio"
+        ]
         try:
-            self.player.start(self._archive_replay["audio"], SAMPLE_RATE)
+            self.player.start(audio, self._archive_replay["sample_rate"])
         except Exception as exc:
             QMessageBox.warning(self, "Gesture archive playback", str(exc))
             self.set_archive_status(f"Playback unavailable · {exc}")
