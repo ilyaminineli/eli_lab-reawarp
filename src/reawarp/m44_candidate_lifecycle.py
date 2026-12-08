@@ -35,7 +35,6 @@ from reawarp.core.project import ReawarpProject
 from reawarp.transforms.break_evolution import (
     BreakEvolutionCandidate,
     BreakEvolutionService,
-    BreakMutationSpec,
     audio_fingerprint,
 )
 from reawarp.variations import (
