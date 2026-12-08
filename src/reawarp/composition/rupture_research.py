@@ -585,12 +585,16 @@ def plan_rhythmic_rupture(
         )
 
     else:  # collapse
-        last_by_voice: dict[str, MusicalEvent] = {}
+        last_onset_by_voice: dict[str, Fraction] = {}
         for item in mutable:
-            previous = last_by_voice.get(item.voice_id)
-            if previous is None or item.onset_beats > previous.onset_beats:
-                last_by_voice[item.voice_id] = item
-        terminal_ids = {item.event_id for item in last_by_voice.values()}
+            previous = last_onset_by_voice.get(item.voice_id)
+            if previous is None or item.onset_beats > previous:
+                last_onset_by_voice[item.voice_id] = item.onset_beats
+        terminal_ids = {
+            item.event_id
+            for item in mutable
+            if item.onset_beats == last_onset_by_voice[item.voice_id]
+        }
         candidates = [
             item for item in mutable
             if item.onset_beats >= start + span / 2

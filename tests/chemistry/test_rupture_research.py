@@ -57,6 +57,7 @@ def test_shatter_creates_an_asymmetric_burst_and_keeps_anchor_events():
     assert len(expansion.onset_offsets) >= 4
     assert len(set(expansion.onset_offsets)) == len(expansion.onset_offsets)
     assert result.recipe.omitted_event_ids
+    assert result.event_delta == len(result.events) - len(source)
     assert "kick-anchor-4" not in result.omitted_event_ids
     assert "snare-anchor-7" in result.preserved_event_ids
     assert "kick-anchor-0" in result.preserved_event_ids
@@ -211,3 +212,23 @@ def test_empty_or_invalid_rupture_windows_are_rejected():
         plan_rhythmic_rupture(
             _fixture(), 0, 8, profile="random_noise", seed=1
         )
+
+
+
+def test_collapse_preserves_all_events_at_the_final_voice_onset():
+    source = [
+        _hit("kick-start", 0, voice="kick", anchor=True),
+        *[
+            _hit(f"kick-{beat}", beat, voice="kick")
+            for beat in range(1, 15)
+        ],
+        _hit("kick-terminal-a", 15, voice="kick"),
+        _hit("kick-terminal-b", 15, voice="kick"),
+    ]
+    result = compose_rhythmic_rupture(
+        source, 0, 16, profile="collapse", seed=23
+    )
+
+    assert "kick-terminal-a" in result.preserved_event_ids
+    assert "kick-terminal-b" in result.preserved_event_ids
+    assert result.event_delta == -len(result.omitted_event_ids)
