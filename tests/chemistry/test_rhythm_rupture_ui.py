@@ -13,7 +13,9 @@ pytest.importorskip("pyqtgraph")
 
 from PySide6.QtWidgets import QApplication
 
+from reawarp.composition.phrases import PhrasePlan, PhraseSpan
 from reawarp.composition.rhythm_research import PolymetricLayer
+from reawarp.score.events import MusicalEvent
 from reawarp.score.model import Score
 from reawarp.score.time import TempoMap
 from reawarp.ui.pages.rhythm_rupture import (
@@ -177,3 +179,66 @@ def test_current_project_score_is_exposed_as_a_detached_source_option(app):
     }
     assert "project" not in choices
     page.close()
+
+def test_production_bridge_lists_editable_phrases_and_emits_reproducible_recipe(app):
+    from types import SimpleNamespace
+
+    page = RhythmRupturePage(_Player())
+    score = PhrasePlan(
+        (
+            PhraseSpan(
+                phrase_id="phrase-A",
+                start_beats=Fraction(8),
+                end_beats=Fraction(16),
+                function="continuation",
+            ),
+        )
+    ).attach_to_score(Score(title="Material bridge source"))
+    page.set_project_score(score)
+
+    assert page.material_target.isEnabled()
+    assert page.material_target.currentData() == "phrase-A"
+    assert not page.commit_weave_button.isEnabled()
+
+    preview_events = (
+        MusicalEvent(
+            event_id="preview-kick",
+            voice_id="kick",
+            onset_beats=Fraction(0),
+            duration_beats=Fraction(1, 8),
+            kind="hit",
+        ),
+    )
+    generated = SimpleNamespace(
+        events=preview_events,
+        start_beats=Fraction(0),
+        end_beats=Fraction(8),
+    )
+    page._weave_result = {
+        "before": generated,
+        "after": generated,
+        "seed": "bridge-seed",
+        "layers": _layers(),
+        "max_events": 4096,
+    }
+    page.weave_version.setCurrentIndex(1)
+    emitted = []
+    page.materialCommitRequested.connect(emitted.append)
+    page._refresh_material_controls()
+
+    assert page.commit_weave_button.isEnabled()
+    page._commit_weave()
+
+    assert len(emitted) == 1
+    payload = emitted[0]
+    assert payload["phrase_id"] == "phrase-A"
+    assert payload["mode"] == "replace"
+    assert payload["seed"] == "bridge-seed"
+    assert payload["algorithm_id"] == "polymetric_phase_weave"
+    assert payload["recipe"]["layers"][1]["cycle_beats"] == "5"
+    assert payload["recipe"]["variant"] == "after"
+    assert payload["source_start_beats"] == Fraction(0)
+    assert payload["source_end_beats"] == Fraction(8)
+
+    page.close()
+

@@ -318,6 +318,7 @@ class RhythmRupturePage(QWidget):
         self.status.setObjectName("muted")
         self.status.setWordWrap(True)
         root.addWidget(self.status)
+        self._refresh_material_controls()
 
     def _build_weave_tab(self) -> QWidget:
         page = QWidget()
@@ -764,6 +765,7 @@ class RhythmRupturePage(QWidget):
             lambda message, job=kind: self._job_failed(job, message)
         )
         self._worker = worker
+        self._refresh_material_controls()
         QThreadPool.globalInstance().start(worker)
 
     def _set_busy(self, busy: bool) -> None:
@@ -1063,12 +1065,14 @@ class RhythmRupturePage(QWidget):
 
     def _refresh_material_controls(self, *_args) -> None:
         has_target = self.material_target.currentData() is not None
-        has_results = self._worker is None
+        idle_with_target = has_target and self._worker is None
+        self.material_target.setEnabled(idle_with_target)
+        self.material_mode.setEnabled(idle_with_target)
         self.commit_weave_button.setEnabled(
-            has_target and has_results and self._weave_result is not None
+            idle_with_target and self._weave_result is not None
         )
         self.commit_rupture_button.setEnabled(
-            has_target and has_results and self._rupture_result is not None
+            idle_with_target and self._rupture_result is not None
         )
 
     def set_commit_status(self, message: str) -> None:
