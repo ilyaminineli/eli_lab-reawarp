@@ -1,0 +1,59 @@
+# REAWARP / 再変形 — Algorithmic Research Overview
+
+**Workstream:** chemistry  
+**Baseline:** 8 December 2026  
+**Parallel implementation branch:** strategy/intelligent-creative-lab
+
+## Mission
+
+Develop Reawarp's musical decision-making and compositional algorithms without duplicating the production architecture being implemented in the parallel branch. The central design rule is **controlled unpredictability, not arbitrary randomness**.
+
+The goal is not maximal note count, density, or mathematical novelty. An algorithm is valuable only when it contributes an audible musical relationship: identity, tension, contrast, recurrence, surprise, space or development.
+
+## Workstream boundary
+
+| chemistry owns | strategy/intelligent-creative-lab owns |
+|---|---|
+| Musical algorithm research and prototypes | M43–M46 production services |
+| Rhythm grammars, polyrhythm and break behaviour | Procedural-source registry and sound-object schema migration |
+| Motif identity and phrase-development policies | Production Score rhythm mutation service integration |
+| Ambient composition logic and transformation recipes | Autonomous Performance runner, archive and worker lifecycle |
+| Behaviour profiles and decision policies | Qt Performance workspace |
+| Reproducible experiments, listening protocols and evidence | Production acceptance, packaging and UI integration |
+
+Prototype code must be clearly identified as research. It may use Reawarp's actual MusicalEvent, Score, PhrasePlan, SectionMemory, random streams and DSP helpers, but it must not become a parallel renderer, project model or service framework.
+
+## Prioritized work packages
+
+| Priority | Package | First deliverable | Gate |
+|---|---|---|---|
+| P0 | CHEM-01 — Existing Algorithm Audit | This audit and a tracked test baseline | Existing features and gaps are distinguished accurately |
+| P1 | CHEM-02 — Advanced Rhythmic Systems | Rational polymetric phase weave | Exact beat timing, deterministic independent lanes, bounded events |
+| P1 | CHEM-03 — IDM / Breakcore Composition | Multi-scale burst, omission and break evolution recipes | Musical contrast is not reduced to speed or event count |
+| P2 | CHEM-04 — Motif and Phrase Intelligence | Rhythmic motif descriptors and transformed recall tests | Transformed material remains recognisable for stated reasons |
+| P2 | CHEM-05 — Ambient Environments | Source-derived ambient evolution recipes | Texture is connected to musical source identity |
+| P2 | CHEM-06 — Generative Models | Hierarchical rule/transition experiments | Every method solves a named compositional problem |
+| P2 | CHEM-07 — Improvisational Behaviour | Profile policy and inspectable decision prototype | State and memory alter decisions coherently |
+| P1 | CHEM-08 — Evaluation | Deterministic statistics plus matched listening sets | No universal scalar artistic score |
+| P2 | CHEM-09 — Integration | M43–M46 contracts and adoption notes | Parallel branch can adopt validated ideas without architectural duplication |
+
+## Research quality rules
+
+Every experiment must record:
+
+- Musical question and intended perceptual effect.
+- Inputs, outputs, algorithm version and bounded parameter ranges.
+- Root seed and named independent seed streams.
+- Exact timing model and source fingerprints when applicable.
+- A baseline to compare against.
+- Structural and statistical observations.
+- Human listening notes and candidate identifiers.
+- Known failure conditions and integration status.
+
+Statistical measures may explain a candidate; they do not establish that it is artistically successful. Listening review must ask whether the groove, identity, surprise, tension, spacing and progression are useful in context.
+
+## First concrete research slice
+
+The rhythm_research.py module implements a detached rational polymetric weave. It combines Euclidean pulse distributions with independent rational cycle lengths, per-cycle phase drift, protected anchors, bounded dropout/ghost events and independent deterministic streams down to each voice/cycle/cell.
+
+The prototype returns MusicalEvent values and diagnostics. It does not mutate a Score or own candidate lifecycle. The production M44 branch may adopt the algorithm or adapt its contract into the canonical mutation service after review.
