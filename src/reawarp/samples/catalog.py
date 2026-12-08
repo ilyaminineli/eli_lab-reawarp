@@ -170,7 +170,12 @@ def discover_bundled_samples(
             if resolved in seen_paths:
                 continue
             seen_paths.add(resolved)
-            relative = asset.path.relative_to(sample_root).as_posix()
+            try:
+                relative = asset.path.resolve().relative_to(sample_root).as_posix()
+            except ValueError:
+                # A caller-supplied sample root must not leak in IRO sources
+                # from the repository's default corpus.
+                continue
             family = str(asset.family or asset.role)
             articulation = str(asset.articulation or "")
             detail = " / ".join(value for value in (family, articulation) if value)
