@@ -305,6 +305,10 @@ class MainWindow(QMainWindow):
         self._apply_config_to_controls(GenerationConfig())
         self._load_default_break_sample()
         self._build_tray_icon()
+        # Keep the complete bundled corpus searchable and feature-indexed;
+        # the library worker hashes/analyzes in the background and reuses
+        # cached descriptors for unchanged files on later launches.
+        QTimer.singleShot(500, self.library_page._index_sample_corpus)
         self._refresh_devices()
 
         # Coalesce rapid mixer changes so the visual analysis is not rebuilt for
@@ -2515,12 +2519,23 @@ class MainWindow(QMainWindow):
                 index = selector.count() - 1
             selector.setCurrentIndex(index)
         self._break_path = project.config.sample_paths.get("break")
-        self._break_path_is_custom = bool(self._break_path)
+        break_record = project.config.sample_metadata.get("break", {})
+        self._break_path_is_custom = bool(
+            self._break_path
+            and not (
+                isinstance(break_record, dict)
+                and break_record.get("provider") == "bundled_sample_corpus"
+            )
+        )
         if self._break_path:
             try:
                 self._break_audio = read_sample(self._break_path, 48_000)
+                self.break_path_label.setText(Path(self._break_path).name)
+                self.break_source_label.setText(self._break_path)
+                self._analyze_break()
             except Exception:
                 self._break_audio = None
+                self.break_path_label.setText("Saved break source unavailable")
         saved = project.metadata.get("m27_composition_brief")
         if isinstance(saved, dict):
             from reawarp.composition.brief import CompositionBrief
