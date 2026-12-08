@@ -362,7 +362,7 @@ class ChemistryBreakGenealogyProvider:
                     )
                     for index, item in enumerate(rendered.lineage)
                 ],
-                "rationale": str(recipe.rationale),
+                "rationale": str(getattr(recipe, "rationale", "")),
                 "edge_fade_ms": edge_fade_ms,
                 "source_windows": [list(item) for item in windows],
             },
