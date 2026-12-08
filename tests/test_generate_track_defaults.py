@@ -1,6 +1,8 @@
 """Regression coverage for palette-safe and M44-ready Generate Track defaults."""
 
+import json
 import math
+import warnings
 from fractions import Fraction
 import struct
 import wave
@@ -16,6 +18,7 @@ from reawarp.composition.rhythm_evolution import (
 )
 from reawarp.core.project import ReawarpProject
 from reawarp.core.score_generation import build_score_generation_plan
+from reawarp.library.features import analyze_audio_file
 from reawarp.library.store import SampleLibrary
 from reawarp.samples.catalog import discover_bundled_samples
 from reawarp.samples.iro import IROAsset
@@ -24,6 +27,10 @@ from reawarp.score.events import MusicalEvent
 from reawarp.score.model import Score
 from reawarp.synthesis.profiles import (
     melody_profile_catalogue_for_palette,
+)
+from reawarp.synthesis.score_samples import (
+    _feature_synthesis_parameters,
+    _json_safe_value,
 )
 from reawarp.transforms.break_evolution import (
     BreakEvolutionRegistry,
@@ -223,3 +230,48 @@ def test_generate_track_prepares_rhythm_candidates_through_m44_and_m28():
     assert result["variation_batch"] is None
     assert any("Break genealogy skipped" in warning for warning in result["warnings"])
     assert project.to_score().to_dict() == source_score.to_dict()
+
+
+
+def test_short_clip_analysis_is_quiet_and_strict_json_safe(tmp_path):
+    source = tmp_path / "short-one-shot.wav"
+    _write_pcm16(
+        source,
+        sample_rate=22_050,
+        duration_seconds=1_184 / 22_050,
+        frequency=8_400.0,
+    )
+
+    with warnings.catch_warnings(record=True) as captured:
+        warnings.simplefilter("always")
+        _info, features = analyze_audio_file(source)
+
+    payload = features.to_dict()
+    json.dumps(payload, allow_nan=False)
+
+    assert features.frames == 1_184
+    assert features.harmonic_rms is None
+    assert features.percussive_rms is None
+    assert features.librosa_onset_density is None
+    assert not any("n_fft" in str(item.message) for item in captured)
+
+
+def test_cached_non_finite_sample_features_are_cleaned_before_score_use():
+    cached = {
+        "harmonic_rms": float("nan"),
+        "percussive_rms": float("inf"),
+        "crest_factor_db": float("-inf"),
+        "spectral_centroid_hz": float("nan"),
+        "nested": {"values": [1.0, float("nan")]},
+    }
+
+    cleaned = _json_safe_value(cached)
+    json.dumps(cleaned, allow_nan=False)
+    guidance = _feature_synthesis_parameters("hat", cleaned)
+
+    assert cleaned["harmonic_rms"] is None
+    assert cleaned["percussive_rms"] is None
+    assert cleaned["crest_factor_db"] is None
+    assert cleaned["nested"]["values"] == [1.0, None]
+    assert np.isfinite(guidance["synthesis_pitch_ratio"])
+    assert np.isfinite(guidance["synthesis_velocity_scale"])
