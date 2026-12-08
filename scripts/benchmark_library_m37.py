@@ -230,11 +230,24 @@ def main() -> int:
         f"{corpus['indexed_audio_files']}/{corpus['discovered_audio_files']} assets · "
         f"index {report['indexing']['elapsed_seconds']:.2f}s · "
         f"search median {search['median_seconds']:.4f}s · "
-        f"SQLite {report['indexing']['sqlite_database_bytes']} bytes"
+        f"SQLite {report['indexing']['sqlite_database_and_wal_bytes']} bytes"
     )
     if args.require_windows and not report["environment"]["is_windows"]:
         raise RuntimeError("Windows benchmark unexpectedly ran on a non-Windows host")
+    if corpus["index_errors"]:
+        print(
+            f"ERROR: {len(corpus['index_errors'])} corpus asset(s) failed indexing; "
+            f"full details are in {args.output}"
+        )
+        return 2
+    if corpus["indexed_audio_files"] != corpus["discovered_audio_files"]:
+        print(
+            "ERROR: the benchmark did not index every discovered supported audio file; "
+            f"full details are in {args.output}"
+        )
+        return 2
     return 0
+
 
 
 if __name__ == "__main__":
