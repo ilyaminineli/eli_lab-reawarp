@@ -322,7 +322,7 @@ const abPlayer=$("ab-player");
 const nativePlayers=Array.from(document.querySelectorAll("#tracks audio"));
 let abRegion={side:"A",start:0,end:sourceTrack.frame_count,track:sourceTrack};
 let abCurrentSide="A";
-let abIsSwitching=false;
+let abRequestToken=0;
 const abVariant=$("ab-variant"),abFragment=$("ab-fragment"),abPosition=$("ab-position");
 LAB.tracks.slice(1).forEach(function(track){abVariant.append(new Option(track.label,track.mode));});
 function selectedVariant(){return LAB.tracks.find(function(track){return track.mode===abVariant.value;})||LAB.tracks[1];}
@@ -374,21 +374,24 @@ function playABSide(side,normalizedPosition){
   const region=resolveABRegion(side);
   if(region.end<=region.start) return;
   stopNativePlayers();
+  const requestToken=++abRequestToken;
   abPlayer.pause();
   abRegion=region;
   abCurrentSide=side;
-  abIsSwitching=true;
   const requestedPosition=Math.max(0,Math.min(1,Number(normalizedPosition)||0));
   const startSeconds=region.start/region.track.sample_rate;
   const endSeconds=region.end/region.track.sample_rate;
   const onReady=function(){
     abPlayer.removeEventListener("loadedmetadata",onReady);
+    if(requestToken!==abRequestToken) return;
     abPlayer.currentTime=startSeconds+(endSeconds-startSeconds)*requestedPosition;
     abPosition.value=String(Math.round(requestedPosition*1000));
     $("ab-status").textContent=(side==="A"?"A · source · ":"B · reassembled · ")+region.label;
-    abPlayer.play().then(function(){$("ab-status").textContent=(side==="A"?"Playing A · ":"Playing B · ")+region.label;}).catch(function(error){
-      $("ab-status").textContent="Playback could not start: "+error.message;
-    }).finally(function(){abIsSwitching=false;});
+    abPlayer.play().then(function(){
+      if(requestToken===abRequestToken) $("ab-status").textContent=(side==="A"?"Playing A · ":"Playing B · ")+region.label;
+    }).catch(function(error){
+      if(requestToken===abRequestToken) $("ab-status").textContent="Playback could not start: "+error.message;
+    });
   };
   abPlayer.src=region.track.filename;
   abPlayer.load();
@@ -403,7 +406,7 @@ $("ab-switch").addEventListener("click",function(){
   const progress=Number(abPosition.value)/1000;
   playABSide(abCurrentSide==="A"?"B":"A",progress);
 });
-$("ab-pause").addEventListener("click",function(){abPlayer.pause();$("ab-status").textContent="Paused · "+(abCurrentSide==="A"?"A source":"B reassembled");});
+$("ab-pause").addEventListener("click",function(){abRequestToken+=1;abPlayer.pause();$("ab-status").textContent="Paused · "+(abCurrentSide==="A"?"A source":"B reassembled");});
 abPosition.addEventListener("input",function(){
   if(abRegion.end<=abRegion.start||abPlayer.readyState<1) return;
   const fraction=Number(abPosition.value)/1000;
@@ -411,7 +414,7 @@ abPosition.addEventListener("input",function(){
 });
 abPlayer.addEventListener("timeupdate",updateABProgress);
 abPlayer.addEventListener("play",stopNativePlayers);
-nativePlayers.forEach(function(player){player.addEventListener("play",function(){abPlayer.pause();nativePlayers.forEach(function(other){if(other!==player) other.pause();});});});
+nativePlayers.forEach(function(player){player.addEventListener("play",function(){abRequestToken+=1;abPlayer.pause();nativePlayers.forEach(function(other){if(other!==player) other.pause();});});});
 $("source-map").dataset.trackIndex="0";$("source-map").dataset.fragments="true";drawWave($("source-map"),sourceTrack,true);
 LAB.fragments.forEach(function(f,i){const span=document.createElement("span"),dot=document.createElement("i");dot.className="dot";dot.style.background=COLORS[i%COLORS.length];span.append(dot,document.createTextNode(f.short_id));$("fragment-legend").append(span);});
 
