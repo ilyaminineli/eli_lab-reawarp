@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QThreadPool, Signal
+from PySide6.QtCore import QThreadPool, Qt, Signal
 from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
@@ -153,6 +153,7 @@ class LibraryPage(QWidget):
         layout.addWidget(self.results)
         self._iro_assets: dict[str, IROAsset] = {}
         self._bundled_assets: dict[str, BundledSample] = {}
+        self._library_results: dict[str, Any] = {}
         self._result_source = "library"
         use_row = QHBoxLayout()
         use_row.addWidget(QLabel("USE SELECTED IN GENERATOR"))
@@ -274,6 +275,7 @@ class LibraryPage(QWidget):
             f"bundled:{item.relative_path}": item for item in catalog
         }
         self._iro_assets = {}
+        self._library_results = {}
         self._result_source = "bundled"
         self.results.blockSignals(True)
         self.results.clear()
@@ -322,6 +324,7 @@ class LibraryPage(QWidget):
             ]
         self._iro_assets = {item.asset_id: item for item in catalog}
         self._bundled_assets = {}
+        self._library_results = {}
         self._result_source = "iro"
         self.results.blockSignals(True)
         self.results.clear()
@@ -450,7 +453,61 @@ class LibraryPage(QWidget):
         self.index_corpus_button.setEnabled(True)
         self.details.setText(f"Library indexing failed: {message}")
 
+    @staticmethod
+    def _asset_evidence_text(asset: Any) -> str:
+        """Format transparent retrieval and analysis provenance for the UI."""
+        lines: list[str] = []
+        evidence = getattr(asset, "retrieval_evidence", None)
+        if isinstance(evidence, dict):
+            lines.append(
+                f"DESCRIPTOR PROXIMITY · {float(asset.similarity or 0.0):.4f} "
+                f"· distance {float(evidence.get('distance', 0.0)):.4f}"
+            )
+            lines.append(
+                "This is weighted descriptor proximity, not an artistic-quality rating."
+            )
+            dimensions = evidence.get("dimensions", {})
+            labels = {
+                "duration_seconds": ("duration", "s"),
+                "spectral_centroid_hz": ("centroid", "Hz"),
+                "spectral_flatness": ("flatness", ""),
+                "spectral_rolloff85_hz": ("rolloff 85%", "Hz"),
+                "rms_dbfs": ("RMS", "dBFS"),
+                "zero_crossing_rate": ("zero crossings", ""),
+                "onset_density_per_second": ("onset density", "/s"),
+                "onset_interval_cv": ("onset interval CV", ""),
+                "rhythm_histogram_l1": ("rhythm histogram L1", ""),
+                "tempo_bpm": ("tempo", "BPM"),
+            }
+            deltas = []
+            for key, (name, unit) in labels.items():
+                value = dimensions.get(key)
+                if value is None:
+                    continue
+                deltas.append(
+                    f"{name}: Δ {float(value):.3f}{(' ' + unit) if unit else ''}"
+                )
+            if deltas:
+                lines.append("REFERENCE DIFFERENCES · " + " · ".join(deltas))
+        provenance = getattr(asset, "analysis_provenance", None)
+        if isinstance(provenance, dict):
+            backends = provenance.get("analysis_backends", [])
+            versions = provenance.get("backend_versions", {})
+            backend_text = ", ".join(
+                f"{name} {versions.get(name) or 'version n/a'}"
+                for name in backends
+            ) or "none recorded"
+            lines.append(
+                "ANALYSIS · "
+                f"{provenance.get('extractor', 'unknown')} "
+                f"v{provenance.get('extractor_version', '?')} · "
+                f"config {str(provenance.get('analysis_config_sha256', ''))[:12]} · "
+                f"backends {backend_text}"
+            )
+        return "\\n".join(lines)
+
     def _populate_results(self, assets: list[Any], label: str) -> None:
+        self._library_results = {str(asset.asset_id): asset for asset in assets}
         self.results.blockSignals(True)
         self.results.clear()
         for asset in assets:
@@ -464,6 +521,13 @@ class LibraryPage(QWidget):
                 f"{asset.duration_seconds:.2f}s{similarity}",
                 asset.asset_id,
             )
+            tooltip = self._asset_evidence_text(asset)
+            if tooltip:
+                self.results.setItemData(
+                    self.results.count() - 1,
+                    tooltip,
+                    Qt.ItemDataRole.ToolTipRole,
+                )
         self.results.blockSignals(False)
         self.details.setText(f"{len(assets)} {label}")
         if assets:
@@ -639,15 +703,21 @@ class LibraryPage(QWidget):
         from reawarp.library.store import SampleLibrary
 
         try:
-            with SampleLibrary() as library:
-                asset = library.get_asset(str(asset_id))
+            asset = self._library_results.get(str(asset_id))
+            if asset is None:
+                with SampleLibrary() as library:
+                    asset = library.get_asset(str(asset_id))
             if asset is None:
                 return
-            self.details.setText(
-                f"{asset.file_name} · {asset.asset_type} · {asset.role or 'unassigned'} · "
+            detail_lines = [
+                f"{asset.file_name} · {asset.asset_type} · {asset.role or 'unassigned'}",
                 f"{asset.duration_seconds:.2f}s · "
-                f"{asset.features.get('spectral_centroid_hz', 0.0):.0f} Hz centroid"
-            )
+                f"{asset.features.get('spectral_centroid_hz', 0.0):.0f} Hz centroid",
+            ]
+            evidence_text = self._asset_evidence_text(asset)
+            if evidence_text:
+                detail_lines.append(evidence_text)
+            self.details.setText("\\n".join(detail_lines))
             self.preview.set_audio(
                 read_sample(asset.path, asset.analysis_sample_rate),
                 asset.analysis_sample_rate,
