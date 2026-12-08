@@ -229,12 +229,12 @@ class PhraseDevelopmentOperation:
             "candidate_batch_id": candidate_batch.batch_id,
             "candidate_ids": [item.candidate_id for item in candidate_batch.candidates],
             "selected_candidate_id": selected_id,
-            "transformation": freeze_record["transformation"],
+            "transformation": selected.transformation.to_dict(),
             "quality_metrics": dict(metrics),
             "quality_weights": weights,
             "ranked_candidate_ids": list(ranking),
             "source_score_fingerprint": candidate_batch.base_score_fingerprint,
-            "frozen_score_fingerprint": freeze_record["frozen_score_fingerprint"],
+            "frozen_score_fingerprint": freeze_record.frozen_score_fingerprint,
         }
         metadata["performance_last_development"] = development_record
         metadata["event_count"] = len(legacy_events)
@@ -264,7 +264,7 @@ class PhraseDevelopmentOperation:
                 "quality_metrics": metrics,
                 "quality_weights": weights,
                 "ranked_candidate_ids": list(ranking),
-                "transformation": freeze_record["transformation"],
+                "transformation": selected.transformation.to_dict(),
                 "replaced_score_stems": sorted(set(replaced_stems)),
                 "preserved_specialist_stems": sorted(set(preserved_specialist_stems)),
             },
