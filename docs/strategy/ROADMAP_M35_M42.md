@@ -152,6 +152,24 @@ The new direction is not “add AI everywhere.” It is to make Reawarp better a
 - No automatic training/fine-tuning on the user's library.
 - No mandatory GPU.
 
+### M37 implementation checkpoint — 9 December 2026
+
+**Status: active implementation; not yet accepted as complete.**
+
+The first deterministic vertical slice has landed on `strategy/intelligent-creative-lab`:
+
+- `SampleLibrary.index_file` now records versioned analysis provenance alongside the indexed asset: schema version, extractor identity/version, analysis sample rate, source SHA-256 and active analysis backends.
+- Re-indexing reuses a descriptor cache only when the source hash and supported extractor/configuration provenance match. Legacy rows without provenance are re-analysed once.
+- Similarity search now returns per-dimension evidence (duration, centroid, flatness, RMS, onset density and tempo) and identifies the result as descriptor proximity, not artistic quality.
+- `LibraryAsset` exposes provenance and ephemeral retrieval evidence without changing the existing SQLite asset schema or requiring a model dependency.
+- `tests/test_m37_material_intelligence.py` covers provenance persistence, unchanged-source cache reuse, extractor-version invalidation, legacy cache refresh and retrieval evidence.
+
+**CI evidence:** workflow run [#48186566900](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/48186566900) completed successfully. It reports **238 passed** on Python 3.10, 3.11, 3.14 and Windows Python 3.11; Python 3.12 also completed its full regression test step successfully. The later evidence-retention fix is being validated by the follow-up workflow run [#48186619800](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/48186619800).
+
+**Remaining M37 gates:** complete the follow-up matrix; add coverage for indexing a mixed directory and bundled/IRO corpus metadata; make analysis provenance include a fully explicit descriptor configuration contract; expose retrieval evidence in the Library result/detail UI; and benchmark indexing/search costs on a representative Windows sample corpus. Only after those gates should optional local embeddings be evaluated against the deterministic baseline. No embedding model or network requirement is approved by this checkpoint.
+
+---
+
 ## 7. M38 — Hierarchical Creative Director and Identity-Aware Development
 
 **Priority:** P2
