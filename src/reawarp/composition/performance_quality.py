@@ -78,7 +78,8 @@ def evaluate_phrase_events(
             if left is None or right is None:
                 pitch_similarities.append(1.0 if left == right else 0.0)
             else:
-                pitch_similarities.append(max(0.0, 1.0 - abs(left - right) / 24.0))
+                pitch_similarities.append(
+                    max(0.0, 1.0 - abs(left - right) / 24.0))
         shared_pitch = (
             math.fsum(pitch_similarities) / len(pitch_similarities)
             if pitch_similarities else 0.0
@@ -117,12 +118,14 @@ def evaluate_phrase_events(
         rhythmic_variety = 0.0
     else:
         mean = math.fsum(intervals) / len(intervals)
-        variance = math.fsum((value - mean) ** 2 for value in intervals) / len(intervals)
+        variance = math.fsum(
+            (value - mean) ** 2 for value in intervals) / len(intervals)
         cv = math.sqrt(max(0.0, variance)) / max(mean, 1e-12)
         rhythmic_variety = cv / (1.0 + cv)
 
     events_per_grid = len(candidate) / max(1.0, float(duration) * 4.0)
-    density_fit = max(0.0, 1.0 - abs(min(1.0, events_per_grid) - density_target))
+    density_fit = max(
+        0.0, 1.0 - abs(min(1.0, events_per_grid) - density_target))
 
     if not source and not candidate:
         anchor_continuity = 1.0
@@ -162,7 +165,8 @@ def evaluate_phrase_events(
 
 def _validated_metrics(value: Mapping[str, Any]) -> dict[str, float]:
     if set(value) != set(QUALITY_METRICS):
-        raise ValueError("candidate metrics must contain the complete quality vector")
+        raise ValueError(
+            "candidate metrics must contain the complete quality vector")
     return {key: _unit(value[key], key) for key in QUALITY_METRICS}
 
 
@@ -172,17 +176,21 @@ def rank_phrase_candidates(
 ) -> tuple[str, ...]:
     """Rank non-dominated candidates first, then profile-weighted and by stable ID."""
     if not evaluations:
-        raise ValueError("at least one phrase candidate evaluation is required")
+        raise ValueError(
+            "at least one phrase candidate evaluation is required")
     if set(weights) != set(QUALITY_METRICS):
-        raise ValueError("quality weights must contain the complete quality vector")
+        raise ValueError(
+            "quality weights must contain the complete quality vector")
     normalized_weights = {}
     for key in QUALITY_METRICS:
         try:
             amount = float(weights[key])
         except (TypeError, ValueError, OverflowError) as exc:
-            raise ValueError(f"quality weight {key} must be finite and non-negative") from exc
+            raise ValueError(
+                f"quality weight {key} must be finite and non-negative") from exc
         if not math.isfinite(amount) or amount < 0.0:
-            raise ValueError(f"quality weight {key} must be finite and non-negative")
+            raise ValueError(
+                f"quality weight {key} must be finite and non-negative")
         normalized_weights[key] = amount
     total_weight = math.fsum(normalized_weights.values())
     if total_weight <= 0.0:
@@ -228,4 +236,5 @@ def rank_phrase_candidates(
     ))
 
 
-__all__ = ["QUALITY_METRICS", "evaluate_phrase_events", "rank_phrase_candidates"]
+__all__ = ["QUALITY_METRICS",
+           "evaluate_phrase_events", "rank_phrase_candidates"]

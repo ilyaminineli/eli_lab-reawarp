@@ -143,12 +143,14 @@ class PerformanceExecutionResult:
                 object.__setattr__(self, name, normalized)
         candidates = tuple(str(item).strip() for item in self.candidate_ids)
         if any(not item for item in candidates) or len(candidates) != len(set(candidates)):
-            raise ValueError("execution candidate_ids must be unique and non-empty")
+            raise ValueError(
+                "execution candidate_ids must be unique and non-empty")
         object.__setattr__(self, "candidate_ids", candidates)
         if self.selected_candidate_id is not None:
             selected = str(self.selected_candidate_id).strip()
             if not selected or selected not in candidates:
-                raise ValueError("selected_candidate_id must occur in candidate_ids")
+                raise ValueError(
+                    "selected_candidate_id must occur in candidate_ids")
             object.__setattr__(self, "selected_candidate_id", selected)
         if self.macro_state is not None:
             object.__setattr__(
@@ -360,7 +362,8 @@ class ReawarpPerformanceBackend:
 
                 phrase_plan = PhrasePlan.from_score(score)
                 event_by_id = {item.event_id: item for item in score.events}
-                phrase_ids = tuple(item.phrase_id for item in phrase_plan.phrases)
+                phrase_ids = tuple(
+                    item.phrase_id for item in phrase_plan.phrases)
                 for phrase in phrase_plan.phrases:
                     phrase_events = tuple(
                         event_by_id[event_id]

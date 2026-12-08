@@ -24,7 +24,8 @@ from reawarp.variations import project_fingerprint
 
 
 def _two_phrase_project():
-    config = GenerationConfig(duration=5.0, bpm=120.0, sample_rate=22_050, seed=417)
+    config = GenerationConfig(duration=5.0, bpm=120.0,
+                              sample_rate=22_050, seed=417)
     events = (
         MusicalEvent(
             event_id="p1-note-1", voice_id="melody",
@@ -67,7 +68,8 @@ def _two_phrase_project():
         "synth_palette": config.synth_palette,
         "m28_phrase_plan": PhrasePlan(phrases=phrases).to_dict(),
     }
-    score = Score(title="Autonomous two-phrase test", events=events, metadata=metadata)
+    score = Score(title="Autonomous two-phrase test",
+                  events=events, metadata=metadata)
     project = ReawarpProject(
         config=config,
         sample_rate=config.sample_rate,
@@ -119,10 +121,13 @@ def test_builtin_performance_runner_develops_complete_detached_two_phrase_track(
         "phrase-one", "phrase-two",
     ]
     assert all(item.outcome == "applied" for item in result.record.decisions)
-    assert all(item.selected_candidate_id in item.candidate_ids for item in result.record.decisions)
-    assert all("selected_quality_metrics" in item.parameters for item in result.record.decisions)
+    assert all(
+        item.selected_candidate_id in item.candidate_ids for item in result.record.decisions)
+    assert all(
+        "selected_quality_metrics" in item.parameters for item in result.record.decisions)
     score = result.project.to_score()
-    assert set(score.metadata["m28_phrase_freezes"]) == {"phrase-one", "phrase-two"}
+    assert set(score.metadata["m28_phrase_freezes"]) == {
+        "phrase-one", "phrase-two"}
     assert result.project.stems["melody"].shape == source.stems["melody"].shape
     assert np.isfinite(result.project.stems["melody"]).all()
     assert np.any(result.project.stems["melody"])

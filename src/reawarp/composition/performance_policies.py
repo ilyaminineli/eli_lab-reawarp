@@ -66,7 +66,8 @@ class BuiltinPerformancePolicy:
     def __init__(self, profile_id: str) -> None:
         profile = str(profile_id).strip().upper()
         if profile not in _PROFILE_RULES:
-            raise ValueError(f"unsupported built-in performance profile: {profile}")
+            raise ValueError(
+                f"unsupported built-in performance profile: {profile}")
         self.profile_id = profile
         self.provider_id = f"reawarp-{profile.casefold()}-policy"
 
@@ -99,7 +100,8 @@ class BuiltinPerformancePolicy:
         if not candidates:
             return None
         candidates.sort(key=lambda item: (item[0], item[1], item[2]))
-        eligible = [item for item in candidates if item[0] <= state.position_beats < item[1]]
+        eligible = [item for item in candidates if item[0]
+                    <= state.position_beats < item[1]]
         chosen = eligible[0] if eligible else candidates[0]
         start, end, phrase_id, summary, event_count = chosen
 

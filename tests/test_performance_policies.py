@@ -102,7 +102,8 @@ def test_profiles_use_distinct_operation_families_and_preference_vectors():
     }
     assert len(operation_sets) >= 6
     assert len(weight_vectors) == 8
-    assert all(decision.operation == "develop_phrase" for decision in decisions.values())
+    assert all(decision.operation ==
+               "develop_phrase" for decision in decisions.values())
 
 
 def test_policy_proposal_is_deterministic_and_advances_by_exact_phrase_boundary():

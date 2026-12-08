@@ -102,7 +102,8 @@ class PhraseDevelopmentOperation:
         if phrase is None:
             raise ValueError(f"unknown phrase ID: {decision.target_id}")
         if phrase.phrase_id in set(brief.frozen_phrase_ids) | set(state.frozen_phrase_ids):
-            raise ValueError(f"cannot develop frozen phrase {phrase.phrase_id!r}")
+            raise ValueError(
+                f"cannot develop frozen phrase {phrase.phrase_id!r}")
 
         parameters = decision.parameters
         try:
@@ -111,7 +112,8 @@ class PhraseDevelopmentOperation:
             raise ValueError("candidate_count must be an integer") from exc
         if isinstance(parameters.get("candidate_count", 4), bool) or not 1 <= count <= 16:
             raise ValueError("candidate_count must be between 1 and 16")
-        operations = tuple(str(item) for item in parameters.get("operations", ()))
+        operations = tuple(str(item)
+                           for item in parameters.get("operations", ()))
         if not operations or set(operations) - _EXECUTABLE_M28_OPERATIONS:
             unsupported = sorted(set(operations) - _EXECUTABLE_M28_OPERATIONS)
             raise ValueError(
@@ -204,7 +206,8 @@ class PhraseDevelopmentOperation:
             if source_audio is None:
                 source_audio = next(iter(project.stems.values()), None)
             if source_audio is None:
-                raise ValueError("project must contain at least one aligned stem")
+                raise ValueError(
+                    "project must contain at least one aligned stem")
             if stem_name in rendered_stems:
                 audio = _channels_like(rendered_stems[stem_name], source_audio)
             elif voice_id in rendered_stems:
@@ -214,7 +217,8 @@ class PhraseDevelopmentOperation:
             if len(audio) != frame_count or not np.isfinite(audio).all():
                 raise ValueError(
                     f"rerendered Score stem {stem_name!r} is invalid or misaligned")
-            output_stems[stem_name] = np.ascontiguousarray(audio, dtype=np.float32)
+            output_stems[stem_name] = np.ascontiguousarray(
+                audio, dtype=np.float32)
             replaced_stems.append(stem_name)
 
         from reawarp.core.score_generation import score_to_legacy_project_events
@@ -257,7 +261,8 @@ class PhraseDevelopmentOperation:
             current_section_id=phrase.parent_section_id,
             current_phrase_id=phrase.phrase_id,
             active_motif_ids=tuple(phrase.motif_ids),
-            candidate_ids=tuple(item.candidate_id for item in candidate_batch.candidates),
+            candidate_ids=tuple(
+                item.candidate_id for item in candidate_batch.candidates),
             selected_candidate_id=selected_id,
             diagnostics={
                 "quality_metrics": metrics,

@@ -242,7 +242,8 @@ class MainWindow(QMainWindow):
         self._performance_backend = ReawarpPerformanceBackend(
             operation_registry=self._performance_operation_registry
         )
-        register_builtin_performance_policies(self._performance_policy_registry)
+        register_builtin_performance_policies(
+            self._performance_policy_registry)
         register_builtin_performance_operations(
             self._performance_operation_registry,
             engine=self._performance_backend.engine,

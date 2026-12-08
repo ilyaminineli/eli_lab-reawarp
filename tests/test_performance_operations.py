@@ -24,7 +24,8 @@ def _project(config, events, phrase):
         "render_stems": ["melody"],
         "m28_phrase_plan": plan.to_dict(),
     }
-    score = Score(title="Performance phrase fixture", events=events, metadata=metadata)
+    score = Score(title="Performance phrase fixture",
+                  events=events, metadata=metadata)
     stems = {
         "melody": np.zeros((config.frame_count, 2), dtype=np.float32),
         "ambience": np.full((config.frame_count, 2), 0.125, dtype=np.float32),
@@ -36,7 +37,8 @@ def _project(config, events, phrase):
 
 
 def _decision(project, phrase_id, operation="transposition"):
-    import hashlib, json
+    import hashlib
+    import json
     payload = json.dumps(
         project.to_score().to_dict(), sort_keys=True, default=str,
         ensure_ascii=False, separators=(",", ":"),
@@ -113,11 +115,13 @@ def test_phrase_operation_freezes_candidate_renders_audio_and_preserves_other_st
     assert result.candidate_ids
     assert result.selected_candidate_id in result.candidate_ids
     assert set(result.diagnostics["quality_metrics"]) == set(QUALITY_METRICS)
-    assert "phrase-1" in result.project.to_score().metadata["m28_phrase_freezes"]
+    assert "phrase-1" in result.project.to_score(
+    ).metadata["m28_phrase_freezes"]
     assert result.project.stems["melody"].shape == source.stems["melody"].shape
     assert np.isfinite(result.project.stems["melody"]).all()
     assert np.any(result.project.stems["melody"])
-    assert np.array_equal(result.project.stems["ambience"], source.stems["ambience"])
+    assert np.array_equal(
+        result.project.stems["ambience"], source.stems["ambience"])
     assert np.array_equal(source.stems["melody"], source_audio)
     assert source.to_score().to_dict() == source_score
 
