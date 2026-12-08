@@ -50,6 +50,10 @@ class WorkspaceNavigator(QTreeWidget):
 
         self.itemClicked.connect(self._on_item_clicked)
 
+    def top_level_group_count(self) -> int:
+        """Return the number of visible primary workflow groups."""
+        return self.topLevelItemCount()
+
     def register_group(self, path: Sequence[str]) -> QTreeWidgetItem:
         """Create or return a nested category path, preserving existing groups."""
         parts = tuple(str(part).strip() for part in path)
