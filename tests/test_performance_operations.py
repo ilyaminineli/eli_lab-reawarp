@@ -201,6 +201,6 @@ def test_phrase_development_displacement_handles_a_sustained_percussion_event_at
     assert developed.end_beats <= phrase.end_beats
     assert developed.duration_beats == event.duration_beats
     assert source.to_score().to_dict() == source_score
-    assert result.diagnostics["transformation"]["amount"][
-        "boundary_policy"
-    ] == "clamp_onset_to_fit_event_duration"
+    amount = result.diagnostics["transformation"]["amount"]
+    assert amount["boundary_policy"] == "clamp_onset_to_fit_event_duration"
+    assert amount["event_durations_preserved"] is True
