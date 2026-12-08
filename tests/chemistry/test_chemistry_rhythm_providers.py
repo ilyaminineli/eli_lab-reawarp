@@ -1,7 +1,6 @@
 """Contract tests for detached chemistry-to-M44 adapters."""
 from fractions import Fraction
 from types import SimpleNamespace
-from dataclasses import replace
 import pytest
 from reawarp.composition.chemistry_rhythm_providers import PolymetricPhaseWeaveProvider, RhythmicRuptureProvider
 from reawarp.composition.phrases import PhrasePlan, PhraseSpan
@@ -56,11 +55,11 @@ def test_provider_rejects_locked_frozen_and_role_mismatch():
         {"voice_id":"snare","cycle_beats":4,"steps_per_cycle":8,"pulses":2},
     ]})
     with pytest.raises(ValueError,match="locked"):
-        provider.mutate(source,replace(spec,locked_roles=("kick",)))
+        provider.mutate(source,_spec("polymetric_phase_weave",spec.parameters,locked_roles=("kick",)))
     with pytest.raises(ValueError,match="frozen"):
-        provider.mutate(source,replace(spec,frozen_phrase_ids=("phrase-a",)))
+        provider.mutate(source,_spec("polymetric_phase_weave",spec.parameters,frozen_phrase_ids=("phrase-a",)))
     with pytest.raises(ValueError,match="exactly match"):
-        provider.mutate(source,replace(spec,target_roles=("kick",)))
+        provider.mutate(source,_spec("polymetric_phase_weave",spec.parameters,target_roles=("kick",)))
 
 def test_provider_honours_cancellation():
     class Cancelled:
