@@ -139,10 +139,12 @@ def test_checkpoint_rejects_project_fingerprint_mismatch(
     checkpoint_path = store.save(small_project, state, record, root)
 
     project_json = checkpoint_path / "project" / "project.json"
-    payload = json.loads(project_json.read_text(encoding="utf-8"))
-    payload["metadata"]["fixture_tamper"] = True
-    project_json.write_text(
-        json.dumps(payload, indent=2, ensure_ascii=False),
+    project_record = json.loads(project_json.read_text(encoding="utf-8"))
+    score_path = checkpoint_path / "project" / project_record["score_file"]
+    score_payload = json.loads(score_path.read_text(encoding="utf-8"))
+    score_payload["title"] = "Tampered canonical Score"
+    score_path.write_text(
+        json.dumps(score_payload, indent=2, ensure_ascii=False),
         encoding="utf-8",
     )
 
