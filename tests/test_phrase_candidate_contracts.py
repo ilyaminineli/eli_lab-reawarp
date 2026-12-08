@@ -1,0 +1,116 @@
+"""Regression coverage for M28 phrase candidate lineage and Score invariants."""
+
+from dataclasses import replace
+from fractions import Fraction
+
+import pytest
+
+from reawarp.composition.phrases import (
+    PhrasePlan,
+    PhraseSpan,
+    build_phrase_candidate_batch,
+    freeze_phrase_candidate,
+)
+from reawarp.score.events import MusicalEvent
+from reawarp.score.model import Score
+
+
+def _score_with_phrase() -> Score:
+    events = (
+        MusicalEvent(
+            event_id="lead-01",
+            voice_id="lead",
+            onset_beats=Fraction(0),
+            duration_beats=Fraction(1, 4),
+            kind="note",
+            pitch=60,
+        ),
+        MusicalEvent(
+            event_id="lead-02",
+            voice_id="lead",
+            onset_beats=Fraction(3, 2),
+            duration_beats=Fraction(1, 4),
+            kind="note",
+            pitch=64,
+        ),
+        MusicalEvent(
+            event_id="kick-01",
+            voice_id="kick",
+            onset_beats=Fraction(5),
+            duration_beats=Fraction(1, 4),
+            kind="hit",
+        ),
+    )
+    score = Score(title="Phrase candidate fixture", events=events)
+    phrase = PhraseSpan(
+        phrase_id="phrase-a",
+        start_beats=Fraction(0),
+        end_beats=Fraction(4),
+        function="presentation",
+        roles=("lead",),
+        event_ids=("lead-01", "lead-02"),
+    )
+    return PhrasePlan(phrases=(phrase,)).attach_to_score(score)
+
+
+def test_phrase_candidates_are_reproducible_and_freeze_only_the_target_phrase() -> None:
+    score = _score_with_phrase()
+    original_payload = score.to_dict()
+    outside_event = next(
+        event.to_dict() for event in score.events if event.event_id == "kick-01"
+    )
+
+    first_batch = build_phrase_candidate_batch(
+        score,
+        "phrase-a",
+        count=2,
+        root_seed=90210,
+        operations=("transposition",),
+        batch_id="m35-regression",
+    )
+    replay_batch = build_phrase_candidate_batch(
+        score,
+        "phrase-a",
+        count=2,
+        root_seed=90210,
+        operations=("transposition",),
+        batch_id="m35-regression",
+    )
+
+    assert [item.seed for item in first_batch.candidates] == [
+        item.seed for item in replay_batch.candidates
+    ]
+    assert [
+        item.candidate_score.to_dict() for item in first_batch.candidates
+    ] == [
+        item.candidate_score.to_dict() for item in replay_batch.candidates
+    ]
+
+    candidate = first_batch.candidates[0]
+    frozen_score, record = freeze_phrase_candidate(
+        score, candidate, selection_note="M35 regression fixture"
+    )
+
+    frozen_events = {event.event_id: event for event in frozen_score.events}
+    assert frozen_events["lead-01"].pitch != 60.0
+    assert frozen_events["lead-02"].onset_beats == Fraction(3, 2)
+    assert frozen_events["kick-01"].to_dict() == outside_event
+    assert score.to_dict() == original_payload
+    assert record["candidate_id"] == candidate.candidate_id
+    assert record["seed"] == candidate.seed
+
+
+def test_phrase_freeze_rejects_a_stale_score_revision() -> None:
+    score = _score_with_phrase()
+    candidate = build_phrase_candidate_batch(
+        score,
+        "phrase-a",
+        count=1,
+        root_seed=5,
+        operations=("transposition",),
+        batch_id="stale-fixture",
+    ).candidates[0]
+    edited_score = replace(score, title="Edited after candidate creation")
+
+    with pytest.raises(ValueError, match="candidate base Score is stale"):
+        freeze_phrase_candidate(edited_score, candidate)
