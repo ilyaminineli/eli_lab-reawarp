@@ -65,10 +65,10 @@ class PerformancePage(QWidget):
         heading.setObjectName("sectionTitle")
         root.addWidget(heading)
         intro = QLabel(
-            "An offline performance session directed by a registered musical policy. "
-            "Chemistry owns the musical behaviour; this workspace configures the session, "
-            "enforces production bounds, records decisions and resumes complete checkpoints. "
-            "Unavailable providers are never replaced with random fallback behaviour."
+            "An autonomous offline composition session. Built-in musical profiles "
+            "develop Score-native phrases, compare their musical properties, render the "
+            "selected changes and preserve a complete decision history. Source projects "
+            "remain detached until you explicitly promote a finished result."
         )
         intro.setObjectName("muted")
         intro.setWordWrap(True)
@@ -214,7 +214,7 @@ class PerformancePage(QWidget):
         monitor_layout.addWidget(history_group, 1)
 
         self.status = QLabel(
-            "No chemistry policy providers or production operations are registered."
+            "Built-in musical policies are available when the desktop session starts."
         )
         self.status.setObjectName("muted")
         self.status.setWordWrap(True)
@@ -291,11 +291,12 @@ class PerformancePage(QWidget):
         )
         if not self._available_profiles:
             self.capabilities_status.setText(
-                "Waiting for chemistry's musical policy providers. Autonomous generation is disabled."
+                "No compatible built-in or external musical policy is registered. "
+                "Autonomous generation is disabled."
             )
         elif not self._available_operations:
             self.capabilities_status.setText(
-                "Policy providers are present, but no M43/M44 production operations are registered. "
+                "Musical policies are present, but no compatible production operation is registered. "
                 "The machine will not substitute placeholder mutations."
             )
         else:

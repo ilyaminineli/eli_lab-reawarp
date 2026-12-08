@@ -338,12 +338,17 @@ class PerformancePolicyRegistry:
     def __init__(self) -> None:
         self._providers: dict[str, PerformancePolicyProvider] = {}
 
-    def register(self, provider: PerformancePolicyProvider) -> None:
+    def register(
+        self,
+        provider: PerformancePolicyProvider,
+        *,
+        replace_existing: bool = False,
+    ) -> None:
         profile = str(provider.profile_id).strip().upper()
         if profile not in PERFORMANCE_PROFILES:
             raise ValueError(
                 f"unknown performance policy profile: {profile!r}")
-        if profile in self._providers:
+        if profile in self._providers and not replace_existing:
             raise ValueError(
                 f"performance policy profile already registered: {profile}")
         provider_id = _text(provider.provider_id, "provider_id")
