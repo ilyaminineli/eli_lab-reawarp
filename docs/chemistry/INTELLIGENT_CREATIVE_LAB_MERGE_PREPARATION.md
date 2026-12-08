@@ -5,8 +5,8 @@ Status: preparation on chemistry only. No merge or rebase has been performed.
 ## Branch topology checked 2026-12-08
 
 - Common base: c043732818994e1347b64e264c31d7e7624766ea
-- strategy/intelligent-creative-lab: 32 commits ahead of the base.
-- chemistry: 57 commits ahead of the base.
+- strategy/intelligent-creative-lab: 33 commits ahead of the base.
+- chemistry: 59 commits ahead of the base.
 - Branches are divergent. The only overlapping path in the branch-specific diff is src/reawarp/ui/main_window.py.
 
 ## Ownership boundary
@@ -25,6 +25,21 @@ Chemistry now exposes duck-typed providers in chemistry_rhythm_providers.py. The
 | rhythmic_rupture_grammar | 1 | profile: shatter, burst_gap, stutter_return or collapse; optional max_generated_events |
 
 Both adapters scope changes to the exact M28 phrase and selected roles, honour locked/frozen/protected constraints, preserve out-of-scope events, retain rational timing, respect event budgets, support cancellation and return a detached Score. They do not render or mutate project state.
+
+## Remaining acceptance gap
+
+The strategy branch currently contains an integration test expecting a
+source-audio adapter named ChemistryBreakGenealogyProvider, registered with
+the existing BreakEvolutionRegistry and translated into the VariationBatch
+lifecycle. Chemistry contains the research genealogy engine and listening lab,
+but does not yet provide that production adapter. The Score-native adapters
+in this preparation do not close that separate audio-to-variation gap.
+
+The strategy branch's newest integration test also expects a shared
+chemistry_adapters module and registration function. During integration,
+consolidate chemistry_rhythm_providers.py into that production-facing adapter
+module (or retain a thin compatibility re-export) rather than maintaining two
+independent rupture providers.
 
 ## Merge risk and resolution
 
