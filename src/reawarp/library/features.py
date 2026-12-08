@@ -33,8 +33,15 @@ class AudioAnalysisConfig:
     spectral_hop_length: int = 1_024
     spectral_max_frames: int = 512
     spectral_window: str = "numpy.hanning_symmetric"
+    spectral_transform: str = "numpy.fft.rfft"
+    spectral_power_exponent: float = 2.0
     spectral_rolloff_fraction: float = 0.85
     spectral_epsilon: float = 1e-15
+    spectral_short_clip_policy: str = "zero_pad_to_frame_length"
+    spectral_frame_selection: str = "evenly_spaced_inclusive_max_frames"
+    spectral_flatness_excludes_dc: bool = True
+    energy_accumulation_dtype: str = "float64"
+    zero_crossing_definition: str = "adjacent_sign_changes_negative_is_below_zero"
     amplitude_floor: float = 1e-12
     rhythm_interval_epsilon: float = 1e-12
     rhythm_min_interval_seconds: float = 1e-9
@@ -67,6 +74,7 @@ class AudioAnalysisConfig:
     librosa_onset_detrend: bool = False
     librosa_onset_center: bool = True
     librosa_onset_reference: str = "numpy.max"
+    librosa_onset_aggregate: str = "numpy.mean"
     librosa_detect_wait: int = 1
     librosa_detect_pre_max: int = 3
     librosa_detect_post_max: int = 3
@@ -85,6 +93,21 @@ class AudioAnalysisConfig:
             raise ValueError("spectral frame length and hop must be positive")
         if self.spectral_max_frames < 1:
             raise ValueError("spectral_max_frames must be positive")
+        if min(
+            self.spectral_epsilon,
+            self.amplitude_floor,
+            self.rhythm_interval_epsilon,
+            self.rhythm_min_interval_seconds,
+            self.rhythm_min_duration_seconds,
+        ) <= 0:
+            raise ValueError("descriptor numerical floors must be positive")
+        if (
+            self.transient_min_interval_ms < 0
+            or self.transient_window_ms <= 0
+            or self.transient_hop_ms <= 0
+            or self.transient_minimum_flux < 0
+        ):
+            raise ValueError("transient timing and flux settings are invalid")
         if not 0.0 < self.spectral_rolloff_fraction <= 1.0:
             raise ValueError("spectral_rolloff_fraction must be in (0, 1]")
         if self.rhythm_histogram_bins < 1 or self.rhythm_cycle_beats < 1:
@@ -114,6 +137,7 @@ SUPPORTED_AUDIO_SUFFIXES = {".wav", ".flac", ".aif", ".aiff", ".ogg"}
 def analysis_provenance_for(
     source_sha256: str,
     analysis_backends: tuple[str, ...] | list[str] = ("numpy",),
+    config: AudioAnalysisConfig = DEFAULT_ANALYSIS_CONFIG,
 ) -> dict[str, Any]:
     """Build the exact cache identity and backend-version record for one analysis."""
     backend_versions: dict[str, str | None] = {}
@@ -127,12 +151,12 @@ def analysis_provenance_for(
                 backend_versions[backend] = None
     return {
         "schema_version": ANALYSIS_PROVENANCE_SCHEMA_VERSION,
-        "extractor": DEFAULT_ANALYSIS_CONFIG.extractor_id,
-        "extractor_version": DEFAULT_ANALYSIS_CONFIG.extractor_version,
+        "extractor": config.extractor_id,
+        "extractor_version": config.extractor_version,
         "source_sha256": str(source_sha256).casefold(),
-        "analysis_sample_rate": DEFAULT_ANALYSIS_CONFIG.analysis_sample_rate,
-        "analysis_config": DEFAULT_ANALYSIS_CONFIG.to_dict(),
-        "analysis_config_sha256": DEFAULT_ANALYSIS_CONFIG.fingerprint,
+        "analysis_sample_rate": config.analysis_sample_rate,
+        "analysis_config": config.to_dict(),
+        "analysis_config_sha256": config.fingerprint,
         "analysis_backends": list(analysis_backends),
         "backend_versions": backend_versions,
         "limitations": {
