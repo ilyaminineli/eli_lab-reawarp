@@ -65,6 +65,7 @@ from reawarp.composition.patterns import PATTERN_FAMILIES, PATTERN_RELATIONSHIPS
 from reawarp.composition.arrangement import (
     ARRANGEMENT_METADATA_KEY,
     ArrangementPlan,
+    apply_experimental_material_to_arrangement,
     branch_arrangement,
     clip_score_for_render,
     create_arrangement,
@@ -84,6 +85,9 @@ from reawarp.composition.arrangement import (
     set_clip_muted,
     trim_clip,
     undo_arrangement_edit,
+)
+from reawarp.composition.experimental_material import (
+    apply_experimental_material_to_phrase,
 )
 from reawarp.composition.phrases import (
     PhrasePlan,
@@ -331,6 +335,9 @@ class MainWindow(QMainWindow):
         self.sound_object_page = SoundObjectEditorPage(self)
         self.break_listening_lab = BreakListeningLabPage(self.player, self)
         self.rhythm_rupture_page = RhythmRupturePage(self.player, self)
+        self.rhythm_rupture_page.materialCommitRequested.connect(
+            self._chemistry_material_commit_requested
+        )
         self.arrangement_page = ArrangementEditorPage(self)
         self.arrangement_page.createRequested.connect(
             self._m33_create_requested)
@@ -2203,6 +2210,71 @@ class MainWindow(QMainWindow):
                 f"Arrangement edit rejected: {exc}")
             return
         self._m33_commit_score(updated, message, render=render)
+
+    def _chemistry_material_commit_requested(
+        self, payload: dict[str, Any]
+    ) -> None:
+        """Route an explicit CHEM material commit into M28/M33 production state."""
+        if self.project is None:
+            self.rhythm_rupture_page.set_commit_status(
+                "Generate or load a composition before committing a gesture."
+            )
+            return
+        if (
+            self._worker is not None
+            or self._export_worker is not None
+            or self._m33_print_worker is not None
+            or self._pending_export_destination is not None
+        ):
+            self.rhythm_rupture_page.set_commit_status(
+                "Wait for the current render, export or print operation to finish."
+            )
+            return
+
+        score = self.project.to_score()
+        phrase_id = str(payload.get("phrase_id", "")).strip()
+        message = (
+            f"Committing {payload.get('label', 'experimental rhythm gesture')} "
+            f"into phrase {phrase_id} and rendering the production Score…"
+        )
+        arguments = {
+            "source_start_beats": payload["source_start_beats"],
+            "source_end_beats": payload["source_end_beats"],
+            "algorithm_id": str(payload["algorithm_id"]),
+            "algorithm_version": int(payload["algorithm_version"]),
+            "seed": payload["seed"],
+            "recipe": dict(payload["recipe"]),
+            "mode": str(payload.get("mode", "replace")),
+            "source_snapshot_events": tuple(
+                payload.get("source_snapshot_events", ())
+            ),
+        }
+        try:
+            if ARRANGEMENT_METADATA_KEY in score.metadata:
+                updated = apply_experimental_material_to_arrangement(
+                    score,
+                    phrase_id,
+                    tuple(payload["events"]),
+                    **arguments,
+                )
+            else:
+                updated = apply_experimental_material_to_phrase(
+                    score,
+                    phrase_id,
+                    tuple(payload["events"]),
+                    **arguments,
+                )
+        except Exception as exc:
+            self.rhythm_rupture_page.set_commit_status(
+                f"PRODUCTION COMMIT REJECTED · {exc}"
+            )
+            return
+
+        self._m33_commit_score(updated, message, render=True)
+        self.rhythm_rupture_page.set_commit_status(
+            f"Committed to {phrase_id} · seed {payload.get('seed')} · "
+            "production render queued; the recipe and event lineage are stored in the Score."
+        )
 
     def _m33_create_requested(self) -> None:
         self._m33_apply_edit(

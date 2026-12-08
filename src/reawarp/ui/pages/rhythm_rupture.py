@@ -11,7 +11,7 @@ from fractions import Fraction
 from typing import Any, Sequence
 
 import numpy as np
-from PySide6.QtCore import Qt, QThreadPool
+from PySide6.QtCore import Qt, QThreadPool, Signal
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QComboBox,
@@ -35,10 +35,18 @@ from PySide6.QtWidgets import (
 )
 
 from reawarp.composition.rhythm_research import (
+    ALGORITHM_ID as POLYMETRIC_ALGORITHM_ID,
+    ALGORITHM_VERSION as POLYMETRIC_ALGORITHM_VERSION,
     PolymetricLayer,
     PolymetricWeaveResult,
     build_polymetric_weave,
 )
+from reawarp.composition.rupture_research import (
+    RUPTURE_ALGORITHM_ID,
+    RUPTURE_ALGORITHM_VERSION,
+)
+from reawarp.composition.arrangement import ArrangementPlan
+from reawarp.composition.phrases import PhrasePlan
 from reawarp.composition.rupture_research import (
     RuptureResult,
     compose_rhythmic_rupture,
@@ -238,6 +246,8 @@ def build_reference_events(
 class RhythmRupturePage(QWidget):
     """Editable UI for the rational phase weave and symbolic rupture grammar."""
 
+    materialCommitRequested = Signal(dict)
+
     def __init__(self, player: Any, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.player = player
@@ -269,6 +279,39 @@ class RhythmRupturePage(QWidget):
         self.tabs.addTab(self._build_weave_tab(), "POLYMETRIC PHASE WEAVE")
         self.tabs.addTab(self._build_rupture_tab(), "RUPTURE GRAMMAR")
         root.addWidget(self.tabs, 1)
+
+        production_group = QGroupBox("PRODUCTION / MATERIALISE A SELECTED GESTURE")
+        production_form = QFormLayout(production_group)
+        self.material_target = QComboBox()
+        self.material_target.addItem("NO ELIGIBLE PHRASES", None)
+        self.material_target.setEnabled(False)
+        self.material_target.currentIndexChanged.connect(
+            self._refresh_material_controls
+        )
+        production_form.addRow("Target M28 phrase", self.material_target)
+
+        self.material_mode = QComboBox()
+        self.material_mode.addItem("REPLACE PHRASE CONTENT", "replace")
+        self.material_mode.addItem("ADD AS A NEW RHYTHMIC LAYER", "layer")
+        production_form.addRow("Import mode", self.material_mode)
+
+        material_actions = QHBoxLayout()
+        self.commit_weave_button = QPushButton("COMMIT SELECTED WEAVE")
+        self.commit_weave_button.clicked.connect(self._commit_weave)
+        self.commit_rupture_button = QPushButton("COMMIT RUPTURE")
+        self.commit_rupture_button.clicked.connect(self._commit_rupture)
+        material_actions.addWidget(self.commit_weave_button)
+        material_actions.addWidget(self.commit_rupture_button)
+        production_form.addRow(material_actions)
+
+        self.material_status = QLabel(
+            "Load a project with an editable M28 phrase plan to materialise gestures."
+        )
+        self.material_status.setObjectName("muted")
+        self.material_status.setWordWrap(True)
+        production_form.addRow(self.material_status)
+        root.addWidget(production_group)
+
         self.status = QLabel(
             "Ready · deterministic research workspace · no source Score is modified."
         )
@@ -604,6 +647,9 @@ class RhythmRupturePage(QWidget):
             "sample_rate": SAMPLE_RATE,
             "tempo": tempo,
             "seed": settings["seed"],
+            "end_beats": settings["end"],
+            "layers": layers,
+            "max_events": settings["budget"],
         }
 
     def _request_rupture(self) -> None:
@@ -726,10 +772,12 @@ class RhythmRupturePage(QWidget):
             self.rupture_source, self.rupture_start, self.rupture_end,
             self.rupture_tempo, self.rupture_profile, self.rupture_seed,
             self.rupture_budget, self.protected_ids, self.layer_table,
+            self.material_target, self.material_mode,
         ):
             control.setEnabled(not busy)
         self.weave_button.setEnabled(not busy)
         self.rupture_button.setEnabled(not busy)
+        self._refresh_material_controls()
         self._source_changed(self.rupture_source.currentIndex())
 
     def _job_finished(self, kind: str, result: object) -> None:
@@ -786,6 +834,7 @@ class RhythmRupturePage(QWidget):
             self.status.setText(
                 "Rupture comparison ready · source events and project Score remain unchanged."
             )
+        self._refresh_material_controls()
 
     def _job_failed(self, kind: str, message: object) -> None:
         self._worker = None
@@ -944,10 +993,159 @@ class RhythmRupturePage(QWidget):
         self.rupture_source.blockSignals(False)
         self._source_changed(self.rupture_source.currentIndex())
 
+    @staticmethod
+    def _layer_recipe(layer: PolymetricLayer) -> dict[str, Any]:
+        return {
+            "voice_id": layer.voice_id,
+            "cycle_beats": str(layer.cycle_beats),
+            "steps_per_cycle": layer.steps_per_cycle,
+            "pulses": layer.pulses,
+            "phase_beats": str(layer.phase_beats),
+            "phase_drift_per_cycle": str(layer.phase_drift_per_cycle),
+            "rotation": layer.rotation,
+            "duration_beats": str(layer.duration_beats),
+            "velocity": layer.velocity,
+            "accent_step_indices": list(layer.accent_step_indices),
+            "protected_step_indices": list(layer.protected_step_indices),
+            "accent_boost": layer.accent_boost,
+            "velocity_jitter": layer.velocity_jitter,
+            "dropout_probability": layer.dropout_probability,
+            "ghost_probability": layer.ghost_probability,
+            "ghost_velocity_scale": layer.ghost_velocity_scale,
+            "max_ghosts_per_cycle": layer.max_ghosts_per_cycle,
+        }
+
+    def _refresh_material_targets(self) -> None:
+        self.material_target.blockSignals(True)
+        self.material_target.clear()
+        eligible = []
+        score = self._project_score
+        if score is not None:
+            try:
+                phrase_plan = PhrasePlan.from_score(score)
+            except ValueError:
+                phrase_plan = PhrasePlan(())
+            frozen = set()
+            freeze_records = score.metadata.get("m28_phrase_freezes", {})
+            if isinstance(freeze_records, dict):
+                frozen.update(str(item) for item in freeze_records)
+            try:
+                arrangement = ArrangementPlan.from_score(score)
+                frozen.update(
+                    item.phrase_id for item in arrangement.clips if item.frozen
+                )
+            except ValueError:
+                pass
+            for phrase in phrase_plan.phrases:
+                if phrase.phrase_id in frozen:
+                    continue
+                label = (
+                    f"{phrase.phrase_id}  ·  {phrase.start_beats}–"
+                    f"{phrase.end_beats}  ·  {phrase.function.upper()}"
+                )
+                eligible.append((label, phrase.phrase_id))
+
+        for label, phrase_id in eligible:
+            self.material_target.addItem(label, phrase_id)
+        if not eligible:
+            self.material_target.addItem("NO EDITABLE M28 PHRASES", None)
+            self.material_status.setText(
+                "Define a phrase in Phrase Workbench, or unfreeze/branch an existing phrase, "
+                "before committing experimental material."
+            )
+        else:
+            self.material_status.setText(
+                f"{len(eligible)} editable phrase(s) available · commits use exact rational beat mapping."
+            )
+        self.material_target.blockSignals(False)
+        self.material_target.setEnabled(bool(eligible))
+        self._refresh_material_controls()
+
+    def _refresh_material_controls(self, *_args) -> None:
+        has_target = self.material_target.currentData() is not None
+        has_results = self._worker is None
+        self.commit_weave_button.setEnabled(
+            has_target and has_results and self._weave_result is not None
+        )
+        self.commit_rupture_button.setEnabled(
+            has_target and has_results and self._rupture_result is not None
+        )
+
+    def set_commit_status(self, message: str) -> None:
+        self.material_status.setText(str(message))
+
+    def _commit_weave(self) -> None:
+        if self._weave_result is None or self.material_target.currentData() is None:
+            return
+        variant = str(self.weave_version.currentData() or "after")
+        selected = self._weave_result[variant]
+        recipe = {
+            "format": "eli_lab_reawarp_polymetric_weave_recipe",
+            "algorithm_id": POLYMETRIC_ALGORITHM_ID,
+            "algorithm_version": POLYMETRIC_ALGORITHM_VERSION,
+            "seed": self._weave_result["seed"],
+            "variant": variant,
+            "start_beats": str(selected.start_beats),
+            "end_beats": str(selected.end_beats),
+            "max_events": int(self._weave_result["max_events"]),
+            "layers": [
+                self._layer_recipe(layer)
+                for layer in self._weave_result["layers"]
+            ],
+        }
+        self.materialCommitRequested.emit(
+            {
+                "phrase_id": str(self.material_target.currentData()),
+                "mode": str(self.material_mode.currentData()),
+                "events": tuple(selected.events),
+                "source_start_beats": selected.start_beats,
+                "source_end_beats": selected.end_beats,
+                "algorithm_id": POLYMETRIC_ALGORITHM_ID,
+                "algorithm_version": POLYMETRIC_ALGORITHM_VERSION,
+                "seed": self._weave_result["seed"],
+                "recipe": recipe,
+                "source_snapshot_events": (),
+                "label": f"{variant} polymetric weave",
+            }
+        )
+        self.material_status.setText(
+            "Polymetric gesture submitted for explicit production commit…"
+        )
+
+    def _commit_rupture(self) -> None:
+        if self._rupture_result is None or self.material_target.currentData() is None:
+            return
+        rupture: RuptureResult = self._rupture_result["result"]
+        recipe = rupture.recipe
+        self.materialCommitRequested.emit(
+            {
+                "phrase_id": str(self.material_target.currentData()),
+                "mode": str(self.material_mode.currentData()),
+                "events": tuple(rupture.events),
+                "source_start_beats": recipe.start_beats,
+                "source_end_beats": recipe.end_beats,
+                "algorithm_id": RUPTURE_ALGORITHM_ID,
+                "algorithm_version": RUPTURE_ALGORITHM_VERSION,
+                "seed": recipe.seed,
+                "recipe": {
+                    "rupture_recipe": recipe.to_dict(),
+                    "source_kind": self._rupture_result["source_kind"],
+                },
+                "source_snapshot_events": tuple(
+                    self._rupture_result["source_events"]
+                ),
+                "label": f"{recipe.profile} rupture",
+            }
+        )
+        self.material_status.setText(
+            "Rupture gesture submitted for explicit production commit…"
+        )
+
     def set_project_score(self, score: Score | None) -> None:
         """Offer the current project's immutable Score as a rupture source."""
         self._project_score = score
         self._refresh_source_options()
+        self._refresh_material_targets()
 
     def closeEvent(self, event) -> None:
         if self._worker is not None:
