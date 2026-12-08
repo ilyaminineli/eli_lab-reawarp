@@ -35,6 +35,7 @@ reawarp-midi-import = "reawarp.cli_midi:import_main"
 reawarp-library = "reawarp.library.cli:main"
 reawarp-fx = "reawarp.cli_fx:main"
 reawarp-routing = "reawarp.cli_routing:main"
+reawarp-break-lab = "reawarp.cli_break_lab:main"
 
 [tool.setuptools.package-data]
 reawarp = ["resources/icons/*.ico"]
