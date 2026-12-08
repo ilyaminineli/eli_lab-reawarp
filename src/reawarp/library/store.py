@@ -12,7 +12,6 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from reawarp.library.features import (
-    DEFAULT_ANALYSIS_CONFIG,
     SUPPORTED_AUDIO_SUFFIXES,
     analysis_provenance_for,
     analyze_audio_file,
@@ -946,13 +945,33 @@ class SampleLibrary:
                         float(left.get("spectral_flatness", 0.0))
                         - float(right.get("spectral_flatness", 0.0))
                     ),
+                    "spectral_rolloff85_hz": abs(
+                        float(left.get("spectral_rolloff85_hz", 0.0))
+                        - float(right.get("spectral_rolloff85_hz", 0.0))
+                    ),
                     "rms_dbfs": abs(
                         float(left.get("rms_dbfs", 0.0))
                         - float(right.get("rms_dbfs", 0.0))
                     ),
+                    "zero_crossing_rate": abs(
+                        float(left.get("zero_crossing_rate", 0.0))
+                        - float(right.get("zero_crossing_rate", 0.0))
+                    ),
                     "onset_density_per_second": abs(
                         float(left.get("onset_density_per_second", 0.0))
                         - float(right.get("onset_density_per_second", 0.0))
+                    ),
+                    "onset_interval_cv": abs(
+                        float(left.get("onset_interval_cv", 0.0))
+                        - float(right.get("onset_interval_cv", 0.0))
+                    ),
+                    "rhythm_histogram_l1": sum(
+                        abs(float(a) - float(b))
+                        for a, b in zip(
+                            left.get("rhythm_histogram") or [0.0] * 16,
+                            right.get("rhythm_histogram") or [0.0] * 16,
+                            strict=False,
+                        )
                     ),
                     "tempo_bpm": (
                         None
