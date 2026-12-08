@@ -933,7 +933,7 @@ class SampleLibrary:
                 left = reference.features
                 right = item.features
                 evidence_dimensions = {
-                    "duration": abs(
+                    "duration_seconds": abs(
                         float(left.get("duration_seconds", reference.duration_seconds))
                         - float(right.get("duration_seconds", item.duration_seconds))
                     ),
