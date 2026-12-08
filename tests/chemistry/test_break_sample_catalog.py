@@ -62,4 +62,4 @@ def test_representative_recordings_from_each_family_render_complete_listening_se
         manifest = result["manifest_path"].read_text(encoding="utf-8")
         assert '"family": "' + family + '"' in manifest
         assert (result["output_dir"] / "source_reference.wav").is_file()
-        assert (result["output_dir"] / "05_cutup_handoff.wav").is_file()
+        assert (result["output_dir"] / "05_cutup_crossfade.wav").is_file()
