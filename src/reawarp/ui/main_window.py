@@ -60,6 +60,23 @@ from PySide6.QtWidgets import (
 )
 
 from reawarp import GenerationConfig, ReawarpEngine, ReawarpProject
+from reawarp.composition.chemistry_adapters import (
+    register_chemistry_m44_providers,
+)
+from reawarp.composition.rhythm_evolution import (
+    RhythmEvolutionRegistry,
+    RhythmEvolutionService,
+    RhythmMutationSpec,
+)
+from reawarp.transforms.break_evolution import (
+    BreakEvolutionRegistry,
+    BreakEvolutionService,
+    BreakMutationSpec,
+)
+from reawarp.m44_candidate_lifecycle import (
+    rhythm_candidate_to_phrase_batch,
+    break_candidate_to_variation_batch,
+)
 from reawarp.composition.performance import PerformanceBrief, PerformanceState
 from reawarp.composition.performance_director import PerformanceDirector
 from reawarp.composition.performance_providers import PerformancePolicyRegistry
@@ -75,6 +92,8 @@ from reawarp.composition.patterns import PATTERN_FAMILIES, PATTERN_RELATIONSHIPS
 from reawarp.composition.arrangement import (
     ARRANGEMENT_METADATA_KEY,
     ArrangementPlan,
+    apply_experimental_material_to_arrangement,
+    record_experimental_material_review_in_arrangement,
     branch_arrangement,
     clip_score_for_render,
     create_arrangement,
@@ -94,6 +113,10 @@ from reawarp.composition.arrangement import (
     set_clip_muted,
     trim_clip,
     undo_arrangement_edit,
+)
+from reawarp.composition.experimental_material import (
+    apply_experimental_material_to_phrase,
+    record_experimental_material_review,
 )
 from reawarp.composition.phrases import (
     PhrasePlan,
@@ -153,6 +176,8 @@ from reawarp.ui.pages.score_automation import ScoreAutomationEditor
 from reawarp.ui.pages.library import LibraryPage
 from reawarp.ui.pages.variations import VariationBrowserPage
 from reawarp.ui.pages.phrase_workbench import PhraseWorkbenchPage
+from reawarp.ui.pages.break_listening_lab import BreakListeningLabPage
+from reawarp.ui.pages.rhythm_rupture import RhythmRupturePage
 from reawarp.ui.pages.attention_map import AttentionMapPage
 from reawarp.ui.pages.sound_object_editor import SoundObjectEditorPage
 from reawarp.ui.pages.arrangement_editor import ArrangementEditorPage
@@ -181,6 +206,18 @@ class MainWindow(QMainWindow):
         self._break_audio: np.ndarray | None = None
         self._worker: CancellableRenderWorker | None = None
         self._export_worker: CancellableRenderWorker | None = None
+        self._m44_rhythm_registry = RhythmEvolutionRegistry()
+        self._m44_break_registry = BreakEvolutionRegistry()
+        self._m44_provider_status = register_chemistry_m44_providers(
+            self._m44_rhythm_registry,
+            self._m44_break_registry,
+        )
+        self._m44_rhythm_service = RhythmEvolutionService(
+            self._m44_rhythm_registry
+        )
+        self._m44_break_service = BreakEvolutionService(
+            self._m44_break_registry
+        )
         self._performance_policy_registry = PerformancePolicyRegistry()
         self._performance_operation_registry = PerformanceOperationRegistry()
         self._performance_director = PerformanceDirector(
@@ -359,6 +396,14 @@ class MainWindow(QMainWindow):
         self.attention_map_page = AttentionMapPage(self)
 
         self.sound_object_page = SoundObjectEditorPage(self)
+        self.break_listening_lab = BreakListeningLabPage(self.player, self)
+        self.rhythm_rupture_page = RhythmRupturePage(self.player, self)
+        self.rhythm_rupture_page.materialCommitRequested.connect(
+            self._chemistry_material_commit_requested
+        )
+        self.rhythm_rupture_page.materialReviewRequested.connect(
+            self._chemistry_material_review_requested
+        )
         self.arrangement_page = ArrangementEditorPage(self)
         self.arrangement_page.createRequested.connect(
             self._m33_create_requested)
@@ -461,6 +506,8 @@ class MainWindow(QMainWindow):
             self.sound_object_page,
             self.arrangement_page,
             self.performance_page,
+            self.break_listening_lab,
+            self.rhythm_rupture_page,
         ):
             self.workspace_stack.addWidget(workspace)
 
@@ -503,6 +550,14 @@ class MainWindow(QMainWindow):
                 "AUTONOMOUS PERFORMANCE",
                 "Configure bounded offline sessions, inspect deterministic decisions, checkpoint and promote outputs explicitly.",
             ),
+            (
+                "BREAK LISTENING LAB",
+                "Compare source-derived reassemblies at matched playback levels and inspect fragment lineage.",
+            ),
+            (
+                "RHYTHM & RUPTURE",
+                "Explore polymetric phase weave and phrase-scale rupture with deterministic Score-native before/after audition.",
+            ),
         ]
         self.navigator = WorkspaceNavigator(
             [
@@ -533,6 +588,16 @@ class MainWindow(QMainWindow):
                             "Arrangement",
                             "Arrange frozen phrases, edit M30 cues and prepare the final package.",
                             9,
+                        ),
+                        (
+                            "Break Listening Lab",
+                            "Compare source-break reassemblies at matched levels and inspect source-frame lineage.",
+                            11,
+                        ),
+                        (
+                            "Rhythm & Rupture",
+                            "Edit rational cycles, phase drift and rupture gestures; audition source and transformed Scores.",
+                            12,
                         ),
                         (
                             "Attention Map",
@@ -632,7 +697,7 @@ class MainWindow(QMainWindow):
         title, description = self._workspace_info[index]
         self.workspace_title.setText(title)
         self.workspace_description.setText(description)
-        self.transport_bar.setVisible(index in (0, 2, 5, 7, 8))
+        self.transport_bar.setVisible(index in (0, 2, 5, 7, 8, 12))
 
     def _update_project_context(self) -> None:
         if hasattr(self, "performance_page"):
@@ -680,7 +745,11 @@ class MainWindow(QMainWindow):
             "_fx_variation_worker",
             "_performance_worker",
         )
-        return any(getattr(self, name, None) is not None for name in worker_names)
+        return (
+            any(getattr(self, name, None) is not None for name in worker_names)
+            or getattr(self.break_listening_lab, "_worker", None) is not None
+            or getattr(self.rhythm_rupture_page, "_worker", None) is not None
+        )
 
     def _performance_start_requested(self, payload: dict[str, Any]) -> None:
         if self._performance_operation_in_progress():
@@ -2378,6 +2447,7 @@ class MainWindow(QMainWindow):
         self.phrase_workbench.set_score(score)
         self.attention_map_page.set_score(score)
         self.arrangement_page.set_score(score)
+        self.rhythm_rupture_page.set_project_score(score)
         self._update_project_context()
 
     def _m33_commit_score(self, updated, message: str, *, render: bool = True) -> None:
@@ -2447,6 +2517,214 @@ class MainWindow(QMainWindow):
                 f"Arrangement edit rejected: {exc}")
             return
         self._m33_commit_score(updated, message, render=render)
+
+    def create_m44_phrase_candidate_batch(
+        self,
+        spec: RhythmMutationSpec,
+        *,
+        source_score=None,
+        cancel_event=None,
+    ):
+        """Create an M44 mutation and publish it through the normal M28 candidate UI."""
+        score = source_score
+        if score is None:
+            if self.project is None:
+                raise RuntimeError("load or generate a project before creating an M44 rhythm candidate")
+            score = self.project.to_score()
+        mutation = self._m44_rhythm_service.propose(
+            score, spec, cancel_event=cancel_event
+        )
+        batch = rhythm_candidate_to_phrase_batch(score, mutation)
+        for candidate in batch.candidates:
+            self._phrase_candidates[candidate.candidate_id] = candidate
+        self.phrase_workbench.set_score(score, selected_phrase_id=batch.phrase_id)
+        candidates = list(self._phrase_candidates.values())
+        self.phrase_workbench.set_candidates(
+            candidates, selected_id=batch.candidates[0].candidate_id
+        )
+        self.arrangement_page.set_candidates(candidates)
+        self.phrase_workbench.set_error(
+            f"M44 {mutation.algorithm_id}@{mutation.algorithm_version} candidate ready · "
+            f"{mutation.candidate_id} · awaiting human selection."
+        )
+        return batch
+
+    def create_m44_break_variation_batch(
+        self,
+        stem_name: str,
+        spec: BreakMutationSpec,
+        *,
+        region_start_frame: int = 0,
+        label: str = "Chemistry break reassembly",
+        cancel_event=None,
+    ):
+        """Create a source-bound M44 break render and publish it into M23 Variations."""
+        if self.project is None:
+            raise RuntimeError("load or generate a project before creating an M44 break candidate")
+        base_project = self.project
+        stem = str(stem_name).strip()
+        if stem not in base_project.stems:
+            raise ValueError(f"unknown break variation stem: {stem!r}")
+        region_frames = max(end for _start, end in spec.source_windows)
+        if (
+            isinstance(region_start_frame, bool)
+            or not isinstance(region_start_frame, int)
+            or region_start_frame < 0
+            or region_start_frame + region_frames > len(base_project.stems[stem])
+        ):
+            raise ValueError("M44 source region extends beyond the selected project stem")
+        source_region = np.asarray(
+            base_project.stems[stem][region_start_frame:region_start_frame + region_frames],
+            dtype=np.float32,
+        ).copy()
+        mutation = self._m44_break_service.reassemble(
+            source_region,
+            base_project.sample_rate,
+            spec,
+            cancel_event=cancel_event,
+        )
+        base_fingerprint = project_fingerprint(base_project)
+        if (
+            self._variation_origin_project is not None
+            and project_fingerprint(self._variation_origin_project) != base_fingerprint
+        ):
+            raise RuntimeError(
+                "finish or clear the existing M23 variation session before adding a candidate from a different base project"
+            )
+        batch = break_candidate_to_variation_batch(
+            base_project,
+            stem,
+            mutation,
+            region_start_frame=region_start_frame,
+            label=label,
+        )
+        if self._variation_origin_project is None:
+            self._variation_origin_project = clone_project(base_project)
+            self._variation_base_project = clone_project(base_project)
+            self._variation_branch_base = None
+        for candidate in batch.candidates:
+            self._variation_candidates[candidate.record.candidate_id] = candidate
+        selected_id = batch.candidates[-1].record.candidate_id
+        self._variation_active_candidate_id = selected_id
+        self.variation_page.set_stems(list(base_project.stems))
+        self.variation_page.set_candidates(
+            [item.record for item in self._variation_candidates.values()],
+            selected_id=selected_id,
+        )
+        self.statusBar().showMessage(
+            f"M44 break candidate ready · {mutation.candidate_id} · "
+            "source region preserved · awaiting human M23 selection.",
+            10000,
+        )
+        return batch
+
+    def _chemistry_material_commit_requested(
+        self, payload: dict[str, Any]
+    ) -> None:
+        """Route an explicit CHEM gesture commit into canonical M28/M33 state."""
+        if self.project is None:
+            self.rhythm_rupture_page.set_commit_status(
+                "Generate or load a composition before committing a gesture."
+            )
+            return
+        if (
+            self._worker is not None
+            or self._export_worker is not None
+            or self._m33_print_worker is not None
+            or self._pending_export_destination is not None
+            or getattr(self.break_listening_lab, "_worker", None) is not None
+        ):
+            self.rhythm_rupture_page.set_commit_status(
+                "Wait for the current render, export, print or listening operation to finish."
+            )
+            return
+        score = self.project.to_score()
+        phrase_id = str(payload.get("phrase_id", "")).strip()
+        message = (
+            f"Committing {payload.get('label', 'experimental rhythm gesture')} "
+            f"into phrase {phrase_id} and rendering the production Score…"
+        )
+        arguments = {
+            "source_start_beats": payload["source_start_beats"],
+            "source_end_beats": payload["source_end_beats"],
+            "algorithm_id": str(payload["algorithm_id"]),
+            "algorithm_version": int(payload["algorithm_version"]),
+            "seed": payload["seed"],
+            "recipe": dict(payload["recipe"]),
+            "mode": str(payload.get("mode", "replace")),
+            "source_snapshot_events": tuple(
+                payload.get("source_snapshot_events", ())
+            ),
+        }
+        try:
+            if ARRANGEMENT_METADATA_KEY in score.metadata:
+                updated = apply_experimental_material_to_arrangement(
+                    score, phrase_id, tuple(payload["events"]), **arguments
+                )
+            else:
+                updated = apply_experimental_material_to_phrase(
+                    score, phrase_id, tuple(payload["events"]), **arguments
+                )
+        except Exception as exc:
+            self.rhythm_rupture_page.set_commit_status(
+                f"PRODUCTION COMMIT REJECTED · {exc}"
+            )
+            return
+        self._m33_commit_score(updated, message, render=True)
+        self.rhythm_rupture_page.set_commit_status(
+            f"Committed to {phrase_id} · seed {payload.get('seed')} · "
+            "production render queued; recipe and event lineage are stored in the Score."
+        )
+
+    def _chemistry_material_review_requested(
+        self, payload: dict[str, Any]
+    ) -> None:
+        """Persist a human archive decision without changing Score audio."""
+        if self.project is None:
+            self.rhythm_rupture_page.set_archive_status(
+                "Load a project before recording an archive decision."
+            )
+            return
+        if (
+            self._worker is not None
+            or self._export_worker is not None
+            or self._m33_print_worker is not None
+            or self._pending_export_destination is not None
+            or getattr(self.break_listening_lab, "_worker", None) is not None
+        ):
+            self.rhythm_rupture_page.set_archive_status(
+                "Wait for the current render, export, print or listening operation to finish."
+            )
+            return
+        score = self.project.to_score()
+        try:
+            if ARRANGEMENT_METADATA_KEY in score.metadata:
+                updated = record_experimental_material_review_in_arrangement(
+                    score,
+                    str(payload["material_id"]),
+                    str(payload["decision"]),
+                    str(payload.get("notes", "")),
+                )
+            else:
+                updated = record_experimental_material_review(
+                    score,
+                    str(payload["material_id"]),
+                    str(payload["decision"]),
+                    str(payload.get("notes", "")),
+                )
+        except Exception as exc:
+            self.rhythm_rupture_page.set_archive_status(
+                f"REVIEW NOT SAVED · {exc}"
+            )
+            return
+        self._m33_commit_score(
+            updated,
+            f"Saved {payload['decision']} review for gesture {payload['material_id']}.",
+            render=False,
+        )
+        self.rhythm_rupture_page.set_archive_status(
+            "Human review decision saved to the project. Audio and source material were not changed."
+        )
 
     def _m33_create_requested(self) -> None:
         self._m33_apply_edit(
@@ -5111,6 +5389,7 @@ class MainWindow(QMainWindow):
         self.score_automation_editor.set_score(result.to_score())
         self.phrase_workbench.set_score(result.to_score())
         self.attention_map_page.set_score(result.to_score())
+        self.rhythm_rupture_page.set_project_score(result.to_score())
         self.arrangement_page.set_score(result.to_score())
         if not self._m33_preserve_candidates:
             self._phrase_candidates.clear()

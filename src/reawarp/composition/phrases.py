@@ -70,6 +70,8 @@ TRANSFORMATIONS = frozenset(
         "re_orchestration",
         "resampling",
         "timbral_translation",
+        "rhythmic_rupture",
+        "polymetric_phase_weave",
     }
 )
 VARIATION_LADDER = {

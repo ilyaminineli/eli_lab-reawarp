@@ -1,7 +1,8 @@
 # M43–M46 Source-to-Feature Implementation Matrix
 
 **Repository:** `ilyaminineli/eli_lab-reawarp`  
-**Target branch:** `strategy/intelligent-creative-lab`  
+**Original target:** `strategy/intelligent-creative-lab`  
+**Combined preview:** `integration/chemistry-m44-preview`  
 **Inspection baseline:** 8 December 2026  
 **Status:** Production foundations implemented on strategy/intelligent-creative-lab; provider adoption, live intervention and acceptance gates remain open.
 

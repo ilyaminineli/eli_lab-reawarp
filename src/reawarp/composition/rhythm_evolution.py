@@ -10,7 +10,7 @@ from __future__ import annotations
 import copy
 import hashlib
 import json
-from dataclasses import dataclass, replace
+from dataclasses import dataclass, field, replace
 from fractions import Fraction
 from typing import Any, Mapping, Protocol
 
@@ -191,6 +191,8 @@ class RhythmMutationCandidate:
     preserved_event_ids: tuple[str, ...]
     diagnostics: Mapping[str, Any]
     lineage: Mapping[str, Any]
+    recipe: Mapping[str, Any] = field(default_factory=dict)
+    provider_diagnostics: Mapping[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         for name in (
@@ -213,6 +215,12 @@ class RhythmMutationCandidate:
             raise ValueError("changed and preserved event IDs cannot overlap")
         object.__setattr__(self, "diagnostics", _json_object(self.diagnostics, "diagnostics"))
         object.__setattr__(self, "lineage", _json_object(self.lineage, "lineage"))
+        object.__setattr__(self, "recipe", _json_object(self.recipe, "provider recipe"))
+        object.__setattr__(
+            self,
+            "provider_diagnostics",
+            _json_object(self.provider_diagnostics, "provider diagnostics"),
+        )
 
     def to_dict(self, *, include_score: bool = False) -> dict[str, Any]:
         payload = {
@@ -228,6 +236,8 @@ class RhythmMutationCandidate:
             "preserved_event_ids": list(self.preserved_event_ids),
             "diagnostics": dict(self.diagnostics),
             "lineage": dict(self.lineage),
+            "recipe": dict(self.recipe),
+            "provider_diagnostics": dict(self.provider_diagnostics),
         }
         if include_score:
             payload["output_score"] = self.output_score.to_dict()
@@ -280,22 +290,49 @@ class RhythmEvolutionService:
 
         phrase_event_ids = set(phrase.event_ids)
         source_events = {item.event_id: item for item in source_score.events}
-        target_event_ids = {
+        phrase_role_event_ids = {
             event_id
             for event_id in phrase_event_ids
             if event_id in source_events
             and source_events[event_id].voice_id in set(spec.target_roles)
         }
-        if not target_event_ids:
+        if not phrase_role_event_ids:
             raise ValueError("target phrase contains no events for the selected roles")
         protected = set(spec.protected_event_ids)
-        if protected & target_event_ids:
-            raise ValueError("protected event IDs intersect the requested mutation scope")
+        unknown_protected = protected - phrase_role_event_ids
+        if unknown_protected:
+            raise ValueError(
+                "protected event IDs must belong to the selected phrase/roles: "
+                + ", ".join(sorted(unknown_protected))
+            )
+        target_event_ids = phrase_role_event_ids - protected
+        if not target_event_ids:
+            raise ValueError(
+                "target phrase has no mutable events after protected anchors"
+            )
 
         provider = self.registry.resolve(spec.algorithm_id, spec.algorithm_version)
         detached_score = Score.from_dict(copy.deepcopy(source_payload))
         output = provider.mutate(detached_score, spec, cancel_event=cancel_event)
         self._check_cancel(cancel_event, "provider")
+        provider_result = {}
+        if isinstance(getattr(output, "metadata", None), Mapping):
+            provider_result = output.metadata.get("_m44_chemistry_result", {})
+        if provider_result is None:
+            provider_result = {}
+        if not isinstance(provider_result, Mapping):
+            raise ValueError("chemistry provider result metadata must be an object")
+        provider_recipe = _json_object(
+            provider_result.get("recipe", {}), "chemistry provider recipe"
+        )
+        provider_diagnostics = _json_object(
+            provider_result.get("diagnostics", {}),
+            "chemistry provider diagnostics",
+        )
+        if provider_result:
+            output_metadata = copy.deepcopy(output.metadata)
+            output_metadata.pop("_m44_chemistry_result", None)
+            output = replace(output, metadata=output_metadata)
         if score_fingerprint(source_score) != source_fingerprint or source_score.to_dict() != source_payload:
             raise RuntimeError("rhythm mutation provider mutated the source Score")
         if not isinstance(output, Score):
@@ -431,6 +468,8 @@ class RhythmEvolutionService:
             "changed_event_ids": sorted(changed_ids),
             "preserved_event_ids": sorted(preserved_ids),
             "parameters": dict(spec.parameters),
+            "recipe": provider_recipe,
+            "provider_diagnostics": provider_diagnostics,
         }
         metadata = copy.deepcopy(updated_score.metadata)
         metadata["m44_rhythm_evolution"] = mutation_record
@@ -445,6 +484,7 @@ class RhythmEvolutionService:
             "phrase": spec.phrase_id,
             "roles": list(spec.target_roles),
             "parameters": dict(spec.parameters),
+            "recipe": provider_recipe,
         }
         candidate_id = hashlib.sha256(
             json.dumps(
@@ -486,7 +526,10 @@ class RhythmEvolutionService:
                 "target_phrase": spec.phrase_id,
                 "target_roles": list(spec.target_roles),
                 "provider_version": spec.algorithm_version,
+                "recipe_id": provider_recipe.get("recipe_id"),
             },
+            recipe=provider_recipe,
+            provider_diagnostics=provider_diagnostics,
         )
 
     @staticmethod
@@ -512,6 +555,7 @@ class RhythmEvolutionService:
                 "m28_phrase_plan",
                 "m28_phrase_plan_fingerprint",
                 "m44_rhythm_evolution",
+                "_m44_chemistry_result",
             ):
                 metadata.pop(key, None)
         if source_metadata != candidate_metadata:

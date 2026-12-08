@@ -34,10 +34,12 @@ def test_performance_is_mounted_as_an_additional_workspace_without_replacing_exi
     _app()
     window = MainWindow()
 
-    assert window.workspace_stack.count() == 11
+    assert window.workspace_stack.count() == 13
     assert window.workspace_stack.widget(10) is window.performance_page
     assert window._workspace_info[10][0] == "AUTONOMOUS PERFORMANCE"
     assert window.performance_page.start_button.isEnabled() is False
+    assert window.workspace_stack.widget(11) is window.break_listening_lab
+    assert window.workspace_stack.widget(12) is window.rhythm_rupture_page
 
     window._set_workspace(10)
     assert window.workspace_stack.currentWidget() is window.performance_page
@@ -56,5 +58,19 @@ def test_performance_capabilities_are_injected_through_explicit_registries():
     assert window.performance_page.start_button.isEnabled() is True
     assert window.performance_page.profile_status.text().find("ORGANIC") >= 0
     assert "integration_noop@1" in window.performance_page.operation_status.text()
+
+    window.close()
+
+
+
+def test_main_window_registers_all_chemistry_m44_providers_in_real_services():
+    _app()
+    window = MainWindow()
+
+    assert "polymetric_phase_weave@1" in window._m44_rhythm_registry.available_algorithms()
+    assert "rhythmic_rupture_grammar@1" in window._m44_rhythm_registry.available_algorithms()
+    assert "break_fragment_genealogy@1" in window._m44_break_registry.available_algorithms()
+    assert window._m44_provider_status["rhythm_registered"] is True
+    assert window._m44_provider_status["break_registered"] is True
 
     window.close()

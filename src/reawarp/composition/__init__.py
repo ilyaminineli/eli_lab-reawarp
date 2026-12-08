@@ -1,5 +1,26 @@
 """Composition-level formal, motif and orchestration planning."""
 
+from reawarp.composition.break_lab import (
+    LevelMetrics,
+    measure_level,
+    run_source_break_listening_lab,
+)
+
+from reawarp.composition.break_genealogy import (
+    BreakFragment,
+    BreakGenealogy,
+    FragmentLineage,
+    FragmentPlacement,
+    FragmentTransition,
+    ReassemblyRecipe,
+    ReassemblyResult,
+    analyze_break_genealogy,
+    apply_fragment_reassembly,
+    compose_fragment_reassembly,
+    plan_fragment_reassembly,
+    subdivide_fragment,
+)
+
 from reawarp.composition.director import (
     STRUCTURES,
     CompositionPlan,
@@ -77,6 +98,21 @@ from reawarp.composition.orchestration import (
 )
 
 __all__ = [
+    "LevelMetrics",
+    "measure_level",
+    "run_source_break_listening_lab",
+    "BreakFragment",
+    "BreakGenealogy",
+    "FragmentLineage",
+    "FragmentPlacement",
+    "FragmentTransition",
+    "ReassemblyRecipe",
+    "ReassemblyResult",
+    "analyze_break_genealogy",
+    "apply_fragment_reassembly",
+    "compose_fragment_reassembly",
+    "plan_fragment_reassembly",
+    "subdivide_fragment",
     "BRIEF_SCHEMA_VERSION",
     "CompositionBrief",
     "MutationContract",
