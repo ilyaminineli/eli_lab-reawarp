@@ -155,9 +155,24 @@ class BreakFragmentPlacement:
     output_start_frame: int
     output_end_frame: int
     transform: str = "forward"
+    placement_id: str = ""
+    ancestry: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "fragment_id", _text(self.fragment_id, "fragment_id"))
+        object.__setattr__(
+            self,
+            "placement_id",
+            _text(
+                self.placement_id
+                or f"placement-{self.output_start_frame}-{self.output_end_frame}-{self.fragment_id}",
+                "placement_id",
+            ),
+        )
+        ancestry = tuple(_text(item, "fragment ancestry ID") for item in self.ancestry)
+        if not ancestry:
+            ancestry = (self.fragment_id,)
+        object.__setattr__(self, "ancestry", ancestry)
         for name in (
             "source_start_frame", "source_end_frame",
             "output_start_frame", "output_end_frame",
@@ -173,7 +188,9 @@ class BreakFragmentPlacement:
 
     def to_dict(self) -> dict[str, Any]:
         return {
+            "placement_id": self.placement_id,
             "fragment_id": self.fragment_id,
+            "ancestry": list(self.ancestry),
             "source_start_frame": self.source_start_frame,
             "source_end_frame": self.source_end_frame,
             "output_start_frame": self.output_start_frame,
@@ -200,9 +217,9 @@ class BreakEvolutionOutput:
         )
         if not placements:
             raise ValueError("break evolution output requires fragment lineage placements")
-        ids = [item.fragment_id for item in placements]
+        ids = [item.placement_id for item in placements]
         if len(ids) != len(set(ids)):
-            raise ValueError("fragment IDs must be unique within a reassembly output")
+            raise ValueError("placement IDs must be unique within a reassembly output")
         object.__setattr__(self, "placements", placements)
         object.__setattr__(
             self, "diagnostics", _json_object(self.diagnostics, "break diagnostics")
@@ -266,11 +283,39 @@ class BreakEvolutionCandidate:
     source_frame_count: int
     output_frame_count: int
     channels: int
-    audio: np.ndarray
+    audio: np.ndarray = field(compare=False, repr=False)
     placements: tuple[BreakFragmentPlacement, ...]
     recipe: Mapping[str, Any]
     parent_lineage: tuple[str, ...]
     diagnostics: Mapping[str, Any]
+
+    def __post_init__(self) -> None:
+        audio = _audio(self.audio, "break candidate audio").copy()
+        if len(audio) != self.output_frame_count:
+            raise ValueError("break candidate audio frame count does not match metadata")
+        channels = 1 if audio.ndim == 1 else int(audio.shape[1])
+        if channels != self.channels:
+            raise ValueError("break candidate audio channel count does not match metadata")
+        if audio_fingerprint(audio, self.output_sample_rate) != self.output_sha256:
+            raise ValueError("break candidate output SHA-256 does not match its audio")
+        placements = tuple(self.placements)
+        placement_ids = [item.placement_id for item in placements]
+        if not placements or len(placement_ids) != len(set(placement_ids)):
+            raise ValueError("break candidate placement lineage must be non-empty and unique")
+        audio.setflags(write=False)
+        object.__setattr__(self, "audio", audio)
+        object.__setattr__(self, "placements", placements)
+        object.__setattr__(self, "recipe", _json_object(self.recipe, "break candidate recipe"))
+        object.__setattr__(
+            self,
+            "parent_lineage",
+            tuple(_text(item, "parent lineage ID") for item in self.parent_lineage),
+        )
+        object.__setattr__(
+            self,
+            "diagnostics",
+            _json_object(self.diagnostics, "break candidate diagnostics"),
+        )
 
     @property
     def fragment_count(self) -> int:
@@ -387,6 +432,13 @@ class BreakEvolutionService:
                 allow_nan=False,
             ).encode("utf-8")
         ).hexdigest()[:24]
+        research_recipe = result.diagnostics.get("research_recipe")
+        genealogy_manifest = result.diagnostics.get("genealogy")
+        candidate_recipe = {
+            **dict(spec.recipe),
+            "research_recipe": research_recipe,
+            "genealogy": genealogy_manifest,
+        }
         return BreakEvolutionCandidate(
             candidate_id=candidate_id,
             algorithm_id=spec.algorithm_id,
@@ -401,7 +453,7 @@ class BreakEvolutionService:
             channels=source_channels,
             audio=output,
             placements=result.placements,
-            recipe=dict(spec.recipe),
+            recipe=candidate_recipe,
             parent_lineage=spec.parent_lineage,
             diagnostics={
                 **dict(result.diagnostics),
