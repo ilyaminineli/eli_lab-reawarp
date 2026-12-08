@@ -1,5 +1,11 @@
 """Composition-level formal, motif and orchestration planning."""
 
+from reawarp.composition.break_lab import (
+    LevelMetrics,
+    measure_level,
+    run_source_break_listening_lab,
+)
+
 from reawarp.composition.break_genealogy import (
     BreakFragment,
     BreakGenealogy,
@@ -91,6 +97,9 @@ from reawarp.composition.orchestration import (
 )
 
 __all__ = [
+    "LevelMetrics",
+    "measure_level",
+    "run_source_break_listening_lab",
     "BreakFragment",
     "BreakGenealogy",
     "FragmentLineage",
