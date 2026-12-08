@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMessageBox,
+    QPlainTextEdit,
     QPushButton,
     QScrollArea,
     QSpinBox,
@@ -46,6 +47,11 @@ from reawarp.composition.rupture_research import (
     RUPTURE_ALGORITHM_VERSION,
 )
 from reawarp.composition.arrangement import ArrangementPlan
+from reawarp.composition.experimental_material import (
+    list_experimental_material_reviews,
+    list_experimental_materials,
+    replay_experimental_material,
+)
 from reawarp.composition.phrases import PhrasePlan
 from reawarp.composition.rupture_research import (
     RuptureResult,
@@ -259,6 +265,10 @@ class RhythmRupturePage(QWidget):
         self._rupture_result: dict[str, Any] | None = None
         self._selected_audio: np.ndarray | None = None
         self._selected_rate = SAMPLE_RATE
+        self._material_records: dict[str, dict[str, Any]] = {}
+        self._material_reviews: dict[str, dict[str, Any]] = {}
+        self._selected_material_id: str | None = None
+        self._archive_replay: dict[str, Any] | None = None
 
         root = QVBoxLayout(self)
         root.setContentsMargins(14, 14, 14, 14)
@@ -278,6 +288,7 @@ class RhythmRupturePage(QWidget):
         self.tabs = QTabWidget()
         self.tabs.addTab(self._build_weave_tab(), "POLYMETRIC PHASE WEAVE")
         self.tabs.addTab(self._build_rupture_tab(), "RUPTURE GRAMMAR")
+        self.tabs.addTab(self._build_archive_tab(), "GESTURE ARCHIVE")
         root.addWidget(self.tabs, 1)
 
         production_group = QGroupBox("PRODUCTION / MATERIALISE A SELECTED GESTURE")
@@ -550,6 +561,67 @@ class RhythmRupturePage(QWidget):
         layout.addWidget(split, 1)
         return page
 
+    def _build_archive_tab(self) -> QWidget:
+        page = QWidget()
+        layout = QVBoxLayout(page)
+        layout.setContentsMargins(0, 8, 0, 0)
+        layout.setSpacing(8)
+
+        self.archive_table = self._make_table(
+            ("GESTURE", "TARGET PHRASE", "SEED", "MODE", "REVIEW")
+        )
+        self.archive_table.currentCellChanged.connect(
+            self._archive_selection_changed
+        )
+        layout.addWidget(self.archive_table, 2)
+
+        self.archive_details = QLabel(
+            "Saved gestures are retained in the project Score."
+        )
+        self.archive_details.setObjectName("muted")
+        self.archive_details.setWordWrap(True)
+        layout.addWidget(self.archive_details)
+
+        actions = QHBoxLayout()
+        self.archive_verify_button = QPushButton("VERIFY & REPLAY")
+        self.archive_verify_button.clicked.connect(self._verify_archive_selection)
+        self.archive_play_button = QPushButton("PLAY")
+        self.archive_play_button.clicked.connect(self._play_archive_audio)
+        self.archive_stop_button = QPushButton("STOP")
+        self.archive_stop_button.clicked.connect(self._stop_playback)
+        self.archive_use_button = QPushButton("USE IN SELECTED PHRASE")
+        self.archive_use_button.clicked.connect(self._use_archived_material)
+        actions.addWidget(self.archive_verify_button)
+        actions.addWidget(self.archive_play_button)
+        actions.addWidget(self.archive_stop_button)
+        actions.addWidget(self.archive_use_button)
+        layout.addLayout(actions)
+
+        self.archive_preview = AudioPreview()
+        self.archive_preview.setMinimumHeight(180)
+        layout.addWidget(self.archive_preview, 2)
+
+        review = QGroupBox("HUMAN REVIEW / APPEND-ONLY DECISION")
+        review_form = QFormLayout(review)
+        self.archive_decision = QComboBox()
+        for label, value in (
+            ("KEEP", "keep"), ("REJECT", "reject"),
+            ("REVISE", "revise"), ("DEFER", "defer"),
+        ):
+            self.archive_decision.addItem(label, value)
+        review_form.addRow("Decision", self.archive_decision)
+        self.archive_notes = QPlainTextEdit()
+        self.archive_notes.setPlaceholderText(
+            "What worked or failed in context? What should change next time?"
+        )
+        self.archive_notes.setMaximumHeight(82)
+        review_form.addRow("Listening notes", self.archive_notes)
+        self.archive_review_button = QPushButton("SAVE REVIEW DECISION")
+        self.archive_review_button.clicked.connect(self._save_archive_review)
+        review_form.addRow(self.archive_review_button)
+        layout.addWidget(review, 1)
+        return page
+
     @staticmethod
     def _make_table(headers: tuple[str, ...]) -> QTableWidget:
         table = QTableWidget(0, len(headers))
@@ -775,6 +847,10 @@ class RhythmRupturePage(QWidget):
             self.rupture_tempo, self.rupture_profile, self.rupture_seed,
             self.rupture_budget, self.protected_ids, self.layer_table,
             self.material_target, self.material_mode,
+            self.archive_table, self.archive_decision, self.archive_notes,
+            self.archive_verify_button, self.archive_play_button,
+            self.archive_stop_button, self.archive_use_button,
+            self.archive_review_button,
         ):
             control.setEnabled(not busy)
         self.weave_button.setEnabled(not busy)
@@ -806,6 +882,15 @@ class RhythmRupturePage(QWidget):
             self.status.setText(
                 "Polymetric comparison ready · drift/dropout/ghosts are isolated from the static baseline."
             )
+        elif kind == "archive":
+            self._archive_replay = result
+            self.archive_details.setText(
+                f"VERIFIED · {result['algorithm_id']} v{result['algorithm_version']} · "
+                f"SEED {result['seed']} · {len(result['events'])} regenerated event(s)\n"
+                f"TARGET {result['target_phrase_id']} · MATERIAL {result['material_id']}\n"
+                "The recipe, source snapshot and generated event fingerprint match the saved record."
+            )
+            self.archive_preview.set_audio(result["audio"], SAMPLE_RATE)
         elif kind == "rupture":
             self._rupture_result = result
             self.rupture_version.setEnabled(True)
@@ -842,7 +927,11 @@ class RhythmRupturePage(QWidget):
         self._worker = None
         self._set_busy(False)
         detail = str(message).split("\n\n", 1)[0]
-        label = "PHASE WEAVE" if kind == "weave" else "RUPTURE"
+        label = (
+            "PHASE WEAVE" if kind == "weave"
+            else "GESTURE ARCHIVE" if kind == "archive"
+            else "RUPTURE"
+        )
         self.status.setText(f"{label} COMPARISON FAILED · {detail}")
         QMessageBox.warning(self, "Rhythm & Rupture", detail)
 
@@ -954,6 +1043,7 @@ class RhythmRupturePage(QWidget):
             pass
         self.weave_stop.setEnabled(False)
         self.rupture_stop.setEnabled(False)
+        self.archive_stop_button.setEnabled(False)
         self.status.setText("Audition stopped.")
 
     def _source_changed(self, _index: int) -> None:
@@ -1064,16 +1154,21 @@ class RhythmRupturePage(QWidget):
         self._refresh_material_controls()
 
     def _refresh_material_controls(self, *_args) -> None:
+        idle = self._worker is None
         has_target = self.material_target.currentData() is not None
-        idle_with_target = has_target and self._worker is None
+        idle_with_target = has_target and idle
+        has_archive = bool(self._selected_material_id and self._selected_material_id in self._material_records)
         self.material_target.setEnabled(idle_with_target)
         self.material_mode.setEnabled(idle_with_target)
-        self.commit_weave_button.setEnabled(
-            idle_with_target and self._weave_result is not None
-        )
-        self.commit_rupture_button.setEnabled(
-            idle_with_target and self._rupture_result is not None
-        )
+        self.commit_weave_button.setEnabled(idle_with_target and self._weave_result is not None)
+        self.commit_rupture_button.setEnabled(idle_with_target and self._rupture_result is not None)
+        self.archive_table.setEnabled(idle)
+        self.archive_verify_button.setEnabled(idle and has_archive and self._project_score is not None)
+        self.archive_use_button.setEnabled(idle_with_target and self._archive_replay is not None)
+        self.archive_review_button.setEnabled(idle and has_archive)
+        self.archive_decision.setEnabled(idle and has_archive)
+        self.archive_notes.setEnabled(idle and has_archive)
+        self.archive_play_button.setEnabled(idle and self._archive_replay is not None)
 
     def set_commit_status(self, message: str) -> None:
         self.material_status.setText(str(message))
@@ -1145,11 +1240,189 @@ class RhythmRupturePage(QWidget):
             "Rupture gesture submitted for explicit production commit…"
         )
 
+    def _refresh_material_archive(self) -> None:
+        previous = self._selected_material_id
+        self._material_records = {}
+        self._material_reviews = {}
+        if self._project_score is not None:
+            try:
+                records = list_experimental_materials(self._project_score)
+                reviews = list_experimental_material_reviews(self._project_score)
+            except (TypeError, ValueError) as exc:
+                self.archive_table.setRowCount(0)
+                self.archive_details.setText(f"ARCHIVE UNAVAILABLE · {exc}")
+                self._refresh_material_controls()
+                return
+            self._material_records = {item["material_id"]: item for item in records}
+            for review in reviews:
+                self._material_reviews[review["material_id"]] = review
+
+        self.archive_table.blockSignals(True)
+        self.archive_table.setRowCount(0)
+        selected_row = -1
+        for row, record in enumerate(self._material_records.values()):
+            self.archive_table.insertRow(row)
+            algorithm = str(record["algorithm_id"])
+            label = (
+                "POLYMETRIC WEAVE" if algorithm == "polymetric_phase_weave"
+                else str(record.get("recipe", {}).get("rupture_recipe", {}).get("profile", "RUPTURE")).upper()
+            )
+            latest = self._material_reviews.get(record["material_id"])
+            values = (
+                label,
+                str(record.get("target_phrase_id", "")),
+                str(record.get("seed", "")),
+                str(record.get("mode", "")).upper(),
+                str(latest.get("decision", "UNREVIEWED")).upper() if latest else "UNREVIEWED",
+            )
+            for column, value in enumerate(values):
+                item = QTableWidgetItem(value)
+                if column == 0:
+                    item.setData(Qt.ItemDataRole.UserRole, record["material_id"])
+                self.archive_table.setItem(row, column, item)
+            if record["material_id"] == previous:
+                selected_row = row
+
+        if selected_row < 0 and self.archive_table.rowCount():
+            selected_row = 0
+        self.archive_table.blockSignals(False)
+        self._selected_material_id = None
+        if selected_row >= 0:
+            self.archive_table.setCurrentCell(selected_row, 0)
+            self._archive_selection_changed(selected_row, 0, -1, -1)
+        else:
+            self._archive_replay = None
+            self.archive_preview.set_audio(None, SAMPLE_RATE)
+            self.archive_details.setText("No saved gestures yet. Materialised gestures are stored in the project Score.")
+        self._refresh_material_controls()
+
+    def _archive_selection_changed(
+        self, row: int, _column: int, _previous_row: int, _previous_column: int
+    ) -> None:
+        item = self.archive_table.item(row, 0) if row >= 0 else None
+        identifier = str(item.data(Qt.ItemDataRole.UserRole)) if item else None
+        if identifier != self._selected_material_id:
+            self._archive_replay = None
+            self.archive_preview.set_audio(None, SAMPLE_RATE)
+        self._selected_material_id = identifier
+        record = self._material_records.get(identifier or "")
+        if record is None:
+            self.archive_details.setText("Select a saved gesture to inspect its recipe.")
+            self.archive_notes.clear()
+            self._refresh_material_controls()
+            return
+        latest = self._material_reviews.get(identifier)
+        self.archive_details.setText(
+            f"{record['algorithm_id']} v{record['algorithm_version']} · "
+            f"SEED {record['seed']} · TARGET {record['target_phrase_id']} · "
+            f"{record['source_window']['start_beats']}–{record['source_window']['end_beats']} beats\n"
+            f"MATERIAL {identifier} · {len(record.get('material_event_ids', []))} applied event(s) · "
+            f"{record.get('mode', '').upper()} · SCHEMA {record.get('schema_version', 1)}\n"
+            + (f"LATEST REVIEW {latest['decision'].upper()} · {latest.get('notes', '')}"
+               if latest else "NOT YET REVIEWED")
+        )
+        if latest:
+            index = self.archive_decision.findData(latest["decision"])
+            if index >= 0:
+                self.archive_decision.setCurrentIndex(index)
+            self.archive_notes.setPlainText(latest.get("notes", ""))
+        else:
+            self.archive_decision.setCurrentIndex(0)
+            self.archive_notes.clear()
+        self._refresh_material_controls()
+
+    def _verify_archive_selection(self) -> None:
+        if self._project_score is None or not self._selected_material_id:
+            return
+        score = self._project_score
+        identifier = self._selected_material_id
+        self._start_job(
+            "archive",
+            lambda cancel: self._build_archive_replay(score, identifier, cancel),
+        )
+
+    @staticmethod
+    def _build_archive_replay(score: Score, material_id: str, cancel: Any) -> dict[str, Any]:
+        if cancel.is_set():
+            raise RuntimeError("gesture archive replay cancelled")
+        replay = replay_experimental_material(score, material_id)
+        if cancel.is_set():
+            raise RuntimeError("gesture archive replay cancelled")
+        audio = render_event_window(
+            replay.selected_events,
+            replay.source_start_beats,
+            replay.source_end_beats,
+            score.tempo_map,
+            cancel,
+        )
+        return {
+            "material_id": replay.material_id,
+            "algorithm_id": replay.algorithm_id,
+            "algorithm_version": replay.algorithm_version,
+            "seed": replay.seed,
+            "target_phrase_id": replay.target_phrase_id,
+            "events": replay.selected_events,
+            "replay": replay,
+            "audio": audio,
+        }
+
+    def _play_archive_audio(self) -> None:
+        if self._archive_replay is None:
+            return
+        try:
+            self.player.start(self._archive_replay["audio"], SAMPLE_RATE)
+        except Exception as exc:
+            QMessageBox.warning(self, "Gesture archive playback", str(exc))
+            self.set_archive_status(f"Playback unavailable · {exc}")
+            return
+        self.archive_stop_button.setEnabled(True)
+
+    def _use_archived_material(self) -> None:
+        if self._archive_replay is None or self.material_target.currentData() is None:
+            return
+        replay = self._archive_replay["replay"]
+        recipe = dict(replay.recipe)
+        recipe["reused_from_material_id"] = replay.material_id
+        self.materialCommitRequested.emit(
+            {
+                "phrase_id": str(self.material_target.currentData()),
+                "mode": str(self.material_mode.currentData()),
+                "events": replay.selected_events,
+                "source_start_beats": replay.source_start_beats,
+                "source_end_beats": replay.source_end_beats,
+                "algorithm_id": replay.algorithm_id,
+                "algorithm_version": replay.algorithm_version,
+                "seed": replay.seed,
+                "recipe": recipe,
+                "source_snapshot_events": replay.source_events,
+                "label": f"replayed {replay.algorithm_id}",
+            }
+        )
+        self.set_archive_status(
+            f"Verified gesture {replay.material_id} submitted for reuse in {self.material_target.currentData()}."
+        )
+
+    def _save_archive_review(self) -> None:
+        if not self._selected_material_id:
+            return
+        self.materialReviewRequested.emit(
+            {
+                "material_id": self._selected_material_id,
+                "decision": str(self.archive_decision.currentData()),
+                "notes": self.archive_notes.toPlainText(),
+            }
+        )
+        self.set_archive_status("Saving human review decision…")
+
+    def set_archive_status(self, message: str) -> None:
+        self.archive_details.setText((self.archive_details.text() + "\n" + str(message)).strip())
+
     def set_project_score(self, score: Score | None) -> None:
         """Offer the current project's immutable Score as a rupture source."""
         self._project_score = score
         self._refresh_source_options()
         self._refresh_material_targets()
+        self._refresh_material_archive()
 
     def closeEvent(self, event) -> None:
         if self._worker is not None:

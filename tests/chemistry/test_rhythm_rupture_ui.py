@@ -13,6 +13,10 @@ pytest.importorskip("pyqtgraph")
 
 from PySide6.QtWidgets import QApplication
 
+from reawarp.composition.experimental_material import (
+    MATERIAL_METADATA_KEY,
+    apply_experimental_material_to_phrase,
+)
 from reawarp.composition.phrases import PhrasePlan, PhraseSpan
 from reawarp.composition.rhythm_research import PolymetricLayer
 from reawarp.score.events import MusicalEvent
@@ -73,7 +77,7 @@ def _layers():
 def test_workspace_starts_in_a_safe_empty_state(app):
     page = RhythmRupturePage(_Player())
 
-    assert page.tabs.count() == 2
+    assert page.tabs.count() == 3
     assert page.layer_table.rowCount() == 3
     assert not page.weave_version.isEnabled()
     assert not page.rupture_version.isEnabled()
@@ -240,5 +244,72 @@ def test_production_bridge_lists_editable_phrases_and_emits_reproducible_recipe(
     assert payload["source_start_beats"] == Fraction(0)
     assert payload["source_end_beats"] == Fraction(8)
 
+    page.close()
+
+def test_gesture_archive_lists_saved_material_and_emits_review_decision(app):
+    source_score = PhrasePlan(
+        (
+            PhraseSpan(
+                phrase_id="phrase-archive",
+                start_beats=Fraction(8),
+                end_beats=Fraction(12),
+                function="continuation",
+            ),
+        )
+    ).attach_to_score(Score(title="Archive UI source"))
+    material_events = (
+        MusicalEvent(
+            event_id="archive-kick",
+            voice_id="kick",
+            onset_beats=Fraction(0),
+            duration_beats=Fraction(1, 8),
+            kind="hit",
+        ),
+    )
+    recipe = {
+        "format": "eli_lab_reawarp_polymetric_weave_recipe",
+        "algorithm_id": "polymetric_phase_weave",
+        "algorithm_version": 1,
+        "seed": 18,
+        "variant": "after",
+        "start_beats": "0",
+        "end_beats": "4",
+        "max_events": 128,
+        "layers": [{
+            "voice_id": "kick", "cycle_beats": "4", "steps_per_cycle": 16,
+            "pulses": 4, "phase_beats": "0", "phase_drift_per_cycle": "0",
+            "rotation": 0, "duration_beats": "1/8", "velocity": 0.92,
+            "accent_step_indices": [0, 8], "protected_step_indices": [0, 8],
+            "accent_boost": 0.08, "velocity_jitter": 0.0,
+            "dropout_probability": 0.0, "ghost_probability": 0.0,
+            "ghost_velocity_scale": 0.38, "max_ghosts_per_cycle": 0,
+        }],
+    }
+    score = apply_experimental_material_to_phrase(
+        source_score, "phrase-archive", material_events,
+        source_start_beats=Fraction(0), source_end_beats=Fraction(4),
+        algorithm_id="polymetric_phase_weave", algorithm_version=1,
+        seed=18, recipe=recipe,
+    )
+    page = RhythmRupturePage(_Player())
+    page.set_project_score(score)
+
+    assert page.tabs.count() == 3
+    assert page.archive_table.rowCount() == 1
+    assert page.archive_table.item(0, 1).text() == "phrase-archive"
+    assert page.archive_table.item(0, 4).text() == "UNREVIEWED"
+    assert page.archive_verify_button.isEnabled()
+
+    emitted = []
+    page.materialReviewRequested.connect(emitted.append)
+    page.archive_decision.setCurrentIndex(page.archive_decision.findData("keep"))
+    page.archive_notes.setPlainText("Stable anchor.")
+    page._save_archive_review()
+
+    assert emitted == [{
+        "material_id": score.metadata[MATERIAL_METADATA_KEY][-1]["material_id"],
+        "decision": "keep",
+        "notes": "Stable anchor.",
+    }]
     page.close()
 

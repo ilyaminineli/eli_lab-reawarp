@@ -66,6 +66,7 @@ from reawarp.composition.arrangement import (
     ARRANGEMENT_METADATA_KEY,
     ArrangementPlan,
     apply_experimental_material_to_arrangement,
+    record_experimental_material_review_in_arrangement,
     branch_arrangement,
     clip_score_for_render,
     create_arrangement,
@@ -88,6 +89,7 @@ from reawarp.composition.arrangement import (
 )
 from reawarp.composition.experimental_material import (
     apply_experimental_material_to_phrase,
+    record_experimental_material_review,
 )
 from reawarp.composition.phrases import (
     PhrasePlan,
@@ -337,6 +339,9 @@ class MainWindow(QMainWindow):
         self.rhythm_rupture_page = RhythmRupturePage(self.player, self)
         self.rhythm_rupture_page.materialCommitRequested.connect(
             self._chemistry_material_commit_requested
+        )
+        self.rhythm_rupture_page.materialReviewRequested.connect(
+            self._chemistry_material_review_requested
         )
         self.arrangement_page = ArrangementEditorPage(self)
         self.arrangement_page.createRequested.connect(
@@ -2274,6 +2279,47 @@ class MainWindow(QMainWindow):
         self.rhythm_rupture_page.set_commit_status(
             f"Committed to {phrase_id} · seed {payload.get('seed')} · "
             "production render queued; the recipe and event lineage are stored in the Score."
+        )
+
+    def _chemistry_material_review_requested(
+        self, payload: dict[str, Any]
+    ) -> None:
+        """Persist a human archive decision without rendering or changing audio."""
+        if self.project is None:
+            self.rhythm_rupture_page.set_archive_status("Load a project before recording an archive decision.")
+            return
+        if (
+            self._worker is not None
+            or self._export_worker is not None
+            or self._m33_print_worker is not None
+            or self._pending_export_destination is not None
+        ):
+            self.rhythm_rupture_page.set_archive_status(
+                "Wait for the current render, export or print operation to finish."
+            )
+            return
+        score = self.project.to_score()
+        try:
+            if ARRANGEMENT_METADATA_KEY in score.metadata:
+                updated = record_experimental_material_review_in_arrangement(
+                    score, str(payload["material_id"]), str(payload["decision"]),
+                    str(payload.get("notes", "")),
+                )
+            else:
+                updated = record_experimental_material_review(
+                    score, str(payload["material_id"]), str(payload["decision"]),
+                    str(payload.get("notes", "")),
+                )
+        except Exception as exc:
+            self.rhythm_rupture_page.set_archive_status(f"REVIEW NOT SAVED · {exc}")
+            return
+        self._m33_commit_score(
+            updated,
+            f"Saved {payload['decision']} review for gesture {payload['material_id']}.",
+            render=False,
+        )
+        self.rhythm_rupture_page.set_archive_status(
+            "Human review decision saved to the project. Audio and source material were not changed."
         )
 
     def _m33_create_requested(self) -> None:
