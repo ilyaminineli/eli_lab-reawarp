@@ -84,3 +84,16 @@ The existing source-break listening service is now exposed inside the Qt applica
 The workspace exposes the service's transient threshold, minimum spacing, fragment budget, rupture gap, stutter count, active-frame gate, makeup-gain cap and peak ceiling. It previews the selected render through the shared audio player and waveform/spectrogram widget, marks fragment placements, displays source/output frame lineage and fragment descriptors, and saves human listening ratings/notes next to the render manifest.
 
 This is a listening and inspection surface, not an automatic artistic selector. It reuses the existing renderer, matching, manifest and lineage contracts; no second DSP implementation or persistent project format was added. See [BREAK_LISTENING_UI.md](BREAK_LISTENING_UI.md).
+
+
+## CHEM-02 / CHEM-03 desktop Rhythm & Rupture workspace
+
+The existing `PolymetricLayer` / `build_polymetric_weave` and `compose_rhythmic_rupture` research APIs are now exposed in the Qt application under **COMPOSE → Rhythm & Rupture**.
+
+The Polymetric Phase Weave tab edits each layer's rational cycle, steps, pulse count, phase, phase drift, dropout probability, ghost probability and per-cycle ghost cap. Its baseline uses the same layer definitions and seed but disables phase drift, dropout and ghosts. The transformed comparison therefore isolates those evolving behaviours while retaining the original cycle and pulse structure. Per-layer cycle, hit, drop and ghost diagnostics are shown.
+
+The Rupture Grammar tab exposes `shatter`, `burst_gap`, `stutter_return` and `collapse`, together with the root seed, rational beat window, additional protected event IDs and generated-event budget. Its source can be the built-in reference groove, the latest phase-weave output, or the currently loaded project Score. All transformations remain detached and recipe-bound; project Score data is not changed.
+
+Both tabs render before/after event windows through the existing `ScoreRenderer`, use the same tempo map and sample rate within each pair, and apply one shared peak-safety gain. The workspace does not independently loudness-normalize the two versions. The reference audition uses the renderer's deterministic reference voice path; it is a controlled algorithm preview rather than a substitute for the full sample-bank production render. Waveform and spectrogram views use the shared `AudioPreview` widget.
+
+The UI exposes research outputs for inspection and listening only. It does not create a second Score model, candidate lifecycle, project format or production mutation service. See [RHYTHM_RUPTURE_UI.md](RHYTHM_RUPTURE_UI.md).
