@@ -58,7 +58,7 @@ class AudioAnalysisConfig:
     tempo_octave_fold: bool = True
     tempo_estimator: str = "median_inter_onset_interval"
     interval_cv_definition: str = "standard_deviation_divided_by_mean"
-    rhythm_phase_reference: str = "absolute_audio_time_mod_four_beat_cycle"
+    rhythm_phase_reference: str = "absolute_audio_time_mod_configured_beat_cycle"
     rhythm_histogram_normalization: str = "probability_sum_to_one"
     rhythm_histogram_bins: int = 16
     rhythm_cycle_beats: int = 4
@@ -74,7 +74,7 @@ class AudioAnalysisConfig:
     librosa_onset_fft_size: int = 2_048
     librosa_onset_hop_length: int = 512
     librosa_onset_lag: int = 1
-    librosa_onset_max_size: int = 3
+    librosa_onset_max_size: int = 1
     librosa_onset_detrend: bool = False
     librosa_onset_center: bool = True
     librosa_onset_reference: str = "local_max_filter"
@@ -139,7 +139,7 @@ class AudioAnalysisConfig:
             "spectral_transform": "numpy.fft.rfft",
             "zero_crossing_definition": "adjacent_sign_changes_negative_is_below_zero",
             "interval_cv_definition": "standard_deviation_divided_by_mean",
-            "rhythm_phase_reference": "absolute_audio_time_mod_four_beat_cycle",
+            "rhythm_phase_reference": "absolute_audio_time_mod_configured_beat_cycle",
             "rhythm_histogram_normalization": "probability_sum_to_one",
             "non_finite_audio_policy": "replace_nan_and_infinities_with_zero",
             "optional_backend_failure_policy": "keep_numpy_descriptors",
@@ -201,6 +201,11 @@ def analysis_provenance_for(
                 backend_versions[backend] = package_metadata.version("librosa")
             except package_metadata.PackageNotFoundError:
                 backend_versions[backend] = None
+    available_backends: dict[str, str | None] = {"numpy": str(np.__version__)}
+    try:
+        available_backends["librosa"] = package_metadata.version("librosa")
+    except package_metadata.PackageNotFoundError:
+        available_backends["librosa"] = None
     return {
         "schema_version": ANALYSIS_PROVENANCE_SCHEMA_VERSION,
         "extractor": config.extractor_id,
@@ -211,6 +216,7 @@ def analysis_provenance_for(
         "analysis_config_sha256": config.fingerprint,
         "analysis_backends": list(analysis_backends),
         "backend_versions": backend_versions,
+        "available_backends": available_backends,
         "limitations": {
             "numpy_descriptors": "deterministic for a fixed config and NumPy/runtime contract",
             "librosa_descriptors": (
