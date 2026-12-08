@@ -209,6 +209,92 @@ def test_recipe_round_trip_keeps_frame_accurate_placements():
     assert restored == recipe
 
 
+def test_equal_power_handoff_overlaps_adjacent_cutup_fragments_and_round_trips():
+    genealogy = _genealogy()
+    baseline = plan_fragment_reassembly(
+        genealogy, mode="cutup", seed="handoff-isolation"
+    )
+    recipe = plan_fragment_reassembly(
+        genealogy,
+        mode="cutup",
+        seed="handoff-isolation",
+        crossfade_ms=12.0,
+        crossfade_curve="equal_power",
+    )
+
+    assert len(recipe.transitions) == len(recipe.placements) - 1
+    assert recipe.output_frames < baseline.output_frames
+    assert [
+        (item.fragment_id, item.duration_frames, item.reverse, item.gesture)
+        for item in recipe.placements
+    ] == [
+        (item.fragment_id, item.duration_frames, item.reverse, item.gesture)
+        for item in baseline.placements
+    ]
+    assert all(item.curve == "equal_power" for item in recipe.transitions)
+    assert ReassemblyRecipe.from_dict(recipe.to_dict()) == recipe
+
+    result = apply_fragment_reassembly(genealogy, recipe, edge_fade_ms=0)
+    transition = recipe.transitions[0]
+    previous = recipe.placements[transition.from_placement]
+    current = recipe.placements[transition.to_placement]
+    phase_index = transition.duration_frames // 2
+    phase = phase_index / (transition.duration_frames - 1)
+    previous_fragment = genealogy.fragment(previous.fragment_id)
+    current_fragment = genealogy.fragment(current.fragment_id)
+    previous_source_index = (
+        previous_fragment.source_start_frame
+        + transition.start_frame
+        - previous.start_frame
+        + phase_index
+    )
+    current_source_index = current_fragment.source_start_frame + phase_index
+    expected = (
+        genealogy.source_audio[previous_source_index]
+        * np.cos(phase * np.pi / 2.0)
+        + genealogy.source_audio[current_source_index]
+        * np.sin(phase * np.pi / 2.0)
+    )
+    np.testing.assert_allclose(
+        result.audio[transition.start_frame + phase_index],
+        expected,
+        atol=1e-6,
+    )
+
+
+def test_linear_handoff_is_explicit_and_crossfades_can_be_disabled():
+    genealogy = _genealogy()
+    linear = plan_fragment_reassembly(
+        genealogy, mode="cutup", seed=31,
+        crossfade_ms=8.0, crossfade_curve="linear",
+    )
+    disabled = plan_fragment_reassembly(
+        genealogy, mode="cutup", seed=31, crossfade_ms=0.0
+    )
+
+    assert linear.transitions
+    assert {item.curve for item in linear.transitions} == {"linear"}
+    assert disabled.transitions == ()
+    assert disabled.output_frames == genealogy.frame_count
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "message"),
+    [
+        ({"crossfade_ms": -1.0}, "crossfade_ms"),
+        ({"crossfade_ms": 121.0}, "crossfade_ms"),
+        ({"crossfade_ms": 0.01}, "at least two frames"),
+        ({"crossfade_curve": "cubic"}, "crossfade_curve"),
+    ],
+)
+def test_crossfade_controls_reject_unsafe_or_unsupported_values(kwargs, message):
+    genealogy = _genealogy()
+    with pytest.raises(ValueError, match=message):
+        plan_fragment_reassembly(
+            genealogy, mode="cutup", seed=9, **kwargs
+        )
+
+
 def test_changed_source_audio_rejects_a_stale_recipe():
     genealogy = _genealogy()
     recipe = plan_fragment_reassembly(genealogy, mode="cutup", seed=7)

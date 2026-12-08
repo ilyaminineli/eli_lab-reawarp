@@ -6,7 +6,7 @@
 
 ## Purpose
 
-This lab turns one imported break into a controlled listening experiment. It exports the source reference beside four reassemblies of the same source material, makes the fragment map inspectable, and provides a place to record listening judgements.
+This lab turns one imported break into a controlled listening experiment. It exports the source reference beside four established reassemblies and one isolated handoff comparison, makes the fragment map inspectable, and provides a place to record listening judgements.
 
 The five listens are:
 
@@ -15,8 +15,9 @@ The five listens are:
 3. **Fracture** — the middle material forms two irregular clusters separated by intentional silence.
 4. **Stutter return** — one short, high-crest fragment becomes an uneven repeated gesture, followed by a gap and source return.
 5. **Reverse call** — an original fragment is answered by its reversed form.
+6. **Cutup handoff** — the exact same cutup order and seed as item 2, but with a short equal-power overlap at each adjacent boundary. This isolates the transition treatment rather than changing the fragment order.
 
-These are not five presets generated from scratch. The four transformations all refer to the same detected source genealogy.
+The first four transformations all refer to the same detected source genealogy. The sixth listen is a controlled comparison against the cutup render, not a new fragment-order algorithm.
 
 ## Run it
 
@@ -53,6 +54,7 @@ The run writes:
 | `02_fracture.wav` | Clustered rupture with deliberate gaps |
 | `03_stutter_return.wav` | Uneven micro-fragment repetition and return |
 | `04_reverse_call.wav` | Fragment call and reversed answer |
+| `05_cutup_crossfade.wav` | Same cutup recipe with equal-power adjacent handoffs |
 | `manifest.json` | Source fingerprint, analysis settings, recipes, exact frame ranges, lineage, and level report |
 | `index.html` | Offline listening and visual experiment page |
 
@@ -62,7 +64,7 @@ Open `index.html` in a browser. It contains audio players for all five WAVs, sou
 
 The lab uses **active-frame RMS matching**. For each buffer, it measures per-frame RMS and excludes near-silent frames relative to the loudest frame. This avoids measuring deliberate gaps as a reduction in musical level and then compensating by making the remaining fragments louder.
 
-The source reference and all four variants share a common target active RMS. The source reference may receive a common attenuation if its peak exceeds the configured ceiling. Variants are adjusted toward that target, subject to:
+The source reference and all five variants share a common target active RMS. The source reference may receive a common attenuation if its peak exceeds the configured ceiling. Variants are adjusted toward that target, subject to:
 - a configurable sample-peak ceiling (default `-1 dBFS`);
 - a maximum makeup-gain limit (default `+12 dB`).
 
@@ -79,9 +81,17 @@ python -m pip install -e ".[m4]"
 reawarp-gui
 ```
 
-The same research service is also available from the Reawarp desktop application under **COMPOSE → Break Listening Lab**. The page runs the render in a background worker, lists all five outputs, shows a waveform with placement markers, exposes the source-fragment and placement-lineage tables, and stores a separate human review JSON beside the experiment.
+The same research service is also available from the Reawarp desktop application under **COMPOSE → Break Listening Lab**. The page runs the render in a background worker, lists all six listens, exposes the isolated handoff duration, shows a waveform with placement markers, exposes the source-fragment and placement-lineage tables, and stores a separate human review JSON beside the experiment.
 
 The desktop **FRAGMENT A/B AUDITION** panel uses the level-matched `source_reference.wav` for A and the selected reassembled output for B. Select a lineage row to choose the exact source and output frame ranges. You can play A, play B, or play the sequence A → B with a short separator; the repeat option repeats the selection four times. This keeps the fragment comparison within the main application as well as in the standalone HTML report.
+
+## Handoff transition experiment
+
+The sixth listen reuses the cutup seed and exact same fragment order, then applies an **equal-power crossfade** only where two placements are adjacent. Intentional gap boundaries are left untouched. The overlap is bounded by half the duration of each neighbouring fragment, so incoming and outgoing transitions on a short fragment cannot collide or create a three-way overlap.
+
+Set the desktop field or CLI option `--handoff-crossfade-ms` to adjust the overlap from 0 to 80 ms. Zero disables the treatment. Every transition records its placement indexes, curve, and exact output-frame interval in the recipe and manifest. The offline waveform marks each overlap region. The transition renderer adds the two gain-shaped fragments only inside the recorded overlap; established modes without transitions preserve their original non-overlapping scheduling and edge-fade behaviour.
+
+This is a controlled comparison, not an automatic claim that equal-power is always best. Listen for transient smearing, doubled attacks, phase interaction, and whether the handoff feels more connected than the original cutup. The source reference and all variants use the same active-RMS matching method; peak limits still apply.
 
 ## Focused A/B fragment audition
 
@@ -113,4 +123,4 @@ Compare at the same playback level and in the same arrangement context. The four
 
 ## Current boundary
 
-This is a local analysis and listening aid, not a production UI, project format, source registry or M44 candidate service. It does not yet test overlapping fragment layers, crossfades, multi-break genealogy, automatic role labels or high-quality time stretching. Those decisions are intentionally deferred until the first listening evidence is available.
+This is a local analysis and listening aid, not a production UI, project format, source registry or M44 candidate service. It does not yet test multi-layer fragment stacks, multi-break genealogy, automatic role labels or high-quality time stretching. The single-boundary equal-power handoff is the first bounded overlap experiment; broader overlap grammars should still wait for listening evidence.

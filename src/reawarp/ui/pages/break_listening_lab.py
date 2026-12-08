@@ -53,8 +53,8 @@ class BreakListeningLabPage(QWidget):
         title.setObjectName("sectionTitle")
         root.addWidget(title)
         intro = QLabel(
-            "One source break, five matched listens. Inspect how each gesture "
-            "reassembles actual source fragments, then record what works by ear."
+            "One source break, six matched listens. Compare four fragment gestures "
+            "with a controlled equal-power handoff, then record what works by ear."
         )
         intro.setObjectName("muted")
         intro.setWordWrap(True)
@@ -134,6 +134,16 @@ class BreakListeningLabPage(QWidget):
         self.stutter_repeats.setRange(2, 8)
         self.stutter_repeats.setValue(4)
         analysis_form.addRow("Stutter repetitions", self.stutter_repeats)
+        self.handoff_crossfade = QDoubleSpinBox()
+        self.handoff_crossfade.setRange(0.0, 80.0)
+        self.handoff_crossfade.setDecimals(1)
+        self.handoff_crossfade.setSuffix(" ms")
+        self.handoff_crossfade.setValue(8.0)
+        self.handoff_crossfade.setToolTip(
+            "Equal-power overlap used only by the fifth, controlled cutup comparison. "
+            "Set to zero to disable the overlap."
+        )
+        analysis_form.addRow("Cutup handoff", self.handoff_crossfade)
         settings_layout.addWidget(analysis_group)
 
         level_group = QGroupBox("MATCHING / HEADROOM")
@@ -387,7 +397,8 @@ class BreakListeningLabPage(QWidget):
             self.choose_source_button, self.choose_output_button,
             self.output_path, self.seed, self.bit_depth, self.threshold,
             self.min_interval, self.max_fragments, self.gap_ms,
-            self.stutter_repeats, self.peak_ceiling, self.max_makeup_gain,
+            self.stutter_repeats, self.handoff_crossfade,
+            self.peak_ceiling, self.max_makeup_gain,
             self.gate_db,
         ):
             control.setEnabled(not busy)
@@ -421,6 +432,7 @@ class BreakListeningLabPage(QWidget):
             "max_fragments": int(self.max_fragments.value()),
             "gap_ms": float(self.gap_ms.value()),
             "stutter_repeats": int(self.stutter_repeats.value()),
+            "handoff_crossfade_ms": float(self.handoff_crossfade.value()),
             "peak_ceiling_dbfs": float(self.peak_ceiling.value()),
             "max_makeup_gain_db": float(self.max_makeup_gain.value()),
             "gate_db": float(self.gate_db.value()),
@@ -428,7 +440,7 @@ class BreakListeningLabPage(QWidget):
         }
         source_path = self._source_path
         self._set_busy(True)
-        self.status.setText("Rendering the source and four deterministic reassemblies…")
+        self.status.setText("Rendering the source, four gestures and the handoff comparison…")
         worker = RenderWorker(
             lambda: run_source_break_listening_lab(
                 source_path, output_dir, **parameters
@@ -450,8 +462,8 @@ class BreakListeningLabPage(QWidget):
                 Path(result["manifest_path"]).read_text(encoding="utf-8")
             )
             tracks = list(result.get("tracks", ()))
-            if len(tracks) != 5:
-                raise ValueError("Expected the source plus four reassembly renders.")
+            if len(tracks) != 6:
+                raise ValueError("Expected the source plus five reassembly renders.")
         except (KeyError, OSError, json.JSONDecodeError, ValueError) as exc:
             self._render_failed(f"Listening set was incomplete: {exc}")
             return
@@ -590,11 +602,21 @@ class BreakListeningLabPage(QWidget):
             max(0, int(end) - int(start)) / sample_rate * 1000.0
             for start, end in gaps
         )
+        transitions = track.get("transitions", [])
+        crossfade_ms = sum(
+            max(0, int(item.get("end_frame", 0)) - int(item.get("start_frame", 0)))
+            / sample_rate * 1000.0
+            for item in transitions
+        )
+        transition_note = (
+            f"  ·  {len(transitions)} equal-power handoffs / {crossfade_ms:.1f} ms overlap"
+            if transitions else ""
+        )
         self.track_description.setText(
             f"{track.get('description', '')}\n"
             f"{float(track.get('duration_seconds', 0.0)):.3f} s  ·  "
             f"{len(track.get('segments', []))} placements  ·  "
-            f"{gap_ms:.1f} ms intentional silence"
+            f"{gap_ms:.1f} ms intentional silence{transition_note}"
         )
         self.metrics.setText(
             f"ACTIVE RMS {float(level.get('active_rms_dbfs', -240.0)):.2f} dBFS  ·  "

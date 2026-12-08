@@ -150,7 +150,7 @@ def test_render_finished_uses_level_matched_source_reference_for_side_a(qapp, tm
         8_000,
         bit_depth=24,
     )
-    modes = ("source_reference", "cutup", "fracture", "stutter_return", "reverse_call")
+    modes = ("source_reference", "cutup", "fracture", "stutter_return", "reverse_call", "cutup_crossfade")
     tracks = []
     for index, mode in enumerate(modes):
         filename = (

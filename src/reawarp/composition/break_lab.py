@@ -17,8 +17,10 @@ from reawarp.composition.break_genealogy import (
 from reawarp.core.random_streams import derive_seed
 from reawarp.export.wav import read_wav, write_wav
 
-LISTENING_LAB_VERSION = 1
+LISTENING_LAB_VERSION = 2
+LISTENING_SEED_VERSION = 1
 LISTENING_MODES = ("cutup", "fracture", "stutter_return", "reverse_call")
+HANDOFF_MODE = "cutup_crossfade"
 
 
 @dataclass(frozen=True, slots=True)
@@ -211,7 +213,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;p
 <header class="hero">
 <div class="eyebrow">ELI LAB · REAWARP / 再変形 · CHEM-03</div>
 <h1>Source Break Listening Lab</h1>
-<p class="subtle">One source break. Five level-matched listens. Trace every fragment back to its original frames, then record what actually works.</p>
+<p class="subtle">One source break. Six level-matched listens. Trace every fragment and handoff back to its original frames, then record what actually works.</p>
 <div class="meta" id="lab-meta"></div>
 </header>
 <section class="section">
@@ -287,6 +289,7 @@ function drawWave(canvas, track, showFragments) {
   const cw=rect.width,ch=rect.height,mid=ch/2,frameCount=track.frame_count,spans=track.segments||[];
   ctx.fillStyle="#0e1013";ctx.fillRect(0,0,cw,ch);
   spans.forEach(function(s){const x=s.output_start_frame/frameCount*cw,x2=s.output_end_frame/frameCount*cw;ctx.fillStyle=COLORS[s.color_index%COLORS.length]+"18";ctx.fillRect(x,0,Math.max(1,x2-x),ch);});
+  (track.transitions||[]).forEach(function(t){const x=t.start_frame/frameCount*cw,x2=t.end_frame/frameCount*cw;ctx.fillStyle="#77c7ff24";ctx.fillRect(x,0,Math.max(1,x2-x),ch);ctx.strokeStyle="#77c7ff";ctx.lineWidth=1;ctx.strokeRect(x,1,Math.max(1,x2-x),ch-2);});
   ctx.strokeStyle="#7a8290";ctx.globalAlpha=.65;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,mid);ctx.lineTo(cw,mid);ctx.stroke();ctx.globalAlpha=1;
   ctx.lineWidth=1;ctx.strokeStyle="#e6eaf0";ctx.beginPath();
   track.waveform.forEach(function(p,i){const x=i/(track.waveform.length-1||1)*cw;ctx.moveTo(x,mid-p[1]*mid*.92);ctx.lineTo(x,mid-p[0]*mid*.92);});ctx.stroke();
@@ -314,6 +317,7 @@ function createTrack(track,trackIndex) {
   const note=document.createElement("div");note.className="chips";
   const tag=document.createElement("span");tag.className="chip";tag.textContent=track.level.match_status+(track.level.peak_limited?" · peak ceiling":"");note.append(tag);
   if(track.gaps.length){const gap=document.createElement("span");gap.className="chip";gap.textContent=track.gaps.length+" intentional gap(s)";note.append(gap);}
+  if(track.transitions&&track.transitions.length){const handoff=document.createElement("span");handoff.className="chip";const overlap=track.transitions.reduce(function(total,item){return total+item.duration_frames;},0)/track.sample_rate*1000;handoff.textContent=track.transitions.length+" Equal-power handoffs · "+overlap.toFixed(1)+" ms total";note.append(handoff);}
   card.append(note);$("tracks").append(card);drawWave(canvas,track,track.mode==="source_reference");
 }
 LAB.tracks.forEach(function(track,index){createTrack(track,index);});
@@ -499,12 +503,13 @@ def run_source_break_listening_lab(
     max_fragments: int = 64,
     gap_ms: float = 22.0,
     stutter_repeats: int = 4,
+    handoff_crossfade_ms: float = 8.0,
     peak_ceiling_dbfs: float = -1.0,
     max_makeup_gain_db: float = 12.0,
     gate_db: float = -48.0,
     bit_depth: int = 24,
 ) -> dict[str, Any]:
-    """Render a source reference and all four modes into a standalone lab folder."""
+    """Render a source reference, four gestures and one isolated handoff comparison."""
     source_path = Path(input_path).expanduser().resolve()
     if not source_path.is_file():
         raise FileNotFoundError(f"source break does not exist: {source_path}")
@@ -512,6 +517,12 @@ def run_source_break_listening_lab(
         raise ValueError("source-break lab currently accepts PCM WAV files only")
     if bit_depth not in (16, 24):
         raise ValueError("bit_depth must be 16 or 24")
+    if (
+        isinstance(handoff_crossfade_ms, bool)
+        or not math.isfinite(float(handoff_crossfade_ms))
+        or not 0.0 <= handoff_crossfade_ms <= 80.0
+    ):
+        raise ValueError("handoff_crossfade_ms must be finite and between zero and 80")
     if isinstance(seed, bool) or not isinstance(seed, (int, str)):
         raise ValueError("seed must be an integer or string")
     if isinstance(seed, str) and not seed.strip():
@@ -530,13 +541,15 @@ def run_source_break_listening_lab(
     if len(genealogy.leaf_fragments) < 4:
         raise ValueError(
             f"transient analysis found only {len(genealogy.leaf_fragments)} fragments; "
-            "the four-mode listening set needs at least four. Try lowering --threshold "
+            "the listening set needs at least four. Try lowering --threshold "
             "or --min-interval-ms, or choose a break with clearer attacks."
         )
 
     rendered = {}
+    mode_seeds = {}
     for mode in LISTENING_MODES:
-        mode_seed = derive_seed(seed, f"chem03:listening-lab:v{LISTENING_LAB_VERSION}:{mode}")
+        mode_seed = derive_seed(seed, f"chem03:listening-lab:v{LISTENING_SEED_VERSION}:{mode}")
+        mode_seeds[mode] = mode_seed
         rendered[mode] = compose_fragment_reassembly(
             genealogy,
             mode=mode,
@@ -544,6 +557,17 @@ def run_source_break_listening_lab(
             gap_ms=gap_ms,
             stutter_repeats=stutter_repeats,
         )
+
+    # Isolate the handoff treatment: exact cutup order and seed, with only
+    # equal-power overlap envelopes added at adjacent non-gap boundaries.
+    rendered[HANDOFF_MODE] = compose_fragment_reassembly(
+        genealogy,
+        mode="cutup",
+        seed=mode_seeds["cutup"],
+        crossfade_ms=handoff_crossfade_ms,
+        crossfade_curve="equal_power",
+    )
+    track_modes = (*LISTENING_MODES, HANDOFF_MODE)
 
     reference_audio, matched_audio, level_reports = _level_match(
         source_audio,
@@ -593,7 +617,7 @@ def run_source_break_listening_lab(
         item.fragment_id: index
         for index, item in enumerate(genealogy.leaf_fragments)
     }
-    for track_index, mode in enumerate(LISTENING_MODES, start=1):
+    for track_index, mode in enumerate(track_modes, start=1):
         result = rendered[mode]
         audio = matched_audio[mode]
         filename = f"{track_index:02d}_{mode}.wav"
@@ -618,11 +642,21 @@ def run_source_break_listening_lab(
             "fracture": "Two irregular clusters · deliberate gaps · source return",
             "stutter_return": "One transient fractured into uneven repeats · gap · source return",
             "reverse_call": "Source fragment followed by its reversed answer",
+            HANDOFF_MODE: (
+                f"Same cutup order and seed · equal-power handoffs · "
+                f"{handoff_crossfade_ms:g} ms overlap"
+            ),
         }[mode]
+        label = (
+            f"{track_index:02d} · Cutup · equal-power handoff "
+            f"({handoff_crossfade_ms:g} ms)"
+            if mode == HANDOFF_MODE
+            else f"{track_index:02d} · {mode.replace('_', ' ').title()}"
+        )
         tracks.append(
             {
                 "mode": mode,
-                "label": f"{track_index:02d} · {mode.replace('_', ' ').title()}",
+                "label": label,
                 "description": description,
                 "filename": filename,
                 "frame_count": int(audio.shape[0]),
@@ -631,6 +665,7 @@ def run_source_break_listening_lab(
                 "level": level_reports[mode],
                 "segments": segments,
                 "gaps": [list(item) for item in result.recipe.intentional_gaps],
+                "transitions": [item.to_dict() for item in result.recipe.transitions],
                 "recipe": result.recipe.to_dict(),
                 "lineage": [item.to_dict() for item in result.lineage],
                 "waveform": _waveform_envelope(audio),
@@ -697,7 +732,7 @@ def run_source_break_listening_lab(
             if key in {
                 "mode", "label", "description", "filename", "frame_count",
                 "duration_seconds", "sample_rate", "level", "segments", "gaps",
-                "waveform",
+                "transitions", "waveform",
             }
         }
         for track in tracks

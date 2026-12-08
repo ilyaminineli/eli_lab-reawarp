@@ -77,7 +77,7 @@ def test_lab_renders_five_wavs_manifest_and_visual_report(tmp_path):
     )
 
     assert result["fragment_count"] >= 4
-    assert len(result["tracks"]) == 5
+    assert len(result["tracks"]) == 6
     assert result["report_path"].is_file()
     assert result["manifest_path"].is_file()
     for filename in (
@@ -86,6 +86,7 @@ def test_lab_renders_five_wavs_manifest_and_visual_report(tmp_path):
         "02_fracture.wav",
         "03_stutter_return.wav",
         "04_reverse_call.wav",
+        "05_cutup_crossfade.wav",
     ):
         assert (output_dir / filename).is_file()
 
@@ -96,7 +97,18 @@ def test_lab_renders_five_wavs_manifest_and_visual_report(tmp_path):
     assert len(manifest["fragments"]) == result["fragment_count"]
     assert all("waveform" not in track for track in manifest["tracks"])
     assert all("recipe" in track for track in manifest["tracks"][1:])
+    cutup = manifest["tracks"][1]
+    handoff = manifest["tracks"][5]
+    assert handoff["mode"] == "cutup_crossfade"
+    assert len(handoff["transitions"]) == len(handoff["lineage"]) - 1
+    assert all(item["curve"] == "equal_power" for item in handoff["transitions"])
+    assert [
+        item["fragment_id"] for item in cutup["lineage"]
+    ] == [
+        item["fragment_id"] for item in handoff["lineage"]
+    ]
     assert "Source Break Listening Lab" in report
+    assert "Equal-power handoffs" in report
     assert "Export listening notes" in report
     assert "output_start_frame" in report
     assert "source_reference.wav" in report
@@ -172,6 +184,7 @@ def test_variant_manifest_lists_all_four_gesture_modes_in_fixed_order(tmp_path):
         "fracture",
         "stutter_return",
         "reverse_call",
+        "cutup_crossfade",
     ]
     assert all(track["lineage"] for track in result["tracks"][1:])
 

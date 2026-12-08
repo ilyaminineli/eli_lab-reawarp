@@ -443,6 +443,42 @@ class FragmentPlacement:
 
 
 @dataclass(frozen=True, slots=True)
+class FragmentTransition:
+    """A bounded equal-power or linear handoff between adjacent placements."""
+
+    from_placement: int
+    to_placement: int
+    start_frame: int
+    end_frame: int
+    curve: str = "equal_power"
+
+    def __post_init__(self) -> None:
+        values = (self.from_placement, self.to_placement, self.start_frame, self.end_frame)
+        if any(isinstance(value, bool) or not isinstance(value, int) for value in values):
+            raise ValueError("transition indexes and frame positions must be integers")
+        if self.from_placement < 0 or self.to_placement != self.from_placement + 1:
+            raise ValueError("a transition must connect adjacent placements in order")
+        if self.start_frame < 0 or self.end_frame - self.start_frame < 2:
+            raise ValueError("transition must cover at least two output frames")
+        if self.curve not in {"equal_power", "linear"}:
+            raise ValueError("transition curve must be 'equal_power' or 'linear'")
+
+    @property
+    def duration_frames(self) -> int:
+        return self.end_frame - self.start_frame
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "from_placement": self.from_placement,
+            "to_placement": self.to_placement,
+            "start_frame": self.start_frame,
+            "end_frame": self.end_frame,
+            "duration_frames": self.duration_frames,
+            "curve": self.curve,
+        }
+
+
+@dataclass(frozen=True, slots=True)
 class ReassemblyRecipe:
     """Serializable, source-fingerprint-bound audio fragment arrangement."""
 
@@ -456,6 +492,7 @@ class ReassemblyRecipe:
     placements: tuple[FragmentPlacement, ...]
     intentional_gaps: tuple[tuple[int, int], ...]
     rationale: str
+    transitions: tuple[FragmentTransition, ...] = ()
     algorithm_version: int = BREAK_GENEALOGY_ALGORITHM_VERSION
 
     def __post_init__(self) -> None:
@@ -482,13 +519,47 @@ class ReassemblyRecipe:
             raise ValueError(
                 f"placements must contain 1 to {MAX_REASSEMBLY_PLACEMENTS} items"
             )
-        previous_end = 0
         for placement in placements:
             if placement.end_frame > self.output_frames:
                 raise ValueError("placement extends beyond output frame budget")
-            if placement.start_frame < previous_end:
-                raise ValueError("placements cannot overlap or be out of order")
-            previous_end = placement.end_frame
+
+        transitions = tuple(self.transitions)
+        transition_by_pair: dict[tuple[int, int], FragmentTransition] = {}
+        for transition in transitions:
+            pair = (transition.from_placement, transition.to_placement)
+            if transition.to_placement >= len(placements):
+                raise ValueError("transition references a missing placement")
+            if pair in transition_by_pair:
+                raise ValueError("duplicate transition between placements")
+            transition_by_pair[pair] = transition
+
+        incoming_overlap = [0] * len(placements)
+        outgoing_overlap = [0] * len(placements)
+        for index in range(1, len(placements)):
+            previous = placements[index - 1]
+            current = placements[index]
+            if current.start_frame < previous.start_frame:
+                raise ValueError("placements must be ordered by output start frame")
+            overlap = previous.end_frame - current.start_frame
+            transition = transition_by_pair.get((index - 1, index))
+            if overlap > 0:
+                if transition is None:
+                    raise ValueError("overlapping placements require an explicit transition")
+                if (
+                    transition.start_frame != current.start_frame
+                    or transition.end_frame != previous.end_frame
+                    or transition.duration_frames != overlap
+                ):
+                    raise ValueError("transition frame range must exactly match its overlap")
+                outgoing_overlap[index - 1] = overlap
+                incoming_overlap[index] = overlap
+            elif transition is not None:
+                raise ValueError("transition metadata requires overlapping placements")
+
+        for index, placement in enumerate(placements):
+            if incoming_overlap[index] + outgoing_overlap[index] > placement.duration_frames:
+                raise ValueError("incoming and outgoing transitions cannot overlap each other")
+
         gaps = tuple((int(start), int(end)) for start, end in self.intentional_gaps)
         for start, end in gaps:
             if start < 0 or end <= start or end > self.output_frames:
@@ -500,6 +571,7 @@ class ReassemblyRecipe:
                 raise ValueError("intentional gaps cannot overlap fragment placements")
         object.__setattr__(self, "placements", placements)
         object.__setattr__(self, "intentional_gaps", gaps)
+        object.__setattr__(self, "transitions", transitions)
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -518,6 +590,7 @@ class ReassemblyRecipe:
                 {"start_frame": start, "end_frame": end}
                 for start, end in self.intentional_gaps
             ],
+            "transitions": [item.to_dict() for item in self.transitions],
             "rationale": self.rationale,
         }
 
@@ -551,6 +624,16 @@ class ReassemblyRecipe:
                 for item in data.get("intentional_gaps", ())
             ),
             rationale=str(data["rationale"]),
+            transitions=tuple(
+                FragmentTransition(
+                    from_placement=int(item["from_placement"]),
+                    to_placement=int(item["to_placement"]),
+                    start_frame=int(item["start_frame"]),
+                    end_frame=int(item["end_frame"]),
+                    curve=str(item.get("curve", "equal_power")),
+                )
+                for item in data.get("transitions", ())
+            ),
             algorithm_version=int(data.get("algorithm_version", 0)),
         )
 
@@ -599,25 +682,52 @@ def _schedule(
     sequence: Sequence[tuple[BreakFragment, int, bool, float, str, int]],
     *,
     output_frames: int | None,
+    crossfade_frames: int = 0,
+    crossfade_curve: str = "equal_power",
 ) -> ReassemblyRecipe:
     cursor = 0
     placements: list[FragmentPlacement] = []
     gaps: list[tuple[int, int]] = []
+    transitions: list[FragmentTransition] = []
+    previous_gap_after = 0
     for fragment, duration, reverse, gain, gesture, gap_after in sequence:
+        duration = int(duration)
+        overlap = 0
+        if placements and previous_gap_after == 0 and crossfade_frames:
+            proposed_overlap = min(
+                crossfade_frames,
+                placements[-1].duration_frames // 2,
+                duration // 2,
+            )
+            # Never record a one-frame transition: at that scale it cannot
+            # represent a meaningful envelope and would violate recipe bounds.
+            overlap = proposed_overlap if proposed_overlap >= 2 else 0
+        start_frame = cursor - overlap
+        if overlap:
+            transitions.append(
+                FragmentTransition(
+                    from_placement=len(placements) - 1,
+                    to_placement=len(placements),
+                    start_frame=start_frame,
+                    end_frame=cursor,
+                    curve=crossfade_curve,
+                )
+            )
         placements.append(
             FragmentPlacement(
                 fragment_id=fragment.fragment_id,
-                start_frame=cursor,
-                duration_frames=int(duration),
+                start_frame=start_frame,
+                duration_frames=duration,
                 reverse=bool(reverse),
                 gain=float(gain),
                 gesture=gesture,
             )
         )
-        cursor += int(duration)
+        cursor = start_frame + duration
         if gap_after > 0:
             gaps.append((cursor, cursor + int(gap_after)))
             cursor += int(gap_after)
+        previous_gap_after = int(gap_after)
     if output_frames is None:
         output_frames = cursor
     if isinstance(output_frames, bool) or not isinstance(output_frames, int):
@@ -630,14 +740,19 @@ def _schedule(
     if output_frames <= 0:
         raise ValueError("output_frames must be positive")
     placement_payload = [item.to_dict() for item in placements]
+    identity_payload = {
+        "source": genealogy.source_fingerprint,
+        "mode": mode,
+        "seed": str(seed),
+        "placements": placement_payload,
+        "gaps": gaps,
+    }
+    if transitions:
+        identity_payload["transitions"] = [
+            item.to_dict() for item in transitions
+        ]
     recipe_identity = json.dumps(
-        {
-            "source": genealogy.source_fingerprint,
-            "mode": mode,
-            "seed": str(seed),
-            "placements": placement_payload,
-            "gaps": gaps,
-        },
+        identity_payload,
         sort_keys=True,
         separators=(",", ":"),
     )
@@ -673,6 +788,7 @@ def _schedule(
         placements=tuple(placements),
         intentional_gaps=tuple(gaps),
         rationale=rationale,
+        transitions=tuple(transitions),
     )
 
 
@@ -686,6 +802,8 @@ def plan_fragment_reassembly(
     max_placements: int = 128,
     stutter_repeats: int = 4,
     gap_ms: float = 18.0,
+    crossfade_ms: float = 0.0,
+    crossfade_curve: str = "equal_power",
 ) -> ReassemblyRecipe:
     """Create a deterministic audio-fragment arrangement from an actual break.
 
@@ -713,6 +831,13 @@ def plan_fragment_reassembly(
         raise ValueError("stutter_repeats must be between 2 and 8")
     if not math.isfinite(float(gap_ms)) or not 0.0 <= gap_ms <= 250.0:
         raise ValueError("gap_ms must be finite and between zero and 250")
+    if isinstance(crossfade_ms, bool) or not math.isfinite(float(crossfade_ms)) or not 0.0 <= crossfade_ms <= 120.0:
+        raise ValueError("crossfade_ms must be finite and between zero and 120")
+    if crossfade_curve not in {"equal_power", "linear"}:
+        raise ValueError("crossfade_curve must be 'equal_power' or 'linear'")
+    crossfade_frames = int(round(genealogy.sample_rate * crossfade_ms / 1000.0))
+    if crossfade_ms > 0.0 and crossfade_frames < 2:
+        raise ValueError("crossfade_ms must resolve to at least two frames at this sample rate")
 
     leaves = genealogy.leaf_fragments
     if fragment_ids is not None:
@@ -839,6 +964,8 @@ def plan_fragment_reassembly(
         seed,
         sequence,
         output_frames=output_frames,
+        crossfade_frames=crossfade_frames,
+        crossfade_curve=crossfade_curve,
     )
 
 
@@ -878,6 +1005,12 @@ def apply_fragment_reassembly(
     output = np.zeros((recipe.output_frames, channels), dtype=np.float32)
     fade_budget = int(round(genealogy.sample_rate * edge_fade_ms / 1000.0))
     lineage: list[FragmentLineage] = []
+    incoming_transitions = {
+        item.to_placement: item for item in recipe.transitions
+    }
+    outgoing_transitions = {
+        item.from_placement: item for item in recipe.transitions
+    }
 
     for index, placement in enumerate(recipe.placements):
         fragment = fragment_map.get(placement.fragment_id)
@@ -893,19 +1026,41 @@ def apply_fragment_reassembly(
         if placement.reverse:
             source = source[::-1]
         rendered = _resample_fragment(source, placement.duration_frames)
-        if fade_budget:
+        envelope = np.ones(len(rendered), dtype=np.float32)
+        incoming = incoming_transitions.get(index)
+        outgoing = outgoing_transitions.get(index)
+
+        if incoming is not None:
+            fade = incoming.duration_frames
+            phase = np.linspace(0.0, 1.0, fade, dtype=np.float32)
+            if incoming.curve == "equal_power":
+                envelope[:fade] *= np.sin(phase * (np.pi / 2.0))
+            else:
+                envelope[:fade] *= phase
+        elif fade_budget:
             fade = min(fade_budget, len(rendered) // 2)
             if fade:
-                envelope = np.ones(len(rendered), dtype=np.float32)
-                envelope[:fade] = np.linspace(
+                envelope[:fade] *= np.linspace(
                     0.0, 1.0, fade, endpoint=False, dtype=np.float32
                 )
-                envelope[-fade:] = np.linspace(
+
+        if outgoing is not None:
+            fade = outgoing.duration_frames
+            phase = np.linspace(0.0, 1.0, fade, dtype=np.float32)
+            if outgoing.curve == "equal_power":
+                envelope[-fade:] *= np.cos(phase * (np.pi / 2.0))
+            else:
+                envelope[-fade:] *= 1.0 - phase
+        elif fade_budget:
+            fade = min(fade_budget, len(rendered) // 2)
+            if fade:
+                envelope[-fade:] *= np.linspace(
                     1.0, 0.0, fade, endpoint=False, dtype=np.float32
                 )
-                rendered *= envelope[:, None]
+
+        rendered *= envelope[:, None]
         rendered *= np.float32(placement.gain)
-        output[placement.start_frame:placement.end_frame] = rendered
+        output[placement.start_frame:placement.end_frame] += rendered
         lineage.append(
             FragmentLineage(
                 placement_index=index,
@@ -942,6 +1097,8 @@ def compose_fragment_reassembly(
     stutter_repeats: int = 4,
     gap_ms: float = 18.0,
     edge_fade_ms: float = 1.5,
+    crossfade_ms: float = 0.0,
+    crossfade_curve: str = "equal_power",
 ) -> ReassemblyResult:
     """Plan and render one deterministic source-break reassembly."""
     recipe = plan_fragment_reassembly(
@@ -953,6 +1110,8 @@ def compose_fragment_reassembly(
         max_placements=max_placements,
         stutter_repeats=stutter_repeats,
         gap_ms=gap_ms,
+        crossfade_ms=crossfade_ms,
+        crossfade_curve=crossfade_curve,
     )
     return apply_fragment_reassembly(
         genealogy, recipe, edge_fade_ms=edge_fade_ms

@@ -12,8 +12,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="reawarp-break-lab",
         description=(
-            "Render a source break and four deterministic fragment reassemblies "
-            "as a level-matched listening set with a visual lineage report."
+            "Render a source break, four fragment gestures and one controlled "
+            "equal-power handoff comparison as a level-matched listening set."
         ),
     )
     parser.add_argument("input", type=Path, help="source PCM WAV (mono or stereo)")
@@ -43,6 +43,10 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--stutter-repeats", type=int, choices=range(2, 9), default=4,
         help="repeat count for stutter_return (2–8)",
+    )
+    parser.add_argument(
+        "--handoff-crossfade-ms", type=float, default=8.0,
+        help="equal-power overlap for the isolated cutup handoff comparison (0–80 ms)",
     )
     parser.add_argument(
         "--peak-ceiling-dbfs", type=float, default=-1.0,
@@ -84,6 +88,7 @@ def main() -> None:
             max_fragments=args.max_fragments,
             gap_ms=args.gap_ms,
             stutter_repeats=args.stutter_repeats,
+            handoff_crossfade_ms=args.handoff_crossfade_ms,
             peak_ceiling_dbfs=args.peak_ceiling_dbfs,
             max_makeup_gain_db=args.max_makeup_gain_db,
             gate_db=args.gate_db,
