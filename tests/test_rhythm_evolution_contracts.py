@@ -205,10 +205,10 @@ def test_mutation_rejects_event_count_over_budget():
         service.propose(source, _spec(max_event_count=5))
 
 
-def test_mutation_requires_phrase_plan_to_reference_candidate_events():
+def test_mutation_rebuilds_target_phrase_membership_after_event_removal():
     source = _score()
 
-    class RemoveWithoutUpdatingPhrase:
+    class RemoveTargetEvent:
         algorithm_id = "test_pitch_mutation"
         algorithm_version = "1"
 
@@ -220,9 +220,16 @@ def test_mutation_requires_phrase_plan_to_reference_candidate_events():
                 ),
             )
 
-    service = RhythmEvolutionService(_registry(RemoveWithoutUpdatingPhrase()))
-    with pytest.raises(ValueError, match="phrase plan"):
-        service.propose(source, _spec())
+    candidate = RhythmEvolutionService(
+        _registry(RemoveTargetEvent())
+    ).propose(source, _spec())
+
+    updated_plan = PhrasePlan.from_score(candidate.output_score)
+    phrase = next(item for item in updated_plan.phrases if item.phrase_id == "phrase-a")
+    assert phrase.event_ids == ("lead-02", "kick-01")
+    assert "lead-01" not in {item.event_id for item in candidate.output_score.events}
+    assert candidate.changed_event_ids == ("lead-01",)
+    assert source.events[0].event_id == "lead-01"
 
 
 def test_mutation_unknown_algorithm_version_fails_visibly():
