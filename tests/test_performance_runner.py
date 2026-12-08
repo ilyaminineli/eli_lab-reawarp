@@ -353,7 +353,10 @@ def test_runner_persists_selected_phrase_candidate_and_quality_history(small_pro
     ] == 0.9
 
 
-def test_checkpoint_storage_failure_does_not_discard_completed_render(small_project):
+@pytest.mark.parametrize("checkpoint_interval", (1, 4))
+def test_checkpoint_storage_failure_does_not_discard_completed_render(
+    small_project, checkpoint_interval
+):
     class FullDiskCheckpointStore:
         def __init__(self):
             self.calls = 0
@@ -369,7 +372,7 @@ def test_checkpoint_storage_failure_does_not_discard_completed_render(small_proj
         _director(),
         backend,
         checkpoint_store=checkpoint_store,
-        checkpoint_interval=1,
+        checkpoint_interval=checkpoint_interval,
     )
 
     result = runner.run(
