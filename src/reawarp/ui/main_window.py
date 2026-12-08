@@ -142,6 +142,7 @@ from reawarp.ui.pages.score_automation import ScoreAutomationEditor
 from reawarp.ui.pages.library import LibraryPage
 from reawarp.ui.pages.variations import VariationBrowserPage
 from reawarp.ui.pages.phrase_workbench import PhraseWorkbenchPage
+from reawarp.ui.pages.break_listening_lab import BreakListeningLabPage
 from reawarp.ui.pages.attention_map import AttentionMapPage
 from reawarp.ui.pages.sound_object_editor import SoundObjectEditorPage
 from reawarp.ui.pages.arrangement_editor import ArrangementEditorPage
@@ -327,6 +328,7 @@ class MainWindow(QMainWindow):
         self.attention_map_page = AttentionMapPage(self)
 
         self.sound_object_page = SoundObjectEditorPage(self)
+        self.break_listening_lab = BreakListeningLabPage(self.player, self)
         self.arrangement_page = ArrangementEditorPage(self)
         self.arrangement_page.createRequested.connect(
             self._m33_create_requested)
@@ -410,6 +412,7 @@ class MainWindow(QMainWindow):
             self.attention_map_page,
             self.sound_object_page,
             self.arrangement_page,
+            self.break_listening_lab,
         ):
             self.workspace_stack.addWidget(workspace)
 
@@ -448,6 +451,10 @@ class MainWindow(QMainWindow):
                 "ARRANGEMENT EDITOR",
                 "Assemble frozen phrases, edit the form, print selected objects and finish the track.",
             ),
+            (
+                "BREAK LISTENING LAB",
+                "Compare source-derived reassemblies at matched playback levels and inspect fragment lineage.",
+            ),
         ]
         self.navigator = WorkspaceNavigator(
             [
@@ -463,6 +470,11 @@ class MainWindow(QMainWindow):
                             "Break Lab",
                             "Transform source breaks for use by the composition engine.",
                             1,
+                        ),
+                        (
+                            "Break Listening Lab",
+                            "Compare five matched renders and inspect source-frame fragment lineage.",
+                            10,
                         ),
                         (
                             "Variations",

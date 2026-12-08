@@ -75,3 +75,12 @@ This is a detached NumPy research prototype. It does not replace the production 
 ## CHEM-03 listening evidence workflow
 
 The source-break listening laboratory is implemented as `reawarp-break-lab`. It exports a common-level source reference and the four source-bound fragment reassemblies, plus an offline waveform/lineage report and an evaluation form that exports human listening notes. The experiment manifest records active-RMS matching, peak limits, source fingerprint, deterministic seeds and exact frame maps. This prepares the listening study; it does not claim any gesture has won perceptually. See [SOURCE_BREAK_LISTENING_LAB.md](SOURCE_BREAK_LISTENING_LAB.md).
+
+
+## CHEM-03 desktop listening interface
+
+The existing source-break listening service is now exposed inside the Qt application as a dedicated **Break Listening Lab** workspace under COMPOSE. It calls `run_source_break_listening_lab` in the existing render worker and presents the source reference alongside `cutup`, `fracture`, `stutter_return` and `reverse_call`.
+
+The workspace exposes the service's transient threshold, minimum spacing, fragment budget, rupture gap, stutter count, active-frame gate, makeup-gain cap and peak ceiling. It previews the selected render through the shared audio player and waveform/spectrogram widget, marks fragment placements, displays source/output frame lineage and fragment descriptors, and saves human listening ratings/notes next to the render manifest.
+
+This is a listening and inspection surface, not an automatic artistic selector. It reuses the existing renderer, matching, manifest and lineage contracts; no second DSP implementation or persistent project format was added. See [BREAK_LISTENING_UI.md](BREAK_LISTENING_UI.md).
