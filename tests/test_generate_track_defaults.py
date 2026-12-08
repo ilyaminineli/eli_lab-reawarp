@@ -1,20 +1,37 @@
 """Regression coverage for palette-safe and M44-ready Generate Track defaults."""
 
 import math
+from fractions import Fraction
 import struct
 import wave
 
+import numpy as np
 import pytest
 
 from reawarp.config import GenerationConfig
-from reawarp.composition.phrases import PhrasePlan
+from reawarp.composition.chemistry_adapters import register_chemistry_m44_providers
+from reawarp.composition.phrases import PhrasePlan, PhraseSpan
+from reawarp.composition.rhythm_evolution import (
+    RhythmEvolutionRegistry,
+    RhythmEvolutionService,
+)
+from reawarp.core.project import ReawarpProject
 from reawarp.core.score_generation import build_score_generation_plan
 from reawarp.library.store import SampleLibrary
 from reawarp.samples.catalog import discover_bundled_samples
 from reawarp.samples.iro import IROAsset
 from reawarp.randomization import random_generation_config
+from reawarp.score.events import MusicalEvent
+from reawarp.score.model import Score
 from reawarp.synthesis.profiles import (
     melody_profile_catalogue_for_palette,
+)
+from reawarp.transforms.break_evolution import (
+    BreakEvolutionRegistry,
+    BreakEvolutionService,
+)
+from reawarp.m44_candidate_lifecycle import (
+    build_generate_track_chemistry_candidates,
 )
 
 
@@ -138,3 +155,72 @@ def test_generator_discovers_manifest_role_iro_drum_samples(tmp_path, monkeypatc
     assert samples[0].role == "hat"
     assert "IRO" in samples[0].label
     assert "inharmonic-metal" in samples[0].label
+
+
+
+def test_generate_track_prepares_rhythm_candidates_through_m44_and_m28():
+    config = GenerationConfig(
+        duration=5.0,
+        sample_rate=22_050,
+        seed=901,
+        include_texture=False,
+        include_ambience=False,
+    )
+    source_events = tuple(
+        MusicalEvent(
+            event_id=f"{role}-{index:02d}",
+            voice_id=role,
+            onset_beats=Fraction(index, 2),
+            duration_beats=Fraction(1, 8),
+            kind="hit",
+            velocity=0.62,
+            tags=("anchor",) if index == 0 else (),
+        )
+        for role in ("kick", "hat")
+        for index in range(6)
+    )
+    source_score = Score(
+        title="Generate Track M44 fixture",
+        events=source_events,
+    )
+    source_score = PhrasePlan(
+        phrases=(
+            PhraseSpan(
+                phrase_id="m28-section-01",
+                start_beats=Fraction(0),
+                end_beats=Fraction(4),
+                function="presentation",
+                roles=("kick", "hat"),
+                event_ids=tuple(event.event_id for event in source_events),
+            ),
+        )
+    ).attach_to_score(source_score)
+    project = ReawarpProject(
+        config=config,
+        sample_rate=config.sample_rate,
+        stems={
+            "kick": np.zeros((config.frame_count, 2), dtype=np.float32),
+        },
+        events=[],
+        metadata={},
+        score=source_score,
+    )
+
+    rhythm_registry = RhythmEvolutionRegistry()
+    break_registry = BreakEvolutionRegistry()
+    register_chemistry_m44_providers(rhythm_registry, break_registry)
+    result = build_generate_track_chemistry_candidates(
+        project,
+        RhythmEvolutionService(rhythm_registry),
+        BreakEvolutionService(break_registry),
+    )
+
+    operations = {
+        batch.candidates[0].operation
+        for batch in result["phrase_batches"]
+    }
+    assert operations == {"polymetric_phase_weave", "rhythmic_rupture"}
+    assert result["selected_phrase_id"] == "m28-section-01"
+    assert result["variation_batch"] is None
+    assert any("Break genealogy skipped" in warning for warning in result["warnings"])
+    assert project.to_score().to_dict() == source_score.to_dict()
