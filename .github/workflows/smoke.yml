@@ -2,9 +2,9 @@ name: Python regression and smoke checks
 
 on:
   push:
-    branches: [main, "feat/**", "integration/**"]
+    branches: [main, "feat/**", "integration/**", "strategy/**", "work/**"]
   pull_request:
-    branches: [main]
+    branches: [main, "strategy/**"]
 
 jobs:
   smoke:
