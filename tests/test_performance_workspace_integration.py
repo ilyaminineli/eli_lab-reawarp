@@ -60,3 +60,17 @@ def test_performance_capabilities_are_injected_through_explicit_registries():
     assert "integration_noop@1" in window.performance_page.operation_status.text()
 
     window.close()
+
+
+
+def test_main_window_registers_all_chemistry_m44_providers_in_real_services():
+    _app()
+    window = MainWindow()
+
+    assert "polymetric_phase_weave@1" in window._m44_rhythm_registry.available_algorithms()
+    assert "rhythmic_rupture_grammar@1" in window._m44_rhythm_registry.available_algorithms()
+    assert "break_fragment_genealogy@1" in window._m44_break_registry.available_algorithms()
+    assert window._m44_provider_status["rhythm_registered"] is True
+    assert window._m44_provider_status["break_registered"] is True
+
+    window.close()

@@ -60,6 +60,23 @@ from PySide6.QtWidgets import (
 )
 
 from reawarp import GenerationConfig, ReawarpEngine, ReawarpProject
+from reawarp.composition.chemistry_adapters import (
+    register_chemistry_m44_providers,
+)
+from reawarp.composition.rhythm_evolution import (
+    RhythmEvolutionRegistry,
+    RhythmEvolutionService,
+    RhythmMutationSpec,
+)
+from reawarp.transforms.break_evolution import (
+    BreakEvolutionRegistry,
+    BreakEvolutionService,
+    BreakMutationSpec,
+)
+from reawarp.m44_candidate_lifecycle import (
+    rhythm_candidate_to_phrase_batch,
+    break_candidate_to_variation_batch,
+)
 from reawarp.composition.performance import PerformanceBrief, PerformanceState
 from reawarp.composition.performance_director import PerformanceDirector
 from reawarp.composition.performance_providers import PerformancePolicyRegistry
@@ -189,6 +206,18 @@ class MainWindow(QMainWindow):
         self._break_audio: np.ndarray | None = None
         self._worker: CancellableRenderWorker | None = None
         self._export_worker: CancellableRenderWorker | None = None
+        self._m44_rhythm_registry = RhythmEvolutionRegistry()
+        self._m44_break_registry = BreakEvolutionRegistry()
+        self._m44_provider_status = register_chemistry_m44_providers(
+            self._m44_rhythm_registry,
+            self._m44_break_registry,
+        )
+        self._m44_rhythm_service = RhythmEvolutionService(
+            self._m44_rhythm_registry
+        )
+        self._m44_break_service = BreakEvolutionService(
+            self._m44_break_registry
+        )
         self._performance_policy_registry = PerformancePolicyRegistry()
         self._performance_operation_registry = PerformanceOperationRegistry()
         self._performance_director = PerformanceDirector(
@@ -2488,6 +2517,106 @@ class MainWindow(QMainWindow):
                 f"Arrangement edit rejected: {exc}")
             return
         self._m33_commit_score(updated, message, render=render)
+
+    def create_m44_phrase_candidate_batch(
+        self,
+        spec: RhythmMutationSpec,
+        *,
+        source_score=None,
+        cancel_event=None,
+    ):
+        """Create an M44 mutation and publish it through the normal M28 candidate UI."""
+        score = source_score
+        if score is None:
+            if self.project is None:
+                raise RuntimeError("load or generate a project before creating an M44 rhythm candidate")
+            score = self.project.to_score()
+        mutation = self._m44_rhythm_service.propose(
+            score, spec, cancel_event=cancel_event
+        )
+        batch = rhythm_candidate_to_phrase_batch(score, mutation)
+        for candidate in batch.candidates:
+            self._phrase_candidates[candidate.candidate_id] = candidate
+        self.phrase_workbench.set_score(score, selected_phrase_id=batch.phrase_id)
+        candidates = list(self._phrase_candidates.values())
+        self.phrase_workbench.set_candidates(
+            candidates, selected_id=batch.candidates[0].candidate_id
+        )
+        self.arrangement_page.set_candidates(candidates)
+        self.phrase_workbench.set_error(
+            f"M44 {mutation.algorithm_id}@{mutation.algorithm_version} candidate ready · "
+            f"{mutation.candidate_id} · awaiting human selection."
+        )
+        return batch
+
+    def create_m44_break_variation_batch(
+        self,
+        stem_name: str,
+        spec: BreakMutationSpec,
+        *,
+        region_start_frame: int = 0,
+        label: str = "Chemistry break reassembly",
+        cancel_event=None,
+    ):
+        """Create a source-bound M44 break render and publish it into M23 Variations."""
+        if self.project is None:
+            raise RuntimeError("load or generate a project before creating an M44 break candidate")
+        base_project = self.project
+        stem = str(stem_name).strip()
+        if stem not in base_project.stems:
+            raise ValueError(f"unknown break variation stem: {stem!r}")
+        region_frames = max(end for _start, end in spec.source_windows)
+        if (
+            isinstance(region_start_frame, bool)
+            or not isinstance(region_start_frame, int)
+            or region_start_frame < 0
+            or region_start_frame + region_frames > len(base_project.stems[stem])
+        ):
+            raise ValueError("M44 source region extends beyond the selected project stem")
+        source_region = np.asarray(
+            base_project.stems[stem][region_start_frame:region_start_frame + region_frames],
+            dtype=np.float32,
+        ).copy()
+        mutation = self._m44_break_service.reassemble(
+            source_region,
+            base_project.sample_rate,
+            spec,
+            cancel_event=cancel_event,
+        )
+        base_fingerprint = project_fingerprint(base_project)
+        if (
+            self._variation_origin_project is not None
+            and project_fingerprint(self._variation_origin_project) != base_fingerprint
+        ):
+            raise RuntimeError(
+                "finish or clear the existing M23 variation session before adding a candidate from a different base project"
+            )
+        batch = break_candidate_to_variation_batch(
+            base_project,
+            stem,
+            mutation,
+            region_start_frame=region_start_frame,
+            label=label,
+        )
+        if self._variation_origin_project is None:
+            self._variation_origin_project = clone_project(base_project)
+            self._variation_base_project = clone_project(base_project)
+            self._variation_branch_base = None
+        for candidate in batch.candidates:
+            self._variation_candidates[candidate.record.candidate_id] = candidate
+        selected_id = batch.candidates[-1].record.candidate_id
+        self._variation_active_candidate_id = selected_id
+        self.variation_page.set_stems(list(base_project.stems))
+        self.variation_page.set_candidates(
+            [item.record for item in self._variation_candidates.values()],
+            selected_id=selected_id,
+        )
+        self.statusBar().showMessage(
+            f"M44 break candidate ready · {mutation.candidate_id} · "
+            "source region preserved · awaiting human M23 selection.",
+            10000,
+        )
+        return batch
 
     def _chemistry_material_commit_requested(
         self, payload: dict[str, Any]
