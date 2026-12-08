@@ -25,12 +25,23 @@ def _scope(score: Score, spec: Any):
     if spec.phrase_id in set(spec.frozen_phrase_ids):
         raise ValueError("provider cannot mutate a frozen phrase")
     by_id = {e.event_id: e for e in score.events}
-    selected = {eid for eid in phrase.event_ids if eid in by_id and by_id[eid].voice_id in roles}
-    if not selected:
+    in_scope = {
+        eid for eid in phrase.event_ids
+        if eid in by_id and by_id[eid].voice_id in roles
+    }
+    if not in_scope:
         raise ValueError("target phrase has no events in selected roles")
-    if selected.intersection(set(spec.protected_event_ids)):
-        raise ValueError("protected event IDs cannot be mutated by provider")
-    return phrase, selected
+    protected = set(spec.protected_event_ids)
+    unknown_protected = protected - in_scope
+    if unknown_protected:
+        raise ValueError(
+            "protected event IDs must belong to the target phrase/roles: "
+            + ", ".join(sorted(unknown_protected))
+        )
+    selected = in_scope - protected
+    if not selected:
+        raise ValueError("target phrase has no mutable events after protected anchors")
+    return phrase, selected, in_scope
 
 def _validated_score(source: Score, events: tuple, phrase: Any, selected: set[str], roles: set[str], budget: int) -> Score:
     if len(events) > budget:
@@ -59,7 +70,7 @@ class PolymetricPhaseWeaveProvider:
     algorithm_version = str(WEAVE_VERSION)
     def mutate(self, score: Score, spec: Any, cancel_event: Any | None = None) -> Score:
         _cancel(cancel_event, "start")
-        phrase, selected = _scope(score, spec)
+        phrase, selected, _in_scope = _scope(score, spec)
         params: Mapping[str, Any] = spec.parameters
         raw = params.get("layers")
         if not isinstance(raw, (list, tuple)) or not raw:
@@ -78,13 +89,30 @@ class RhythmicRuptureProvider:
     algorithm_version = str(RUPTURE_ALGORITHM_VERSION)
     def mutate(self, score: Score, spec: Any, cancel_event: Any | None = None) -> Score:
         _cancel(cancel_event, "start")
-        phrase, selected = _scope(score, spec)
+        phrase, selected, in_scope = _scope(score, spec)
         params: Mapping[str, Any] = spec.parameters
-        source = tuple(e for e in score.events if e.event_id in selected)
-        result = compose_rhythmic_rupture(source, phrase.start_beats, phrase.end_beats, profile=str(params.get("profile", "")), seed=spec.seed, protected_event_ids=tuple(spec.protected_event_ids), max_generated_events=min(int(params.get("max_generated_events", 32)), 128, int(spec.max_event_count)))
+        # Include protected anchors as context for the rupture grammar, while
+        # keeping them outside the mutable set enforced by _validated_score.
+        source = tuple(e for e in score.events if e.event_id in in_scope)
+        result = compose_rhythmic_rupture(
+            source,
+            phrase.start_beats,
+            phrase.end_beats,
+            profile=str(params.get("profile", "")),
+            seed=spec.seed,
+            protected_event_ids=tuple(spec.protected_event_ids),
+            max_generated_events=min(
+                int(params.get("max_generated_events", 32)),
+                128,
+                int(spec.max_event_count),
+            ),
+        )
         _cancel(cancel_event, "generation")
-        retained = tuple(e for e in score.events if e.event_id not in selected)
-        return _validated_score(score, retained + result.events, phrase, selected, set(spec.target_roles), spec.max_event_count)
+        retained = tuple(e for e in score.events if e.event_id not in in_scope)
+        return _validated_score(
+            score, retained + result.events, phrase, selected,
+            set(spec.target_roles), spec.max_event_count,
+        )
 
 def register_chemistry_rhythm_providers(registry: Any) -> Any:
     registry.register(PolymetricPhaseWeaveProvider())
