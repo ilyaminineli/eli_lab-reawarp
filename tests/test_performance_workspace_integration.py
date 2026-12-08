@@ -1,0 +1,60 @@
+"""M46 wiring of the Performance workspace into the existing desktop shell."""
+
+import os
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PySide6.QtWidgets import QApplication
+
+from reawarp.ui.main_window import MainWindow
+
+
+class _Policy:
+    profile_id = "ORGANIC"
+    provider_id = "integration-test"
+    provider_version = "1"
+
+    def propose_action(self, brief, state, snapshot):
+        return None
+
+
+class _Operation:
+    operation_id = "integration_noop"
+    operation_version = "1"
+
+    def apply(self, project, decision, brief, state, cancel_event=None):
+        return project
+
+
+def _app():
+    return QApplication.instance() or QApplication([])
+
+
+def test_performance_is_mounted_as_an_additional_workspace_without_replacing_existing_pages():
+    _app()
+    window = MainWindow()
+
+    assert window.workspace_stack.count() == 11
+    assert window.workspace_stack.widget(10) is window.performance_page
+    assert window._workspace_info[10][0] == "AUTONOMOUS PERFORMANCE"
+    assert window.performance_page.start_button.isEnabled() is False
+
+    window._set_workspace(10)
+    assert window.workspace_stack.currentWidget() is window.performance_page
+    assert window.transport_bar.isVisible() is False
+    window.close()
+
+
+def test_performance_capabilities_are_injected_through_explicit_registries():
+    _app()
+    window = MainWindow()
+
+    window.register_performance_policy_provider(_Policy())
+    assert window.performance_page.start_button.isEnabled() is False
+
+    window.register_performance_operation_provider(_Operation())
+    assert window.performance_page.start_button.isEnabled() is True
+    assert window.performance_page.profile_status.text().find("ORGANIC") >= 0
+    assert "integration_noop@1" in window.performance_page.operation_status.text()
+
+    window.close()
