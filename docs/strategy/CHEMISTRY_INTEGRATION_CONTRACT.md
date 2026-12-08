@@ -4,7 +4,7 @@
 **Production branch:** `strategy/intelligent-creative-lab`  
 **Research branch:** `chemistry`  
 **Baseline:** 8 December 2026  
-**Status:** Integration boundary; no cross-branch code has been merged.
+**Status:** Contract for the live strategy/chemistry split. A disposable combined validation branch exists at `integration/chemistry-m44-preview`; that preview does not change the live branches.
 
 ## 1. Ownership boundary
 
