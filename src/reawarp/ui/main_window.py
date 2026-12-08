@@ -60,6 +60,16 @@ from PySide6.QtWidgets import (
 )
 
 from reawarp import GenerationConfig, ReawarpEngine, ReawarpProject
+from reawarp.composition.performance import PerformanceBrief, PerformanceState
+from reawarp.composition.performance_director import PerformanceDirector
+from reawarp.composition.performance_providers import PerformancePolicyRegistry
+from reawarp.core.performance_checkpoint import PerformanceCheckpointStore
+from reawarp.core.performance_runner import (
+    PerformanceOperationRegistry,
+    PerformanceResult,
+    PerformanceRunner,
+    ReawarpPerformanceBackend,
+)
 from reawarp.composition.director import STRUCTURES
 from reawarp.composition.patterns import PATTERN_FAMILIES, PATTERN_RELATIONSHIPS
 from reawarp.composition.arrangement import (
@@ -136,6 +146,7 @@ from reawarp.synthesis.profiles import (
 from reawarp.transforms import BREAK_TRANSFORMS, auto_slice
 from reawarp.ui.audio_player import AudioPlayer
 from reawarp.ui.pages.fx_lab import FxLabPage
+from reawarp.ui.pages.performance import PerformancePage, PerformanceProgressBridge
 from reawarp.ui.pages.fx_automation import FXAutomationEditor
 from reawarp.ui.pages.fx_routing import FXRoutingEditor
 from reawarp.ui.pages.score_automation import ScoreAutomationEditor
@@ -170,6 +181,27 @@ class MainWindow(QMainWindow):
         self._break_audio: np.ndarray | None = None
         self._worker: CancellableRenderWorker | None = None
         self._export_worker: CancellableRenderWorker | None = None
+        self._performance_policy_registry = PerformancePolicyRegistry()
+        self._performance_operation_registry = PerformanceOperationRegistry()
+        self._performance_director = PerformanceDirector(
+            self._performance_policy_registry
+        )
+        self._performance_backend = ReawarpPerformanceBackend(
+            operation_registry=self._performance_operation_registry
+        )
+        self._performance_checkpoint_store = PerformanceCheckpointStore()
+        self._performance_runner = PerformanceRunner(
+            self._performance_director,
+            self._performance_backend,
+            checkpoint_store=self._performance_checkpoint_store,
+        )
+        self._performance_worker: CancellableRenderWorker | None = None
+        self._performance_result: PerformanceResult | None = None
+        self._performance_checkpoint_path: Path | None = None
+        self._performance_progress_bridge = PerformanceProgressBridge(self)
+        self._performance_progress_bridge.updated.connect(
+            self._performance_progress_updated
+        )
         self._pending_export_destination: Path | None = None
         self._variation_counts: dict[str, int] = {}
         self._variation_origin_project: ReawarpProject | None = None
@@ -395,6 +427,24 @@ class MainWindow(QMainWindow):
             self._attention_gesture_remove_requested
         )
 
+        self.performance_page = PerformancePage(self)
+        self.performance_page.startRequested.connect(
+            self._performance_start_requested
+        )
+        self.performance_page.cancelRequested.connect(
+            self._performance_cancel_requested
+        )
+        self.performance_page.resumeRequested.connect(
+            self._performance_resume_requested
+        )
+        self.performance_page.promoteRequested.connect(
+            self._performance_promote_requested
+        )
+        self.performance_page.set_capabilities(
+            self._performance_policy_registry.available_profiles(),
+            self._performance_operation_registry.available_operations(),
+        )
+
         self.workspace_stack = QStackedWidget()
         # Keep the historical attribute as a small compatibility bridge for
         # code/tests that query the number of workspace pages.
@@ -410,6 +460,7 @@ class MainWindow(QMainWindow):
             self.attention_map_page,
             self.sound_object_page,
             self.arrangement_page,
+            self.performance_page,
         ):
             self.workspace_stack.addWidget(workspace)
 
@@ -447,6 +498,10 @@ class MainWindow(QMainWindow):
             (
                 "ARRANGEMENT EDITOR",
                 "Assemble frozen phrases, edit the form, print selected objects and finish the track.",
+            ),
+            (
+                "AUTONOMOUS PERFORMANCE",
+                "Configure bounded offline sessions, inspect deterministic decisions, checkpoint and promote outputs explicitly.",
             ),
         ]
         self.navigator = WorkspaceNavigator(
@@ -516,6 +571,16 @@ class MainWindow(QMainWindow):
                         ),
                     ],
                 ),
+                (
+                    "AUTONOMY",
+                    [
+                        (
+                            "Performance",
+                            "Configure, monitor and resume chemistry-directed autonomous performance sessions.",
+                            10,
+                        ),
+                    ],
+                ),
             ]
         )
         self.navigator.workspaceSelected.connect(self._set_workspace)
@@ -570,6 +635,8 @@ class MainWindow(QMainWindow):
         self.transport_bar.setVisible(index in (0, 2, 5, 7, 8))
 
     def _update_project_context(self) -> None:
+        if hasattr(self, "performance_page"):
+            self.performance_page.set_source_available(self.project is not None)
         if self.project is None:
             self.project_context.setText(
                 "NO COMPOSITION  ·  Generate a project to connect the production workspaces."
@@ -579,6 +646,208 @@ class MainWindow(QMainWindow):
             f"PROJECT READY  ·  {self.project.duration:.1f} s  ·  "
             f"{len(self.project.stems)} STEMS  ·  {self.project.sample_rate:,} Hz  ·  "
             f"SEED {self.project.config.seed}"
+        )
+
+    def register_performance_policy_provider(self, provider: Any) -> None:
+        """Register a chemistry-owned policy implementation before session start."""
+        self._performance_policy_registry.register(provider)
+        self.performance_page.set_capabilities(
+            self._performance_policy_registry.available_profiles(),
+            self._performance_operation_registry.available_operations(),
+        )
+
+    def register_performance_operation_provider(self, provider: Any) -> None:
+        """Register a production M43/M44 operation adapter explicitly."""
+        self._performance_operation_registry.register(provider)
+        self.performance_page.set_capabilities(
+            self._performance_policy_registry.available_profiles(),
+            self._performance_operation_registry.available_operations(),
+        )
+
+    def _performance_operation_in_progress(self) -> bool:
+        worker_names = (
+            "_worker",
+            "_export_worker",
+            "_variation_batch_worker",
+            "_variation_compare_worker",
+            "_m32_worker",
+            "_m33_print_worker",
+            "_phrase_batch_worker",
+            "_phrase_audition_worker",
+            "_phrase_compare_worker",
+            "_sound_object_worker",
+            "_fx_worker",
+            "_fx_variation_worker",
+            "_performance_worker",
+        )
+        return any(getattr(self, name, None) is not None for name in worker_names)
+
+    def _performance_start_requested(self, payload: dict[str, Any]) -> None:
+        if self._performance_operation_in_progress():
+            self.performance_page.set_error(
+                "Another offline operation is running. Finish or cancel it before starting a performance."
+            )
+            return
+        session_payload = dict(payload)
+        checkpoint_path = str(session_payload.pop("checkpoint_path", "")).strip()
+        session_id = "performance-" + secrets.token_hex(8)
+        session_payload["performance_id"] = session_id
+        source_project = None
+        if session_payload.get("source_mode") == "from_material":
+            if self.project is None:
+                self.performance_page.set_error(
+                    "Load a source project before starting from existing material."
+                )
+                return
+            source_project = clone_project(self.project, readonly=True)
+            session_payload["source_project_fingerprint"] = project_fingerprint(
+                source_project
+            )
+        else:
+            session_payload.pop("source_project_fingerprint", None)
+            session_payload.pop("source_project_revision", None)
+        try:
+            brief = PerformanceBrief.from_dict(session_payload)
+        except Exception as exc:
+            self.performance_page.set_error(f"Invalid performance brief: {exc}")
+            return
+        if not checkpoint_path:
+            checkpoint_path = str(
+                Path.home() / "Reawarp" / "performances" / session_id
+            )
+        self._performance_checkpoint_path = Path(checkpoint_path).expanduser()
+        self._performance_result = None
+        self.performance_page.set_initial_state(
+            PerformanceState(
+                performance_id=session_id,
+                status="validating",
+                locked_roles=brief.locked_roles,
+                pinned_motif_ids=brief.pinned_motif_ids,
+                frozen_phrase_ids=brief.frozen_phrase_ids,
+                source_project_fingerprint=brief.source_project_fingerprint,
+            )
+        )
+        bridge = self._performance_progress_bridge
+        runner = self._performance_runner
+        destination = str(self._performance_checkpoint_path)
+
+        def operation(cancel_event):
+            result = runner.run(
+                brief,
+                source_project=source_project,
+                checkpoint_path=destination,
+                cancel_event=cancel_event,
+                progress=lambda state, decision: bridge.updated.emit(
+                    state, decision
+                ),
+            )
+            # The runner has recorded a complete cancelled state and returns
+            # normally; clear only after it exits so the worker delivers it.
+            if result.state.status == "cancelled":
+                cancel_event.clear()
+            return result
+
+        worker = CancellableRenderWorker(operation)
+        self._performance_worker = worker
+        worker.signals.finished.connect(self._performance_finished)
+        worker.signals.error.connect(self._performance_failed)
+        self.performance_page.set_busy(
+            True,
+            f"Preparing {brief.profile} session · {brief.duration_seconds:.1f} seconds · "
+            f"checkpoint {self._performance_checkpoint_path}",
+        )
+        self.statusBar().showMessage("Autonomous performance running offline…")
+        QThreadPool.globalInstance().start(worker)
+
+    def _performance_resume_requested(self, checkpoint_path: str) -> None:
+        if self._performance_operation_in_progress():
+            self.performance_page.set_error(
+                "Another offline operation is running. Finish or cancel it before resuming."
+            )
+            return
+        destination = str(Path(checkpoint_path).expanduser())
+        self._performance_checkpoint_path = Path(destination)
+        self._performance_result = None
+        bridge = self._performance_progress_bridge
+        runner = self._performance_runner
+
+        def operation(cancel_event):
+            result = runner.resume(
+                destination,
+                cancel_event=cancel_event,
+                progress=lambda state, decision: bridge.updated.emit(
+                    state, decision
+                ),
+            )
+            if result.state.status == "cancelled":
+                cancel_event.clear()
+            return result
+
+        worker = CancellableRenderWorker(operation)
+        self._performance_worker = worker
+        worker.signals.finished.connect(self._performance_finished)
+        worker.signals.error.connect(self._performance_failed)
+        self.performance_page.set_busy(True, "Loading the last complete checkpoint…")
+        self.statusBar().showMessage("Resuming autonomous performance…")
+        QThreadPool.globalInstance().start(worker)
+
+    def _performance_cancel_requested(self) -> None:
+        if self._performance_worker is not None:
+            self._performance_worker.cancel()
+            self.performance_page.status.setText(
+                "Cancellation requested · the current operation will be discarded and the last committed state preserved."
+            )
+
+    def _performance_progress_updated(
+        self,
+        state: PerformanceState,
+        decision: PerformanceDecision | None,
+    ) -> None:
+        if hasattr(self, "performance_page"):
+            self.performance_page.set_state(state, decision)
+
+    def _performance_finished(self, result: object) -> None:
+        self._performance_worker = None
+        if not isinstance(result, PerformanceResult):
+            self.performance_page.set_error(
+                "Performance runner returned an unexpected result."
+            )
+            return
+        self._performance_result = result
+        self.performance_page.set_result(result)
+        self.statusBar().showMessage(
+            f"Performance {result.state.status} · {result.state.decision_index} decision(s) committed.",
+            10000,
+        )
+
+    def _performance_failed(self, message: str) -> None:
+        self._performance_worker = None
+        if str(message).startswith("CANCELLED:"):
+            self.performance_page.set_error(
+                "Performance worker cancelled. The last complete checkpoint remains available for resume."
+            )
+            self.statusBar().showMessage("Performance worker cancelled.", 8000)
+            return
+        self.performance_page.set_error(f"Performance failed: {message}")
+        self.statusBar().showMessage("Autonomous performance failed.", 8000)
+
+    def _performance_promote_requested(self) -> None:
+        result = self._performance_result
+        if result is None or result.state.status != "completed":
+            self.performance_page.set_error(
+                "Only a completed performance output can be promoted."
+            )
+            return
+        # Promotion is a deliberate action. A from-material source remains
+        # detached and untouched until this explicit confirmation by the user.
+        promoted = clone_project(result.project)
+        metadata = copy.deepcopy(promoted.metadata)
+        metadata["performance"] = result.record.to_dict()
+        promoted.metadata = metadata
+        self._render_finished(promoted)
+        self.statusBar().showMessage(
+            "Performance output promoted to the active project. The original source remains unchanged.",
+            12000,
         )
 
     def _build_generator_page(self) -> QWidget:
