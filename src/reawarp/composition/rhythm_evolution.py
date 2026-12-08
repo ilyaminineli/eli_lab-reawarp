@@ -369,7 +369,12 @@ class RhythmEvolutionService:
 
         # The provider may transform event content, but may not rewrite the
         # Score's meter/tempo/tuning/automation/planning structures.
-        output_plan = PhrasePlan.from_score(output)
+        try:
+            output_plan = PhrasePlan.from_score(output)
+        except (TypeError, ValueError, KeyError) as exc:
+            raise ValueError(
+                f"candidate phrase plan is invalid: {exc}"
+            ) from exc
         output_phrase = next(
             (item for item in output_plan.phrases if item.phrase_id == spec.phrase_id),
             None,

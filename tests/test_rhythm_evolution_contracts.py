@@ -131,7 +131,7 @@ def test_score_mutation_returns_deterministic_detached_lineage_candidate():
     assert provider.calls == 2
     assert first.candidate_id == second.candidate_id
     assert first.output_score.to_dict() == second.output_score.to_dict()
-    assert first.source_fingerprint == first.base_score_fingerprint
+    assert first.source_fingerprint == first.lineage["source_fingerprint"]
     assert first.changed_event_ids == ("lead-01",)
     assert first.preserved_event_ids == (
         "kick-01",

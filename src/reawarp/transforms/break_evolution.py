@@ -58,7 +58,7 @@ def _audio(value: Any, name: str) -> np.ndarray:
         raise ValueError(f"{name} cannot be empty")
     result = np.ascontiguousarray(samples, dtype=np.float32)
     if not np.isfinite(result).all():
-        raise ValueError(f"{name} must contain finite samples")
+        raise ValueError(f"{name} contains non-finite samples")
     return result
 
 
