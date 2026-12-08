@@ -70,3 +70,8 @@ The prototype intentionally changes timing, phrase grouping and silence before i
 The symbolic rupture grammar is now complemented by `src/reawarp/composition/break_genealogy.py`. The audio research layer uses the existing transient slicer to build source-frame regions, stable parent/child fragment IDs, basic transient descriptors and a source-audio fingerprint. Reassembly recipes support `cutup`, `fracture`, `stutter_return` and `reverse_call`, then render from those actual source regions while returning an output-to-source lineage map.
 
 This is a detached NumPy research prototype. It does not replace the production audio pipeline, own a source registry, or duplicate M44 candidate lifecycle. Structural tests cover frame boundaries, deterministic recipes, source immutability, recursive ancestry, stale-source rejection and mono/stereo handling. Perceptual success remains unverified until matched listening examples are rendered and reviewed. See [BREAK_GENEALOGY_AND_REASSEMBLY.md](BREAK_GENEALOGY_AND_REASSEMBLY.md).
+
+
+## CHEM-03 listening evidence workflow
+
+The source-break listening laboratory is implemented as `reawarp-break-lab`. It exports a common-level source reference and the four source-bound fragment reassemblies, plus an offline waveform/lineage report and an evaluation form that exports human listening notes. The experiment manifest records active-RMS matching, peak limits, source fingerprint, deterministic seeds and exact frame maps. This prepares the listening study; it does not claim any gesture has won perceptually. See [SOURCE_BREAK_LISTENING_LAB.md](SOURCE_BREAK_LISTENING_LAB.md).
