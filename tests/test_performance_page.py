@@ -1,0 +1,165 @@
+"""Qt tests for the M46 Performance workspace."""
+
+import os
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+from PySide6.QtWidgets import QApplication
+
+from reawarp.composition.performance import (
+    PerformanceDecision,
+    PerformanceState,
+)
+from reawarp.ui.pages.performance import PerformancePage
+
+
+def _app():
+    return QApplication.instance() or QApplication([])
+
+
+def test_performance_page_disables_start_without_chemistry_policy_and_operations():
+    _app()
+    page = PerformancePage()
+
+    assert page.start_button.isEnabled() is False
+    assert page.cancel_button.isEnabled() is False
+    assert page.promote_button.isEnabled() is False
+    assert "NONE REGISTERED" in page.profile_status.text()
+    assert "NONE REGISTERED" in page.operation_status.text()
+
+
+def test_performance_page_enables_start_only_when_selected_profile_and_operation_exist():
+    _app()
+    page = PerformancePage()
+    page.set_capabilities(("ORGANIC",), ("rhythm_evolution@1",))
+
+    assert page.start_button.isEnabled() is True
+    page.profile.setCurrentText("FRACTURED")
+    assert page.start_button.isEnabled() is False
+    page.profile.setCurrentText("ORGANIC")
+    assert page.start_button.isEnabled() is True
+
+
+def test_performance_page_requires_loaded_project_for_from_material():
+    _app()
+    page = PerformancePage()
+    page.set_capabilities(("ORGANIC",), ("rhythm_evolution@1",))
+
+    page.source_mode.setCurrentIndex(page.source_mode.findData("from_material"))
+    assert page.source_mode.currentData() == "from_scratch"
+    assert page.start_button.isEnabled() is True
+
+    page.set_source_available(True)
+    page.source_mode.setCurrentIndex(page.source_mode.findData("from_material"))
+    assert page.source_mode.currentData() == "from_material"
+    assert page.start_button.isEnabled() is True
+
+
+def test_performance_page_serializes_setup_with_bounds_and_constraints():
+    _app()
+    page = PerformancePage()
+    page.set_capabilities(("ORGANIC",), ("rhythm_evolution@1",))
+    page.title.setText("Fractured room")
+    page.profile.setCurrentText("ORGANIC")
+    page.duration.setValue(180.0)
+    page.bpm.setValue(132.5)
+    page.seed.setValue(90210)
+    page.chaos.setValue(0.8)
+    page.density.setValue(0.7)
+    page.mutation.setValue(0.6)
+    page.space.setValue(0.9)
+    page.pinned_motifs.setText("motif-a, motif-b")
+    page.frozen_phrases.setText("phrase-3")
+    locked = next(
+        page.locked_roles.item(index)
+        for index in range(page.locked_roles.count())
+        if page.locked_roles.item(index).data(256) == "kick"
+    )
+    from PySide6.QtCore import Qt
+    locked.setCheckState(Qt.CheckState.Checked)
+
+    payload = page.brief_payload()
+    payload["performance_id"] = "ui-session"
+
+    from reawarp.composition.performance import PerformanceBrief
+    brief = PerformanceBrief.from_dict(payload)
+
+    assert brief.duration_seconds == 180.0
+    assert brief.base_config["bpm"] == 132.5
+    assert brief.chaos == 0.8
+    assert brief.pinned_motif_ids == ("motif-a", "motif-b")
+    assert brief.frozen_phrase_ids == ("phrase-3",)
+    assert brief.locked_roles == ("kick",)
+
+
+def test_performance_page_displays_actual_state_and_decision_history():
+    _app()
+    page = PerformancePage()
+    state = PerformanceState(
+        performance_id="page-session",
+        revision=4,
+        status="generating",
+        current_section_id="section-2",
+        current_phrase_id="phrase-3",
+        position_beats="37/8",
+        decision_index=1,
+        decision_ids=("action-1",),
+    )
+    decision = PerformanceDecision(
+        performance_id="page-session",
+        action_id="action-1",
+        decision_index=1,
+        target_kind="phrase",
+        target_id="phrase-3",
+        operation="develop_phrase",
+        operation_version="1",
+        reason="Continue the phrase.",
+        source_revision=3,
+        source_fingerprint="a" * 64,
+        parameters={"amount": 0.2},
+        seed_stream="performance/section-2/phrase-3/develop",
+        seed=90210,
+        changed_dimensions=("rhythm",),
+        preserved_dimensions=("motif_identity",),
+    )
+
+    page.set_state(state, decision)
+
+    assert page.session_status.text() == "GENERATING"
+    assert page.position_status.text() == "37/8 beats"
+    assert page.section_status.text() == "section-2"
+    assert page.phrase_status.text() == "phrase-3"
+    assert page.decision_history.count() == 1
+    assert "develop_phrase@1" in page.decision_history.item(0).text()
+
+
+def test_performance_page_emits_start_cancel_resume_and_promote_actions(tmp_path):
+    _app()
+    page = PerformancePage()
+    page.set_capabilities(("ORGANIC",), ("rhythm_evolution@1",))
+    started = []
+    cancelled = []
+    resumed = []
+    promoted = []
+    page.startRequested.connect(started.append)
+    page.cancelRequested.connect(lambda: cancelled.append(True))
+    page.resumeRequested.connect(resumed.append)
+    page.promoteRequested.connect(lambda: promoted.append(True))
+
+    page.start_button.click()
+    assert len(started) == 1
+    assert started[0]["profile"] == "ORGANIC"
+
+    page.set_busy(True)
+    page.cancel_button.click()
+    assert cancelled == [True]
+
+    (tmp_path / "latest.json").write_text("{}", encoding="utf-8")
+    page.checkpoint_path.setText(str(tmp_path))
+    page.set_busy(False)
+    page.resume_button.click()
+    assert resumed == [str(tmp_path)]
+
+    page.promote_button.setEnabled(True)
+    page.promote_button.click()
+    assert promoted == [True]
