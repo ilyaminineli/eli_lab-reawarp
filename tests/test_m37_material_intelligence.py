@@ -5,10 +5,12 @@ from __future__ import annotations
 import json
 import wave
 from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
+from reawarp.library import features as feature_module
 from reawarp.library import store as store_module
 from reawarp.library.store import SampleLibrary
 
@@ -64,8 +66,12 @@ def test_index_persists_versioned_analysis_provenance(tmp_path, monkeypatch):
         assert provenance is not None
         assert provenance["schema_version"] == 1
         assert provenance["extractor"] == "reawarp.numpy"
-        assert provenance["extractor_version"] == "1"
+        assert provenance["extractor_version"] == "2"
         assert provenance["analysis_sample_rate"] == 22_050
+        assert provenance["analysis_config_sha256"] == feature_module.DEFAULT_ANALYSIS_CONFIG.fingerprint
+        assert provenance["analysis_config"]["spectral_frame_length"] == 2_048
+        assert provenance["analysis_config"]["spectral_hop_length"] == 1_024
+        assert provenance["analysis_config"]["transient_threshold"] == 0.20
         assert provenance["source_sha256"] == asset.sha256
         assert provenance["analysis_backends"] == ["numpy"]
 
@@ -113,7 +119,7 @@ def test_extractor_version_change_invalidates_cache(tmp_path, monkeypatch):
         refreshed = library.index_file(source)
         assert len(calls) == 2
         assert refreshed.features["spectral_centroid_hz"] == 1200.0
-        assert refreshed.analysis_provenance["extractor_version"] == "1"
+        assert refreshed.analysis_provenance["extractor_version"] == "2"
 
 
 def test_legacy_cache_without_provenance_is_reanalysed(tmp_path, monkeypatch):
@@ -155,3 +161,167 @@ def test_similarity_search_exposes_descriptor_evidence(tmp_path, monkeypatch):
         assert evidence["reference_asset_id"] == reference.asset_id
         assert evidence["interpretation"].startswith("descriptor proximity")
         assert evidence["dimensions"]["spectral_centroid_hz"] == 0.0
+        assert {
+            "duration_seconds",
+            "spectral_centroid_hz",
+            "spectral_flatness",
+            "spectral_rolloff85_hz",
+            "rms_dbfs",
+            "zero_crossing_rate",
+            "onset_density_per_second",
+            "onset_interval_cv",
+            "rhythm_histogram_l1",
+            "tempo_bpm",
+        }.issubset(evidence["dimensions"])
+
+
+def test_analysis_configuration_is_complete_and_fingerprint_stable():
+    config = feature_module.DEFAULT_ANALYSIS_CONFIG
+    payload = config.to_dict()
+    required = {
+        "analysis_sample_rate",
+        "spectral_frame_length",
+        "spectral_hop_length",
+        "spectral_max_frames",
+        "spectral_window",
+        "spectral_rolloff_fraction",
+        "spectral_epsilon",
+        "transient_threshold",
+        "transient_min_interval_ms",
+        "rhythm_histogram_bins",
+        "rhythm_cycle_beats",
+        "tempo_min_bpm",
+        "tempo_max_bpm",
+        "non_finite_audio_policy",
+        "optional_librosa_enabled",
+        "librosa_min_frames",
+        "librosa_hpss_kernel_size",
+        "librosa_hpss_power",
+        "librosa_hpss_margin",
+        "librosa_onset_fft_size",
+        "librosa_onset_hop_length",
+        "librosa_onset_backtrack",
+        "optional_backend_failure_policy",
+    }
+    assert required.issubset(payload)
+    assert len(config.fingerprint) == 64
+    assert config.fingerprint == feature_module.AudioAnalysisConfig().fingerprint
+
+
+def test_descriptor_configuration_change_invalidates_cache(tmp_path, monkeypatch):
+    source = _write_wave(tmp_path / "configuration.wav")
+    calls = []
+
+    def analyse(path):
+        calls.append(Path(path))
+        return _fake_analysis(path, centroid=800.0 + 100.0 * len(calls))
+
+    monkeypatch.setattr(store_module, "analyze_audio_file", analyse)
+    with SampleLibrary(":memory:") as library:
+        original = library.index_file(source)
+        row = library._connection.execute(
+            "SELECT metadata_json FROM assets WHERE asset_id = ?",
+            (original.asset_id,),
+        ).fetchone()
+        metadata = json.loads(row["metadata_json"])
+        metadata["analysis_provenance"]["analysis_config_sha256"] = "0" * 64
+        library._connection.execute(
+            "UPDATE assets SET metadata_json = ? WHERE asset_id = ?",
+            (json.dumps(metadata), original.asset_id),
+        )
+        library._connection.commit()
+
+        refreshed = library.index_file(source)
+        assert len(calls) == 2
+        assert refreshed.features["spectral_centroid_hz"] == 1000.0
+        assert refreshed.analysis_provenance["analysis_config_sha256"] == (
+            feature_module.DEFAULT_ANALYSIS_CONFIG.fingerprint
+        )
+
+
+def test_index_directory_indexes_mixed_assets_and_project_stems(tmp_path, monkeypatch):
+    root = tmp_path / "mixed-library"
+    root.mkdir()
+    loose = _write_wave(root / "loose.wav")
+    nested_dir = root / "field-recordings"
+    nested_dir.mkdir()
+    nested = _write_wave(nested_dir / "field.wav")
+
+    project_dir = root / "project-export"
+    stems_dir = project_dir / "stems"
+    stems_dir.mkdir(parents=True)
+    stem = _write_wave(stems_dir / "lead.wav")
+    # Project-owned audio not listed as a stem must not be double-indexed.
+    _write_wave(project_dir / "unlisted.wav")
+    (project_dir / "project.json").write_text(
+        json.dumps({"config": {"seed": 17}, "metadata": {}, "stems": ["lead"]}),
+        encoding="utf-8",
+    )
+
+    monkeypatch.setattr(store_module, "analyze_audio_file", _fake_analysis)
+    with SampleLibrary(":memory:") as library:
+        report = library.index_directory(root)
+        assert report["projects_indexed"] == 1
+        assert report["assets_indexed"] == 3
+        assert report["errors"] == []
+        indexed = [library.get_asset(asset_id) for asset_id in report.get("asset_ids", [])]
+        # index_directory reports counts; verify by canonical source paths instead.
+        assets = library._connection.execute(
+            "SELECT path, role, asset_type FROM assets ORDER BY path"
+        ).fetchall()
+        paths = {Path(row["path"]) for row in assets}
+        assert {loose.resolve(), nested.resolve(), stem.resolve()} == paths
+        assert project_dir.joinpath("unlisted.wav").resolve() not in paths
+        assert any(row["role"] == "lead" and row["asset_type"] == "stem" for row in assets)
+
+
+def test_index_sample_corpus_preserves_bundled_and_iro_manifest_identity(
+    tmp_path, monkeypatch
+):
+    from reawarp.samples import iro as iro_module
+
+    root = tmp_path / "samples"
+    drums = root / "Drums"
+    iro_folder = root / "Iro" / "sound-fx-211"
+    drums.mkdir(parents=True)
+    iro_folder.mkdir(parents=True)
+    bundled = _write_wave(drums / "kick.wav")
+    iro_audio = _write_wave(iro_folder / "texture.wav")
+    iro_record = SimpleNamespace(
+        path=iro_audio.resolve(),
+        asset_id="sound-fx-211:texture.wav",
+        role="event_texture",
+        family="metallic_swarm",
+        pack="sound-fx-211",
+        articulation="granulated",
+        seed=211,
+        midi_note=None,
+        source_feature_index=9,
+        metadata={"source_asset": "fixture", "transformation": "grain"},
+    )
+    monkeypatch.setattr(iro_module, "load_iro_assets", lambda: [iro_record])
+    monkeypatch.setattr(store_module, "analyze_audio_file", _fake_analysis)
+
+    with SampleLibrary(":memory:") as library:
+        report = library.index_sample_corpus(root)
+        assert report["discovered"] == 2
+        assert report["indexed"] == 2
+        assert report["errors"] == []
+        assets = {
+            Path(row["path"]): library.get_asset(row["asset_id"])
+            for row in library._connection.execute(
+                "SELECT path, asset_id FROM assets"
+            ).fetchall()
+        }
+        kick_asset = assets[bundled.resolve()]
+        iro_asset = assets[iro_audio.resolve()]
+        assert kick_asset.role == "kick"
+        assert "samples-corpus" in kick_asset.tags
+        assert iro_asset.role == "event_texture"
+        assert "pack-sound-fx-211" in iro_asset.tags
+        assert "family-metallic_swarm" in iro_asset.tags
+        assert iro_asset.metadata["pack"] == "sound-fx-211"
+        assert iro_asset.metadata["family"] == "metallic_swarm"
+        assert iro_asset.metadata["articulation"] == "granulated"
+        assert iro_asset.metadata["iro_asset_id"] == iro_record.asset_id
+        assert iro_asset.metadata["iro_source_feature_index"] == 9
