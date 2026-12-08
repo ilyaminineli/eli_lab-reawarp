@@ -17,7 +17,7 @@ from typing import Any, Mapping, Sequence
 import numpy as np
 
 SOUND_OBJECT_FORMAT = "eli_lab_reawarp_sound_object"
-SOUND_OBJECT_SCHEMA_VERSION = 1
+SOUND_OBJECT_SCHEMA_VERSION = 2
 LAYER_ROLES = frozenset({"transient", "body", "tail", "texture", "voice"})
 ENVELOPE_CURVES = frozenset({"linear", "exponential"})
 MODULATION_WAVES = frozenset({"sine", "triangle", "saw", "square"})
@@ -106,6 +106,7 @@ class SoundObjectSource:
     sample_rate: int = 48_000
     channels: int = 1
     source_model: str | None = None
+    source_parameters: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "source_id", _identifier(
@@ -130,6 +131,8 @@ class SoundObjectSource:
                                self.asset_sha256.casefold())
         elif not (self.source_model or "").strip():
             raise ValueError("procedural sources require source_model")
+        parameters = _json_object(self.source_parameters, "source_parameters")
+        object.__setattr__(self, "source_parameters", parameters)
         if self.asset_id is not None:
             object.__setattr__(self, "asset_id", _identifier(
                 self.asset_id, "asset_id"))
@@ -456,6 +459,26 @@ class SoundObjectPatch:
     def from_dict(cls, data: Mapping[str, Any]) -> "SoundObjectPatch":
         if data.get("format") not in {None, SOUND_OBJECT_FORMAT}:
             raise ValueError("file is not a Reawarp sound-object patch")
+        version = data.get("schema_version", 1)
+        if isinstance(version, bool) or not isinstance(version, int):
+            raise ValueError("sound-object schema_version must be an integer")
+        if version == 1:
+            # Explicit, lossless in-memory migration. Existing source/layer IDs,
+            # hashes and transformation records are copied without rewriting.
+            migrated = dict(data)
+            migrated_sources = []
+            for item in data.get("sources", ()):
+                source_record = dict(item)
+                source_record.setdefault("source_parameters", {})
+                migrated_sources.append(source_record)
+            migrated["sources"] = migrated_sources
+            migrated["schema_version"] = SOUND_OBJECT_SCHEMA_VERSION
+            data = migrated
+            version = SOUND_OBJECT_SCHEMA_VERSION
+        if version != SOUND_OBJECT_SCHEMA_VERSION:
+            raise ValueError(
+                f"unsupported sound-object schema version: {version}"
+            )
         return cls(
             patch_id=str(data["patch_id"]),
             name=str(data["name"]),
@@ -477,7 +500,7 @@ class SoundObjectPatch:
                 TransformationRecord.from_dict(item)
                 for item in data.get("transformations", ())
             ),
-            schema_version=int(data.get("schema_version", 1)),
+            schema_version=version,
         )
 
 

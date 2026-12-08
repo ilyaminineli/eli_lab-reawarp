@@ -294,37 +294,28 @@ def load_sound_object_sources(
             if record is not None:
                 transforms.append(record)
         else:
+            from reawarp.synthesis.procedural_sources import (
+                create_default_procedural_source_registry,
+            )
+
             seed = derive_sound_object_seed(
                 patch.seed, patch.patch_id, source.source_id
             )
-            rng = np.random.default_rng(seed)
-            time = np.arange(needed, dtype=np.float64) / patch.sample_rate
-            model = str(source.source_model or "").casefold()
-            frequency = float(patch.pitch_model.get("frequency_hz", 220.0))
-            noise = rng.normal(0.0, 1.0, needed)
-            if "impulse" in model or "noise" in model:
-                audio = noise * \
-                    np.exp(-time * (18.0 if "impulse" in model else 5.0))
-            elif any(word in model for word in ("modal", "reson", "sine")):
-                ratios = [
-                    float(item.get("ratio", 1.0))
-                    for item in patch.spectrum.get("partials", [])
-                ] or [1.0, 1.414, 2.17]
-                audio = np.sum(
-                    [
-                        np.sin(2 * np.pi * frequency *
-                               ratio * time) / (1 + index)
-                        for index, ratio in enumerate(ratios)
-                    ],
-                    axis=0,
-                )
-                if "tail" in model:
-                    audio *= np.exp(-time * 3.5)
-            else:
-                audio = noise * np.exp(-time * 1.5)
-            audio = np.asarray(audio, dtype=np.float32)
-            if source.channels == 2:
-                audio = np.column_stack((audio, audio))
+            rendered = create_default_procedural_source_registry().render(
+                str(source.source_model or ""),
+                frame_count=needed,
+                sample_rate=patch.sample_rate,
+                channels=source.channels,
+                seed=seed,
+                parameters=source.source_parameters,
+                context={
+                    "source_model": source.source_model,
+                    "pitch_model": patch.pitch_model,
+                    "spectrum": patch.spectrum,
+                },
+                cancel_event=cancel_event,
+            )
+            audio = rendered.audio
         if len(audio) < needed:
             audio = np.pad(
                 audio,

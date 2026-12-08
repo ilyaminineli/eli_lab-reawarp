@@ -1,4 +1,4 @@
-"""Regression coverage for the existing M31 sound-object v1 contract."""
+"""Regression coverage for M31 sound-object compatibility and M43 schema v2."""
 
 import numpy as np
 
@@ -53,18 +53,20 @@ def _legacy_patch_payload() -> dict:
         },
     )
     payload = patch.to_dict()
-    # Pre-registry v1 payloads may omit the schema marker.
+    # Recreate the pre-registry v1 payload, which had no recipe parameter field.
     payload.pop("schema_version")
+    for source in payload["sources"]:
+        source.pop("source_parameters", None)
     return payload
 
 
 def test_legacy_v1_sound_object_loads_and_renders_deterministically() -> None:
     patch = SoundObjectPatch.from_dict(_legacy_patch_payload())
 
-    assert patch.schema_version == 1
+    assert patch.schema_version == 2
     assert patch.source_identity_id == "source:m35-fixture"
     assert patch.processing_identity_id == "processing:modal-fixture"
-    assert patch.to_dict()["schema_version"] == 1
+    assert patch.to_dict()["schema_version"] == 2
 
     sources, transformations, asset_ids = load_sound_object_sources(
         patch, library=None
