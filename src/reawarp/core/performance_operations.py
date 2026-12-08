@@ -234,7 +234,7 @@ class PhraseDevelopmentOperation:
             "quality_weights": weights,
             "ranked_candidate_ids": list(ranking),
             "source_score_fingerprint": candidate_batch.base_score_fingerprint,
-            "frozen_score_fingerprint": freeze_record.frozen_score_fingerprint,
+            "frozen_score_fingerprint": freeze_record["frozen_score_fingerprint"],
         }
         metadata["performance_last_development"] = development_record
         metadata["event_count"] = len(legacy_events)
