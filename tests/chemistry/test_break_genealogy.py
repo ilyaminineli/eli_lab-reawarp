@@ -179,7 +179,7 @@ def test_reverse_call_adds_a_reversed_answer_from_the_same_source_region():
         source_fragment.source_start_frame:source_fragment.source_end_frame
     ][::-1]
     actual = result.audio[answer.start_frame:answer.end_frame]
-    np.testing.assert_allclose(actual, expected, atol=1e-6)
+    np.testing.assert_allclose(actual, expected * answer.gain, atol=1e-6)
 
 
 def test_reassembly_lineage_maps_every_placement_back_to_source_frames():
