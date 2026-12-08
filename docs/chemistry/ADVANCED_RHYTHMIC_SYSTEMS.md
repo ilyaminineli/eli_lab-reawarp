@@ -101,7 +101,7 @@ layers = (
 )
 
 result = build_polymetric_weave(0, 32, layers, seed=4312)
-print(result.alignment_period_beats)  # 140
+print(result.alignment_period_beats)  # 1400
 print(result.event_count)             # 115
 ~~~
 
