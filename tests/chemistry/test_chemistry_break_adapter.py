@@ -123,20 +123,16 @@ def test_break_adapter_rejects_fragment_selection_outside_declared_windows():
         provider.reassemble(
             source,
             8_000,
-            _spec(
-                mode="reverse_call",
-                output_frames=256,
-                fragment_ids=["fragment-3"],
-            ).__class__(
-                seed=417,
-                source_windows=((0, 128),),
-                max_output_frames=256,
-                recipe={
-                    "mode": "reverse_call",
-                    "output_frames": 256,
-                    "fragment_ids": ["fragment-3"],
-                },
-            ),
+            SimpleNamespace(
+            seed=417,
+            source_windows=((0, 128),),
+            max_output_frames=256,
+            recipe={
+                "mode": "reverse_call",
+                "output_frames": 256,
+                "fragment_ids": ["fragment-3"],
+            },
+        ),
         )
 
 

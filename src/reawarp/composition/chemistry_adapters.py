@@ -9,6 +9,7 @@ to import the strategy branch's production services before the PR is integrated.
 from __future__ import annotations
 
 import copy
+from dataclasses import replace
 from collections.abc import Mapping
 from typing import Any
 
@@ -167,12 +168,7 @@ class ChemistryRuptureProvider:
                 ),
             },
         }
-        return type(output)(**{
-            **output.__dict__,
-            "metadata": metadata,
-        }) if hasattr(output, "__dict__") else __import__(
-            "dataclasses"
-        ).replace(output, metadata=metadata)
+        return replace(output, metadata=metadata)
 
 
 class ChemistryBreakGenealogyProvider:
