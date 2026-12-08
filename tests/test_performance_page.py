@@ -306,3 +306,28 @@ def test_performance_page_exposes_audition_only_after_a_result_is_available():
     assert not page.audition_button.isEnabled()
     page.close()
 
+def test_performance_page_keeps_completed_output_auditionable_when_checkpoint_fails():
+    from types import SimpleNamespace
+
+    _app()
+    page = PerformancePage()
+    result = SimpleNamespace(
+        state=PerformanceState(
+            performance_id="uncheckpointed-session",
+            status="completed",
+            decision_index=2,
+            stop_reason="policy_complete",
+        ),
+        record=SimpleNamespace(decisions=()),
+        checkpoint_path=None,
+        checkpoint_error="OSError: [Errno 28] No space left on device",
+    )
+
+    page.set_result(result)
+
+    assert page.audition_button.isEnabled()
+    assert page.promote_button.isEnabled()
+    assert "checkpoint was NOT saved" in page.status.text()
+    assert "No space left on device" in page.status.text()
+    page.close()
+
