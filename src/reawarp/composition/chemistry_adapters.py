@@ -118,10 +118,12 @@ class ChemistryRuptureProvider:
     ) -> Any:
         self.validate_research_api()
         _cancel_rhythm(cancel_event, "start")
-        phrase, selected = _rhythm_scope(score, spec)
+        phrase, selected, in_scope = _rhythm_scope(score, spec)
         params = _parameters(spec.parameters, "rupture parameters")
+        # Protected anchors remain in the algorithm's context window but are
+        # excluded from the mutable set enforced by the M44 validator.
         source_events = tuple(
-            event for event in score.events if event.event_id in selected
+            event for event in score.events if event.event_id in in_scope
         )
         max_generated = int(
             params.get("max_generated_events", min(32, int(spec.max_event_count)))
@@ -140,7 +142,7 @@ class ChemistryRuptureProvider:
         _cancel_rhythm(cancel_event, "rupture generation")
         roles = set(spec.target_roles)
         retained = tuple(
-            event for event in score.events if event.event_id not in selected
+            event for event in score.events if event.event_id not in in_scope
         )
         output = _validated_rhythm_score(
             score,
