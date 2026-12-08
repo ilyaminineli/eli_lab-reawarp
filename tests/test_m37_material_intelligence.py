@@ -181,6 +181,9 @@ def test_analysis_configuration_is_complete_and_fingerprint_stable():
     config = feature_module.DEFAULT_ANALYSIS_CONFIG
     payload = config.to_dict()
     required = {
+        "schema_version",
+        "extractor_id",
+        "extractor_version",
         "analysis_sample_rate",
         "spectral_frame_length",
         "spectral_hop_length",
