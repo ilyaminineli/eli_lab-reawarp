@@ -367,7 +367,15 @@ class SampleLibrary:
             if isinstance(cached_provenance, dict)
             else ("numpy",)
         )
-        expected_provenance = analysis_provenance_for(digest, cached_backends)
+        expected_provenance = analysis_provenance_for(
+            digest,
+            cached_backends,
+            source_sample_rate=(
+                int(prior["source_sample_rate"])
+                if prior is not None
+                else None
+            ),
+        )
         cache_identity_keys = (
             "schema_version",
             "extractor",
@@ -379,6 +387,7 @@ class SampleLibrary:
             "analysis_backends",
             "backend_versions",
             "available_backends",
+            "analysis_io_backends",
         )
         cache_matches = (
             prior is not None
@@ -419,6 +428,7 @@ class SampleLibrary:
                     else analysis_provenance_for(
                         digest,
                         tuple(features.get("analysis_backends", ["numpy"])),
+                        source_sample_rate=source_rate,
                     )
                 ),
             }
