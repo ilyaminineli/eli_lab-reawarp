@@ -1,0 +1,89 @@
+# CHEM-03 — Source-Break Listening Laboratory
+
+**Status:** local research tool on \`chemistry\`  
+**Command:** \`reawarp-break-lab\`  
+**Implementation:** \`src/reawarp/composition/break_lab.py\` and \`src/reawarp/cli_break_lab.py\`
+
+## Purpose
+
+This lab turns one imported break into a controlled listening experiment. It exports the source reference beside four reassemblies of the same source material, makes the fragment map inspectable, and provides a place to record listening judgements.
+
+The five listens are:
+
+1. **Source reference** — original source order and timing; only a common playback gain is applied for output headroom.
+2. **Cutup** — opening and ending anchors remain fixed while the internal fragments are reordered.
+3. **Fracture** — the middle material forms two irregular clusters separated by intentional silence.
+4. **Stutter return** — one short, high-crest fragment becomes an uneven repeated gesture, followed by a gap and source return.
+5. **Reverse call** — an original fragment is answered by its reversed form.
+
+These are not five presets generated from scratch. The four transformations all refer to the same detected source genealogy.
+
+## Run it
+
+Install the project in editable mode with its normal development dependencies:
+
+\`\`\`powershell
+python -m pip install -e ".[dev]"
+\`\`\`
+
+Then render a lab from a PCM WAV source:
+
+\`\`\`powershell
+reawarp-break-lab "path/to/source-break.wav" --output-dir "output/break-lab/source-break" --seed 4312
+\`\`\`
+
+The lab accepts mono or stereo PCM WAV input. It does not currently depend on SoundFile; the repository's WAV reader and writer are used. It requires at least four detected leaf fragments because all four modes must be rendered from the same source analysis.
+
+Useful adjustments:
+
+\`\`\`powershell
+reawarp-break-lab "source-break.wav" --output-dir "output/break-lab/source-break" --threshold 0.14 --min-interval-ms 22 --gap-ms 26 --stutter-repeats 5 --peak-ceiling-dbfs -1 --seed 4312
+\`\`\`
+
+If transient detection finds fewer than four regions, first try a lower \`--threshold\` or \`--min-interval-ms\`. Inspect the fragment map before interpreting the reassembly comparison. A fragment boundary is a signal-analysis decision, not a guarantee that a musical hit was isolated perfectly.
+
+## Output folder
+
+The run writes:
+
+| File | Contents |
+|---|---|
+| \`source_reference.wav\` | Reference with common playback gain only |
+| \`01_cutup.wav\` | Source-fragment cutup |
+| \`02_fracture.wav\` | Clustered rupture with deliberate gaps |
+| \`03_stutter_return.wav\` | Uneven micro-fragment repetition and return |
+| \`04_reverse_call.wav\` | Fragment call and reversed answer |
+| \`manifest.json\` | Source fingerprint, analysis settings, recipes, exact frame ranges, lineage, and level report |
+| \`index.html\` | Offline listening and visual experiment page |
+
+Open \`index.html\` in a browser. It contains audio players for all five WAVs, source waveform boundaries, fragment descriptors, each reassembly's output-to-source placement map, and an evaluation form. Export the form as \`listening_evaluation.json\`; it records the source fingerprint and seed so the notes can be associated with the exact experiment.
+
+## Level matching method
+
+The lab uses **active-frame RMS matching**. For each buffer, it measures per-frame RMS and excludes near-silent frames relative to the loudest frame. This avoids measuring deliberate gaps as a reduction in musical level and then compensating by making the remaining fragments louder.
+
+The source reference and all four variants share a common target active RMS. The source reference may receive a common attenuation if its peak exceeds the configured ceiling. Variants are adjusted toward that target, subject to:
+- a configurable sample-peak ceiling (default \`-1 dBFS\`);
+- a maximum makeup-gain limit (default \`+12 dB\`).
+
+The manifest reports pre- and post-match active RMS, sample peak, crest factor, applied gain and any peak/makeup limitation. A track marked \`peak-limited\` or \`makeup-limited\` did not reach the exact reference active RMS. Do not describe such a comparison as perfectly level matched; review its reported delta or change the source/limits.
+
+This is sample-peak protection, not true-peak metering or a loudness-standard LUFS measurement. No limiter is inserted, and the sample dynamics are not compressed.
+
+## Listening rubric
+
+Rate each transformation from 1 (weak / unclear) to 5 (compelling / clear):
+
+- **Source identity:** does it still feel related to the source break?
+- **Rupture intention:** does the disruption feel composed rather than arbitrary?
+- **Rhythmic character:** does it produce a distinctive phrase or breakcore gesture?
+- **Negative space:** do gaps and returns contribute to the groove?
+- **Overall compellingness:** would you keep or develop this transformation?
+
+Use free-text notes to describe what happened in listening terms: recognisable hits, groove shift, energy, surprise, awkward cut, compelling return, loss of source identity, and so on. A score is not a substitute for those observations.
+
+Compare at the same playback level and in the same arrangement context. The four rendered files may have different durations; do not time-stretch them merely to force equal lengths, since that would change the musical experiment.
+
+## Current boundary
+
+This is a local analysis and listening aid, not a production UI, project format, source registry or M44 candidate service. It does not yet test overlapping fragment layers, crossfades, multi-break genealogy, automatic role labels or high-quality time stretching. Those decisions are intentionally deferred until the first listening evidence is available.
