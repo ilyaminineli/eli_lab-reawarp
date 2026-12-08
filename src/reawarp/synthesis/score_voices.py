@@ -30,13 +30,10 @@ from reawarp.synthesis.instruments import (
 from reawarp.synthesis.profiles import (
     AUTO_HAT_PROFILES,
     AUTO_KICK_PROFILES,
-    AUTO_MELODY_PROFILES,
     AUTO_SNARE_PROFILES,
     HAT_PROFILES,
     KICK_PROFILES,
-    MELODY_PROFILES,
     SNARE_PROFILES,
-    SUBTRACTIVE_VOICES,
     automatic_melody_profile_choices,
     melody_profile_catalogue_for_palette,
     select_profile_name,
