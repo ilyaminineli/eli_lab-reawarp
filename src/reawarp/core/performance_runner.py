@@ -795,9 +795,21 @@ class PerformanceRunner:
                     )
                 candidate_project = execution.project
                 candidate_fingerprint = project_fingerprint(candidate_project)
+                applied_parameters = dict(decision.parameters)
+                operation_diagnostics = dict(execution.diagnostics or {})
+                for source_key, record_key in (
+                    ("quality_metrics", "selected_quality_metrics"),
+                    ("quality_weights", "selected_quality_weights"),
+                    ("ranked_candidate_ids", "ranked_candidate_ids"),
+                    ("transformation", "selected_transformation"),
+                ):
+                    value = operation_diagnostics.get(source_key)
+                    if value is not None:
+                        applied_parameters[record_key] = value
                 applied = replace(
                     decision,
                     outcome="applied",
+                    parameters=applied_parameters,
                     candidate_ids=(
                         execution.candidate_ids or decision.candidate_ids
                     ),
