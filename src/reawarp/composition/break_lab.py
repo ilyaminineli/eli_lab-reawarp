@@ -272,18 +272,20 @@ function createTrack(track,trackIndex) {
   const card=document.createElement("article");card.className="panel track";
   const head=document.createElement("div");head.className="track-head";
   const title=document.createElement("div");
-  title.innerHTML="<div class=\\"track-title\\">"+track.label+"</div><div class=\\"muted\\" style=\\"font-size:11px\\">"+track.description+"</div>";
+  const trackTitle=document.createElement("div");trackTitle.className="track-title";trackTitle.textContent=track.label;
+  const trackDescription=document.createElement("div");trackDescription.className="muted";trackDescription.style.fontSize="11px";trackDescription.textContent=track.description;
+  title.append(trackTitle,trackDescription);
   const meta=document.createElement("div");meta.className="track-meta";meta.textContent=track.duration_seconds.toFixed(3)+" s";
   head.append(title,meta);card.append(head);
   const canvas=document.createElement("canvas");canvas.className="wave";canvas.dataset.trackIndex=String(trackIndex);canvas.setAttribute("aria-label",track.label+" waveform and fragment placements");card.append(canvas);
   const audio=document.createElement("audio");audio.controls=true;audio.preload="none";audio.src=track.filename;card.append(audio);
   const stats=document.createElement("div");stats.className="metrics";
-  stats.innerHTML=[
+  [
     ["Active RMS",track.level.active_rms_dbfs.toFixed(1)+" dBFS"],
     ["Peak",track.level.peak_dbfs.toFixed(1)+" dBFS"],
     ["Gain",track.level.gain_db.toFixed(2)+" dB"],
     ["Level Δ",track.level.level_delta_db.toFixed(2)+" dB"]
-  ].map(function(pair){return "<div class=\\"metric\\"><b>"+pair[1]+"</b><span>"+pair[0]+"</span></div>";}).join("");
+  ].forEach(function(pair){const metric=document.createElement("div");metric.className="metric";const value=document.createElement("b");value.textContent=pair[1];const label=document.createElement("span");label.textContent=pair[0];metric.append(value,label);stats.append(metric);});
   card.append(stats);
   const note=document.createElement("div");note.className="chips";
   const tag=document.createElement("span");tag.className="chip";tag.textContent=track.level.match_status+(track.level.peak_limited?" · peak ceiling":"");note.append(tag);
@@ -293,8 +295,10 @@ function createTrack(track,trackIndex) {
 LAB.tracks.forEach(function(track,index){createTrack(track,index);});
 const sourceTrack=LAB.tracks[0];
 $("source-map").dataset.trackIndex="0";$("source-map").dataset.fragments="true";drawWave($("source-map"),sourceTrack,true);
-$("fragment-legend").innerHTML=LAB.fragments.map(function(f,i){return "<span><i class=\\"dot\\" style=\\"background:"+COLORS[i%COLORS.length]+"\\"></i>"+f.short_id+"</span>";}).join("");
-$("fragment-table").innerHTML=LAB.fragments.map(function(f){return "<tr><td><code>"+f.short_id+"</code></td><td>"+f.source_start_frame.toLocaleString()+"–"+f.source_end_frame.toLocaleString()+"</td><td>"+f.duration_ms.toFixed(1)+" ms</td><td>"+(f.depth>1?"child · ":"")+f.split_method+"</td><td>"+f.rms.toFixed(3)+"</td><td>"+f.crest_factor.toFixed(2)+"</td></tr>";}).join("");
+LAB.fragments.forEach(function(f,i){const span=document.createElement("span"),dot=document.createElement("i");dot.className="dot";dot.style.background=COLORS[i%COLORS.length];span.append(dot,document.createTextNode(f.short_id));$("fragment-legend").append(span);});
+
+LAB.fragments.forEach(function(f){const row=document.createElement("tr");[f.short_id,f.source_start_frame.toLocaleString()+"–"+f.source_end_frame.toLocaleString(),f.duration_ms.toFixed(1)+" ms",(f.depth>1?"child · ":"")+f.split_method,f.rms.toFixed(3),f.crest_factor.toFixed(2)].forEach(function(value,index){const cell=document.createElement("td");if(index===0){const code=document.createElement("code");code.textContent=value;cell.append(code);}else{cell.textContent=value;}row.append(cell);});$("fragment-table").append(row);});
+
 const lineageRoot=$("lineage-maps");
 LAB.tracks.slice(1).forEach(function(track){
   const panel=document.createElement("div");panel.className="panel";
@@ -327,7 +331,8 @@ LAB.tracks.slice(1).forEach(function(track){
     const row=document.createElement("div");row.className="score-row";
     const l=document.createElement("label");l.textContent=label;l.title=help;
     const s=document.createElement("select");s.dataset.mode=track.mode;s.dataset.key=key;
-    s.innerHTML="<option value=\\"\\">—</option>"+[1,2,3,4,5].map(function(n){return "<option value=\\""+n+"\\">"+n+"</option>";}).join("");
+    s.append(new Option("—",""));[1,2,3,4,5].forEach(function(n){s.append(new Option(String(n),String(n)));});
+
     s.addEventListener("change",function(){scoreState[track.mode][key]=s.value===""?null:Number(s.value);});
     row.append(l,s);card.append(row);
   });
