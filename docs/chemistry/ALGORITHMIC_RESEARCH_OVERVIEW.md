@@ -63,3 +63,10 @@ The prototype returns MusicalEvent values and diagnostics. It does not mutate a 
 The first CHEM-03 prototype is in src/reawarp/composition/rupture_research.py. It adds four source-bound, serializable phrase gestures: shatter, burst_gap, stutter_return, and collapse. These are symbolic Score-event transformations with exact rational timing, protected anchors, deterministic child-event lineage, stale-source checks and generated-event budgets.
 
 The prototype intentionally changes timing, phrase grouping and silence before increasing event count. It does not yet rewrite audio buffers or claim perceptual success; matched-context rendering and listening remain required.
+
+
+## CHEM-03 extension — Source-break genealogy
+
+The symbolic rupture grammar is now complemented by `src/reawarp/composition/break_genealogy.py`. The audio research layer uses the existing transient slicer to build source-frame regions, stable parent/child fragment IDs, basic transient descriptors and a source-audio fingerprint. Reassembly recipes support `cutup`, `fracture`, `stutter_return` and `reverse_call`, then render from those actual source regions while returning an output-to-source lineage map.
+
+This is a detached NumPy research prototype. It does not replace the production audio pipeline, own a source registry, or duplicate M44 candidate lifecycle. Structural tests cover frame boundaries, deterministic recipes, source immutability, recursive ancestry, stale-source rejection and mono/stereo handling. Perceptual success remains unverified until matched listening examples are rendered and reviewed. See [BREAK_GENEALOGY_AND_REASSEMBLY.md](BREAK_GENEALOGY_AND_REASSEMBLY.md).
