@@ -57,8 +57,8 @@ def test_review_dialog_exposes_provenance_and_decision_rationale():
     assert "Selected: candidate-b" in details
     assert "Decision budget reached" in details
     assert "Keep the opening motif intact" in details
-    assert "SOURCE" in dialog.summary.text()
-    assert "DEVELOPED CANDIDATE" in dialog.summary.text()
+    assert dialog.source_summary.text().startswith("SOURCE")
+    assert dialog.candidate_summary.text().startswith("DEVELOPED CANDIDATE")
     dialog.close()
 
 
