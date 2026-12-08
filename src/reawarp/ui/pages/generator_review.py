@@ -50,12 +50,12 @@ class GeneratorDevelopmentReviewDialog(QDialog):
         self.summary.setObjectName("muted")
         root.addWidget(self.summary)
 
-        source_project_label = self._project_summary("SOURCE", source_project)
-        candidate_project_label = self._project_summary(
+        self.source_summary = self._project_summary("SOURCE", source_project)
+        self.candidate_summary = self._project_summary(
             "DEVELOPED CANDIDATE", result.project
         )
-        root.addWidget(source_project_label)
-        root.addWidget(candidate_project_label)
+        root.addWidget(self.source_summary)
+        root.addWidget(self.candidate_summary)
 
         self.details = QPlainTextEdit()
         self.details.setReadOnly(True)
