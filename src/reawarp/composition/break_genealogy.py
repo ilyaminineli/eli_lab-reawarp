@@ -17,7 +17,7 @@ from typing import Any, Sequence
 import numpy as np
 
 from reawarp.core.random_streams import derive_seed
-from reawarp.transforms.analysis import AudioSlice, auto_slice
+from reawarp.transforms.analysis import auto_slice
 
 BREAK_GENEALOGY_ALGORITHM_ID = "break_fragment_genealogy"
 BREAK_GENEALOGY_ALGORITHM_VERSION = 1
