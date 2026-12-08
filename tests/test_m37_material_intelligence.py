@@ -72,6 +72,8 @@ def test_index_persists_versioned_analysis_provenance(tmp_path, monkeypatch):
         assert provenance["analysis_config"]["spectral_frame_length"] == 2_048
         assert provenance["analysis_config"]["spectral_hop_length"] == 1_024
         assert provenance["analysis_config"]["transient_threshold"] == 0.20
+        assert provenance["available_backends"]["numpy"] == np.__version__
+        assert "librosa" in provenance["available_backends"]
         assert provenance["source_sha256"] == asset.sha256
         assert provenance["analysis_backends"] == ["numpy"]
 
@@ -393,3 +395,32 @@ def test_library_evidence_formatter_explains_descriptor_proximity():
     assert "centroid: Δ 230.000 Hz" in text
     assert "tempo: Δ 4.000 BPM" in text
     assert "config aaaaaaaaaaaa" in text
+
+
+def test_optional_backend_installation_invalidates_numpy_only_cache(
+    tmp_path, monkeypatch
+):
+    source = _write_wave(tmp_path / "optional-backend.wav")
+    calls = []
+
+    def analyse(path):
+        calls.append(Path(path))
+        return _fake_analysis(path)
+
+    monkeypatch.setattr(store_module, "analyze_audio_file", analyse)
+    with SampleLibrary(":memory:") as library:
+        first = library.index_file(source)
+        assert first.analysis_provenance["available_backends"]["librosa"] is None
+
+        original_version = feature_module.package_metadata.version
+
+        def installed_version(distribution):
+            if distribution == "librosa":
+                return "0.10.test"
+            return original_version(distribution)
+
+        monkeypatch.setattr(feature_module.package_metadata, "version", installed_version)
+        refreshed = library.index_file(source)
+
+        assert len(calls) == 2
+        assert refreshed.analysis_provenance["available_backends"]["librosa"] == "0.10.test"
