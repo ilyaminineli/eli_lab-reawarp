@@ -28,9 +28,14 @@ _ROLE_TOKENS = {
         "808_bass",
         "synth_bass",
         "sub_bass",
+        "sub_kick",
+        "bass_drum",
     ),
     "snare": ("snare", "clap", "rim"),
-    "hat": ("hihat", "hi_hat", "hat", "cymbal", "ride", "crash"),
+    "hat": (
+        "hihat", "hi_hat", "closed_hat", "open_hat", "hat",
+        "cymbal", "ride", "crash",
+    ),
 }
 
 _PREFERRED_NAMES = {
@@ -81,8 +86,16 @@ def classify_sample_role(path: str | Path) -> str | None:
     parts = [part.casefold() for part in source.parts]
     if any(part == "breaks" or part.startswith("breaks") for part in parts):
         return "break"
+    # IRO and user-organised packs often encode the instrument in a parent
+    # directory rather than the basename. Consider the short relative path,
+    # but keep the match token-based so generic "bass" folders do not become
+    # kick banks accidentally.
+    path_hint = "_".join(
+        part.casefold().replace("-", "_").replace(" ", "_")
+        for part in source.parts[-4:]
+    )
     stem = source.stem.casefold().replace("-", "_").replace(" ", "_")
-    name = f"{stem}_{source.suffix.casefold()}"
+    name = f"{path_hint}_{stem}_{source.suffix.casefold()}"
     for role, tokens in _ROLE_TOKENS.items():
         if any(token in name for token in tokens):
             return role
