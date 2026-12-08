@@ -351,3 +351,40 @@ def test_runner_persists_selected_phrase_candidate_and_quality_history(small_pro
     assert result.state.recent_operations[-1]["quality_metrics"][
         "anchor_continuity"
     ] == 0.9
+
+
+def test_checkpoint_storage_failure_does_not_discard_completed_render(small_project):
+    class FullDiskCheckpointStore:
+        def __init__(self):
+            self.calls = 0
+
+        def save(self, *args, **kwargs):
+            self.calls += 1
+            raise OSError(28, "No space left on device")
+
+    operation = TickOperation()
+    backend, _engine = _backend(small_project, operation)
+    checkpoint_store = FullDiskCheckpointStore()
+    runner = PerformanceRunner(
+        _director(),
+        backend,
+        checkpoint_store=checkpoint_store,
+        checkpoint_interval=1,
+    )
+
+    result = runner.run(
+        _brief(),
+        checkpoint_path="unwritable-performance-checkpoint",
+    )
+
+    assert operation.calls == 1
+    assert result.state.status == "completed"
+    assert result.state.decision_index == 1
+    assert result.project.stems["kick"][0, 0] == np.float32(0.125)
+    assert result.checkpoint_path is None
+    assert "No space left on device" in result.checkpoint_error
+    assert result.record.diagnostics["checkpoint_error"] == result.checkpoint_error
+    # An intermediate failure disables further writes for this session, so
+    # finalisation cannot obscure the completed render with a second ENOSPC.
+    assert checkpoint_store.calls == 1
+
