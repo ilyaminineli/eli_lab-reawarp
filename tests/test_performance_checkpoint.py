@@ -182,3 +182,54 @@ def test_new_state_at_same_revision_publishes_a_distinct_checkpoint(
     _, restored_state, restored_record = store.load_latest(root)
     assert restored_state == completed_state
     assert restored_record == completed_record
+
+def test_checkpoint_store_keeps_only_latest_snapshot_and_omits_derived_master(
+    small_project, tmp_path
+) -> None:
+    _, state, record = _checkpoint_inputs(small_project)
+    store = PerformanceCheckpointStore()
+    root = tmp_path / "performance"
+
+    first = store.save(small_project, state, record, root)
+    assert not (first / "project" / "master.wav").exists()
+
+    next_state = replace(state, revision=state.revision + 1)
+    next_record = replace(record, state=next_state)
+    second = store.save(small_project, next_state, next_record, root)
+
+    assert second != first
+    assert second.is_dir()
+    assert not first.exists()
+    assert list((root / "checkpoints").glob("revision-*")) == [second]
+    _, restored_state, restored_record = store.load_latest(root)
+    assert restored_state == next_state
+    assert restored_record == next_record
+
+
+def test_checkpoint_space_preflight_preserves_last_complete_checkpoint(
+    small_project, tmp_path, monkeypatch
+) -> None:
+    from types import SimpleNamespace
+
+    _, state, record = _checkpoint_inputs(small_project)
+    store = PerformanceCheckpointStore()
+    root = tmp_path / "performance"
+    first = store.save(small_project, state, record, root)
+
+    next_state = replace(state, revision=state.revision + 1)
+    next_record = replace(record, state=next_state)
+    monkeypatch.setattr(
+        "reawarp.core.performance_checkpoint.shutil.disk_usage",
+        lambda _path: SimpleNamespace(total=100, used=99, free=1),
+    )
+
+    with pytest.raises(OSError, match="insufficient free space"):
+        store.save(small_project, next_state, next_record, root)
+
+    assert first.is_dir()
+    assert not (root / "latest.json").read_text(encoding="utf-8") == ""
+    _, restored_state, restored_record = store.load_latest(root)
+    assert restored_state == state
+    assert restored_record == record
+    assert list((root / "checkpoints").glob("revision-*")) == [first]
+
