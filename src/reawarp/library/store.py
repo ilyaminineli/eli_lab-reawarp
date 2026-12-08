@@ -362,7 +362,12 @@ class SampleLibrary:
             else {}
         )
         cached_provenance = cached_metadata.get("analysis_provenance")
-        expected_provenance = analysis_provenance_for(digest, ("numpy",))
+        cached_backends = (
+            tuple(cached_provenance.get("analysis_backends", ("numpy",)))
+            if isinstance(cached_provenance, dict)
+            else ("numpy",)
+        )
+        expected_provenance = analysis_provenance_for(digest, cached_backends)
         cache_identity_keys = (
             "schema_version",
             "extractor",
@@ -371,6 +376,8 @@ class SampleLibrary:
             "analysis_sample_rate",
             "analysis_config",
             "analysis_config_sha256",
+            "analysis_backends",
+            "backend_versions",
         )
         cache_matches = (
             prior is not None
@@ -394,9 +401,6 @@ class SampleLibrary:
             analysis_rate = int(source_info["analysis_sample_rate"])
             features = descriptors.to_dict()
             duration = float(descriptors.duration_seconds)
-            expected_provenance["analysis_backends"] = list(
-                features.get("analysis_backends", ["numpy"])
-            )
 
         normalized_tags = set(self._normalize_tags(tags))
         normalized_tags.add(asset_type.casefold())
