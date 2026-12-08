@@ -1274,7 +1274,7 @@ class MainWindow(QMainWindow):
         self.sample_library_note.setObjectName("muted")
         self.sample_library_note.setWordWrap(True)
         source_form.addRow(self.sample_library_note)
-        voices_layout.addWidget(source_group)
+        voices_layout.addWidget(percussion_source_group)
 
         automation_group = QGroupBox("DRUM PART AUTOMATION")
         automation_form = QFormLayout(automation_group)
