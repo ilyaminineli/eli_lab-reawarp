@@ -369,42 +369,10 @@ class RhythmEvolutionService:
 
         # The provider may transform event content, but may not rewrite the
         # Score's meter/tempo/tuning/automation/planning structures.
-        try:
-            output_plan = PhrasePlan.from_score(output)
-        except (TypeError, ValueError, KeyError) as exc:
-            raise ValueError(
-                f"candidate phrase plan is invalid: {exc}"
-            ) from exc
-        output_phrase = next(
-            (item for item in output_plan.phrases if item.phrase_id == spec.phrase_id),
-            None,
-        )
-        if output_phrase is None:
-            raise ValueError("rhythm mutation output removed the target phrase plan")
-        if (
-            output_phrase.start_beats != phrase.start_beats
-            or output_phrase.end_beats != phrase.end_beats
-            or output_phrase.roles != phrase.roles
-            or output_phrase.motif_ids != phrase.motif_ids
-        ):
-            raise ValueError("rhythm mutation changed protected phrase identity or boundaries")
-
-        # Restore canonical phrase membership, adding generated events and
-        # removing any target events that the provider intentionally deleted.
-        resulting_phrase_ids = tuple(
-            event.event_id
-            for event in output.events
-            if (
-                event.event_id in phrase_event_ids
-                or event.event_id in (set(output_events) - set(source_events))
-            )
-            and (
-                event.event_id not in target_event_ids
-                or event.event_id in output_events
-            )
-        )
-        # Existing events in the target phrase are still members regardless
-        # of role; event ids deleted by the provider are removed.
+        # Rebuild target phrase membership from the provider's actual event
+        # output. This allows legitimate fragmentation/dropout operations to
+        # remove target events without requiring chemistry to rewrite M28
+        # metadata or compromise the canonical phrase identity.
         resulting_phrase_ids = tuple(
             event.event_id
             for event in output.events
@@ -428,6 +396,28 @@ class RhythmEvolutionService:
         metadata = copy.deepcopy(source_score.metadata)
         updated_score = replace(output, metadata=metadata)
         updated_score = updated_plan.attach_to_score(updated_score)
+        try:
+            validated_plan = PhrasePlan.from_score(updated_score)
+        except (TypeError, ValueError, KeyError) as exc:
+            raise ValueError(
+                f"candidate phrase plan is invalid after membership rebuild: {exc}"
+            ) from exc
+        validated_phrase = next(
+            (
+                item for item in validated_plan.phrases
+                if item.phrase_id == spec.phrase_id
+            ),
+            None,
+        )
+        if validated_phrase is None or (
+            validated_phrase.start_beats != phrase.start_beats
+            or validated_phrase.end_beats != phrase.end_beats
+            or validated_phrase.roles != phrase.roles
+            or validated_phrase.motif_ids != phrase.motif_ids
+        ):
+            raise ValueError(
+                "rhythm mutation changed protected phrase identity or boundaries"
+            )
 
         mutation_record = {
             "schema_version": 1,
