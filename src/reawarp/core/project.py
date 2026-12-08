@@ -219,7 +219,7 @@ class ReawarpProject:
                     output / "candidates" / safe_id,
                     bit_depth=bit_depth,
                     include_stems=True,
-                    include_master=True,
+                    include_master=include_master,
                     asset_policy=asset_policy,
                     cancel_event=cancel_event,
                     _include_variations=False,
