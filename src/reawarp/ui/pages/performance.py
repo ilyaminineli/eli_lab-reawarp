@@ -87,7 +87,7 @@ class PerformancePage(QWidget):
         self.source_mode = QComboBox()
         self.source_mode.addItem("FROM SCRATCH", "from_scratch")
         self.source_mode.addItem("FROM EXISTING PROJECT", "from_material")
-        self.source_mode.currentIndexChanged.connect(self._update_readiness)
+        self.source_mode.currentIndexChanged.connect(self._source_mode_changed)
         session_form.addRow("Source mode", self.source_mode)
 
         self.profile = QComboBox()
@@ -298,6 +298,21 @@ class PerformancePage(QWidget):
             self.capabilities_status.setText(
                 "Policy and execution providers are registered. Session start is enabled when source requirements are met."
             )
+        self._update_readiness()
+
+    def _source_mode_changed(self, *_args: Any) -> None:
+        """Prevent an unavailable from-material mode being selected."""
+        if (
+            self.source_mode.currentData() == "from_material"
+            and not self._source_available
+        ):
+            scratch_index = self.source_mode.findData("from_scratch")
+            if scratch_index >= 0:
+                self.source_mode.setCurrentIndex(scratch_index)
+                self.status.setText(
+                    "Load a project before starting from existing material."
+                )
+                return
         self._update_readiness()
 
     def set_source_available(self, available: bool) -> None:
