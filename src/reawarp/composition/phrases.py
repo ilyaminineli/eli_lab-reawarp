@@ -924,21 +924,16 @@ def _transform_events(
         # leaves its tail beyond the phrase boundary.
         shift = Fraction(1, 2)
         output = []
-        clipped_duration_ids: list[str] = []
         for event in source:
-            duration = min(event.duration_beats, span)
-            if duration != event.duration_beats:
-                clipped_duration_ids.append(event.event_id)
             shifted_offset = (
                 event.onset_beats - phrase.start_beats + shift
             ) % span
-            latest_safe_offset = span - duration
+            latest_safe_offset = span - event.duration_beats
             safe_offset = min(shifted_offset, latest_safe_offset)
             output.append(
                 replace(
                     event,
                     onset_beats=phrase.start_beats + safe_offset,
-                    duration_beats=duration,
                 )
             )
 
@@ -969,7 +964,7 @@ def _transform_events(
                 "development_policy": policy,
                 "shift_beats": "1/2",
                 "boundary_policy": "clamp_onset_to_fit_event_duration",
-                "clipped_duration_event_ids": clipped_duration_ids,
+                "event_durations_preserved": True,
             }
             if operation == "displacement"
             else {"development_policy": policy}
