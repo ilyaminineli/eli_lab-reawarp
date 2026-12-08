@@ -124,13 +124,73 @@ def test_randomisation_keeps_sample_assets_and_clock_unchanged():
         sample_metadata={"kick": {"pack": "fixture"}},
         sample_banks={"hat": ({"path": "samples/hat.wav"},)}, seed=88,
     )
-    config = random_generation_config(base, seed=1234)
-    assert config.bpm == base.bpm
-    assert config.duration == base.duration
-    assert config.sample_rate == base.sample_rate
-    assert config.sample_paths == base.sample_paths
-    assert config.sample_metadata == base.sample_metadata
-    assert config.sample_banks == base.sample_banks
+    for scope in ("balanced", "rhythm", "texture", "structure", "wild"):
+        config = random_generation_config(base, seed=1234, scope=scope)
+        assert config.bpm == base.bpm
+        assert config.duration == base.duration
+        assert config.sample_rate == base.sample_rate
+        assert config.sample_paths == base.sample_paths
+        assert config.sample_metadata == base.sample_metadata
+        assert config.sample_banks == base.sample_banks
+        assert config.drum_sample_automation == base.drum_sample_automation
+        assert config.include_melody == base.include_melody
+        assert config.include_texture == base.include_texture
+        assert config.include_ambience == base.include_ambience
+
+
+def test_randomisation_scopes_are_orthogonal_and_seed_reproducible():
+    base = GenerationConfig(
+        bpm=127.5,
+        duration=31.0,
+        sample_rate=44_100,
+        seed=71,
+        include_melody=False,
+        include_texture=True,
+        include_ambience=False,
+        drum_sample_automation="fixed",
+    )
+    generated = {}
+    for scope in ("balanced", "rhythm", "texture", "structure", "wild"):
+        first = random_generation_config(base, seed=90210, scope=scope)
+        second = random_generation_config(base, seed=90210, scope=scope)
+        assert first.to_dict() == second.to_dict()
+        assert first.bpm == base.bpm
+        assert first.duration == base.duration
+        assert first.sample_rate == base.sample_rate
+        assert first.include_melody is base.include_melody
+        assert first.include_texture is base.include_texture
+        assert first.include_ambience is base.include_ambience
+        assert first.drum_sample_automation == "fixed"
+        generated[scope] = first
+
+    rhythm = generated["rhythm"]
+    assert rhythm.structure == base.structure
+    assert rhythm.synth_palette == base.synth_palette
+    assert rhythm.melody_scale == base.melody_scale
+    assert set(rhythm.break_transforms).issubset({
+        "slice_rearrange", "stutter", "dropout", "reverse", "gate",
+    })
+
+    texture = generated["texture"]
+    assert texture.structure == base.structure
+    assert texture.pattern_family == base.pattern_family
+    assert texture.pattern_relationship == base.pattern_relationship
+    assert texture.rhythmic_syncopation == base.rhythmic_syncopation
+    assert set(texture.break_transforms).issubset({
+        "pitch_shift", "time_stretch", "granular", "spectral_freeze",
+    })
+
+    structure = generated["structure"]
+    assert structure.pattern_family == base.pattern_family
+    assert structure.pattern_relationship == base.pattern_relationship
+    assert structure.synth_palette == base.synth_palette
+    assert structure.break_transforms == base.break_transforms
+
+    wild = generated["wild"]
+    assert 8 <= wild.break_slice_count <= 48
+    assert 2 <= wild.break_stutter_repeats <= 12
+    assert 0.55 <= wild.break_time_stretch <= 1.85
+    assert -12.0 <= wild.break_pitch_semitones <= 12.0
 
 
 def test_workspace_navigation_routes_keep_all_workspaces_reachable():
@@ -186,6 +246,48 @@ def test_generator_advanced_disclosure_covers_deep_setting_groups():
     assert "profiles" in source
     assert "groove" in source
     assert "self.generator_advanced_groups" in source
+
+
+def test_generator_randomisation_feedback_exposes_locked_dimensions(qtbot=None):
+    from PySide6.QtWidgets import QApplication
+    from reawarp.ui.main_window import MainWindow
+
+    app = QApplication.instance() or QApplication([])
+    window = MainWindow()
+    base = GenerationConfig(
+        bpm=123.5,
+        duration=18.0,
+        sample_rate=44_100,
+        sample_paths={"kick": "samples/kick.wav"},
+        sample_metadata={"kick": {"pack": "fixture"}},
+        sample_banks={"kick": ({"path": "samples/kick.wav"},)},
+        include_melody=False,
+        include_texture=True,
+        include_ambience=False,
+        drum_sample_automation="fixed",
+    )
+    window._read_config = lambda *, preserve_break_source=False: base
+    window.randomise_scope.setCurrentIndex(
+        window.randomise_scope.findData("rhythm")
+    )
+    window._randomise_all_parameters()
+
+    varied = window._generator_randomised_config
+    assert varied is not None
+    assert varied.bpm == base.bpm
+    assert varied.duration == base.duration
+    assert varied.sample_rate == base.sample_rate
+    assert varied.sample_paths == base.sample_paths
+    assert varied.sample_metadata == base.sample_metadata
+    assert varied.sample_banks == base.sample_banks
+    assert varied.include_melody is False
+    assert varied.include_texture is True
+    assert varied.include_ambience is False
+    assert varied.drum_sample_automation == "fixed"
+    assert "RHYTHM READY" in window.randomisation_feedback.text()
+    assert "LOCKED" in window.randomisation_feedback.text()
+    assert window.generator_preview_button.isEnabled()
+    window.close()
 
 def _write_pcm16(path, *, sample_rate=22_050, duration_seconds=1.0, frequency=110.0):
     frame_count = int(sample_rate * duration_seconds)
