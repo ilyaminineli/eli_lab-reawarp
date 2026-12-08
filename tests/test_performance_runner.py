@@ -1,5 +1,6 @@
 """M45 detached performance runner and resume tests."""
 
+from dataclasses import replace
 from fractions import Fraction
 
 import numpy as np
@@ -160,7 +161,19 @@ def test_missing_policy_fails_before_project_generation(small_project) -> None:
 def test_missing_operation_fails_without_mutating_generated_project(
     small_project,
 ) -> None:
-    backend, engine = _backend(small_project)
+    class AdvertisesMissingOperationBackend(ReawarpPerformanceBackend):
+        def build_snapshot(self, project, brief, state):
+            snapshot = super().build_snapshot(project, brief, state)
+            return replace(
+                snapshot,
+                available_operations=("test_tick@1",),
+            )
+
+    engine = CountingEngine(small_project)
+    backend = AdvertisesMissingOperationBackend(
+        operation_registry=PerformanceOperationRegistry(),
+        engine=engine,
+    )
     runner = PerformanceRunner(_director(), backend)
 
     with pytest.raises(RuntimeError, match="operation provider unavailable"):

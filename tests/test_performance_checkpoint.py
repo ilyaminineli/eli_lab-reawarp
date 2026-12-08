@@ -1,6 +1,7 @@
 """M45 checkpoint persistence and recovery tests."""
 
 import json
+from dataclasses import replace
 from threading import Event
 
 import pytest
@@ -150,3 +151,35 @@ def test_checkpoint_rejects_project_fingerprint_mismatch(
 
     with pytest.raises(ValueError, match="project fingerprint"):
         store.load_latest(root)
+
+
+
+def test_new_state_at_same_revision_publishes_a_distinct_checkpoint(
+    small_project, tmp_path
+) -> None:
+    _, state, record = _checkpoint_inputs(small_project)
+    store = PerformanceCheckpointStore()
+    root = tmp_path / "performance"
+
+    first = store.save(small_project, state, record, root)
+    completed_state = replace(
+        state,
+        status="completed",
+        stop_reason="policy_complete",
+    )
+    completed_record = replace(
+        record,
+        state=completed_state,
+        stop_reason="policy_complete",
+    )
+    second = store.save(
+        small_project,
+        completed_state,
+        completed_record,
+        root,
+    )
+
+    assert first != second
+    _, restored_state, restored_record = store.load_latest(root)
+    assert restored_state == completed_state
+    assert restored_record == completed_record
