@@ -315,7 +315,8 @@ class ChemistryBreakGenealogyProvider:
                 output_start_frame=int(item.output_start_frame),
                 output_end_frame=int(item.output_end_frame),
                 transform=(
-                    f"{item.gesture}:{'reverse' if item.reverse else 'forward'}"
+                    f"{getattr(item, 'gesture', 'source')}:"
+                    f"{'reverse' if getattr(item, 'reverse', False) else 'forward'}"
                 ),
                 placement_id=(
                     f"placement-{int(getattr(item, 'placement_index', index)):04d}"
@@ -337,7 +338,29 @@ class ChemistryBreakGenealogyProvider:
                 "genealogy": genealogy.manifest(),
                 "research_recipe": recipe.to_dict(),
                 "research_lineage": [
-                    item.to_dict() for item in rendered.lineage
+                    (
+                        item.to_dict()
+                        if callable(getattr(item, "to_dict", None))
+                        else {
+                            "placement_index": int(
+                                getattr(item, "placement_index", index)
+                            ),
+                            "fragment_id": str(item.fragment_id),
+                            "ancestry": [
+                                str(value)
+                                for value in getattr(
+                                    item, "ancestry", (item.fragment_id,)
+                                )
+                            ],
+                            "source_start_frame": int(item.source_start_frame),
+                            "source_end_frame": int(item.source_end_frame),
+                            "output_start_frame": int(item.output_start_frame),
+                            "output_end_frame": int(item.output_end_frame),
+                            "gesture": str(getattr(item, "gesture", "source")),
+                            "reverse": bool(getattr(item, "reverse", False)),
+                        }
+                    )
+                    for index, item in enumerate(rendered.lineage)
                 ],
                 "rationale": str(recipe.rationale),
                 "edge_fade_ms": edge_fade_ms,

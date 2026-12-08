@@ -358,6 +358,7 @@ def test_chemistry_rupture_provider_enters_m28_candidate_and_freeze_lifecycle():
     assert phrase_candidate.target_event_ids == (
         "chem-rupture-derived-01",
         "lead-anchor",
+        "kick-01",
     )
     frozen, freeze_record = freeze_phrase_candidate(
         source,
@@ -371,6 +372,7 @@ def test_chemistry_rupture_provider_enters_m28_candidate_and_freeze_lifecycle():
     assert set(frozen_phrase.event_ids) == {
         "chem-rupture-derived-01",
         "lead-anchor",
+        "kick-01",
     }
     assert freeze_record["candidate_id"] == phrase_candidate.candidate_id
     assert freeze_record["transformation"]["operation"] == "rhythmic_rupture"
