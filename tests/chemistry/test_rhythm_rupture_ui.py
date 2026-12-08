@@ -1,6 +1,8 @@
 """Smoke and deterministic audition tests for the CHEM-02/03 Qt workspace."""
 
 import os
+
+import numpy as np
 from fractions import Fraction
 from threading import Event
 
@@ -311,5 +313,46 @@ def test_gesture_archive_lists_saved_material_and_emits_review_decision(app):
         "decision": "keep",
         "notes": "Stable anchor.",
     }]
+    page.close()
+
+def test_archive_worker_result_selects_after_and_supports_before_after_preview(app):
+    from types import SimpleNamespace
+
+    page = RhythmRupturePage(_Player())
+    before = np.zeros((128, 2), dtype=np.float32)
+    after = np.ones((128, 2), dtype=np.float32)
+    replay = SimpleNamespace(
+        algorithm_id="polymetric_phase_weave",
+        algorithm_version=1,
+        seed=12,
+        selected_events=(),
+        target_phrase_id="phrase-A",
+        material_id="material-A",
+    )
+    result = {
+        "replay": replay,
+        "material_id": "material-A",
+        "algorithm_id": "polymetric_phase_weave",
+        "algorithm_version": 1,
+        "seed": 12,
+        "target_phrase_id": "phrase-A",
+        "events": (),
+        "before_audio": before,
+        "after_audio": after,
+        "sample_rate": 48_000,
+    }
+
+    page._job_finished("archive", result)
+
+    assert page.archive_version.isEnabled()
+    assert page.archive_version.currentData() == "after"
+    assert page.archive_preview._duration > 0
+    assert page.archive_play_button.isEnabled()
+
+    page.archive_version.setCurrentIndex(
+        page.archive_version.findData("before")
+    )
+    assert page.archive_preview._duration > 0
+
     page.close()
 

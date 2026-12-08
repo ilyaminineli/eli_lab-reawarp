@@ -901,7 +901,9 @@ class RhythmRupturePage(QWidget):
                 f"TARGET {result['target_phrase_id']} · MATERIAL {result['material_id']}\n"
                 "The recipe, source snapshot and generated event fingerprint match the saved record."
             )
-            self.archive_preview.set_audio(result["audio"], SAMPLE_RATE)
+            self.archive_preview.set_audio(
+                result["after_audio"], result["sample_rate"]
+            )
         elif kind == "rupture":
             self._rupture_result = result
             self.rupture_version.setEnabled(True)
