@@ -31,6 +31,7 @@ from reawarp.synthesis.profiles import (
 from reawarp.synthesis.score_samples import (
     _feature_synthesis_parameters,
     _json_safe_value,
+    prepare_score_sample_renderers,
 )
 from reawarp.transforms.break_evolution import (
     BreakEvolutionRegistry,
@@ -275,3 +276,52 @@ def test_cached_non_finite_sample_features_are_cleaned_before_score_use():
     assert cleaned["nested"]["values"] == [1.0, None]
     assert np.isfinite(guidance["synthesis_pitch_ratio"])
     assert np.isfinite(guidance["synthesis_velocity_scale"])
+
+
+
+def test_sample_schedule_scrubs_legacy_nan_before_score_construction(tmp_path):
+    source = tmp_path / "hat-source.wav"
+    _write_pcm16(source, frequency=7_400.0)
+    config = GenerationConfig(
+        sample_rate=22_050,
+        duration=5.0,
+        percussion_source_mode="sample",
+        drum_sample_automation="fixed",
+        sample_banks={
+            "hat": (
+                {
+                    "path": str(source),
+                    "features": {
+                        "harmonic_rms": float("nan"),
+                        "percussive_rms": float("inf"),
+                        "spectral_centroid_hz": float("nan"),
+                        "spectral_flatness": 0.42,
+                        "onset_density_per_second": 8.0,
+                    },
+                    "metadata": {"legacy_feature_nan": float("nan")},
+                },
+            ),
+        },
+    )
+    score = Score(
+        title="Legacy non-finite sample feature fixture",
+        events=(
+            MusicalEvent(
+                event_id="hat-hit-01",
+                voice_id="hat",
+                onset_beats=Fraction(0),
+                duration_beats=Fraction(1, 8),
+                kind="hit",
+            ),
+        ),
+    )
+
+    prepared = prepare_score_sample_renderers(score, config)
+    encoded = json.dumps(prepared.score.metadata, allow_nan=False)
+    assert encoded
+    features = prepared.score.metadata["sample_schedule"]["sources"]["hat"][
+        "variants"
+    ][0]["features"]
+    assert features["harmonic_rms"] is None
+    assert features["percussive_rms"] is None
+    assert features["spectral_centroid_hz"] is None
