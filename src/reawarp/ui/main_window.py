@@ -2468,7 +2468,8 @@ class MainWindow(QMainWindow):
         self._m44_auto_worker = None
         if str(message).startswith("CANCELLED:"):
             return
-        first_line = str(message).splitlines()[0] if str(message) else "Unknown M44 error"
+        first_line = str(message).splitlines()[0] if str(
+            message) else "Unknown M44 error"
         self.statusBar().showMessage(
             f"Track rendered, but automatic M44 candidate preparation failed: {first_line}",
             16000,

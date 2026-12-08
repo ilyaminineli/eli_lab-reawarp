@@ -399,7 +399,8 @@ class LibraryPage(QWidget):
         self.index_button.setEnabled(True)
         self.index_corpus_button.setEnabled(True)
         if not isinstance(result, dict):
-            self.details.setText("Sample-corpus index returned an unexpected result.")
+            self.details.setText(
+                "Sample-corpus index returned an unexpected result.")
             return
         by_role = result.get("by_role", {})
         role_line = " · ".join(

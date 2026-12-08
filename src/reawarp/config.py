@@ -239,7 +239,8 @@ class GenerationConfig:
             raise ValueError(f"unknown snare profile: {self.snare_profile}")
         if self.hat_profile != "auto" and self.hat_profile not in HAT_PROFILES:
             raise ValueError(f"unknown hi-hat profile: {self.hat_profile}")
-        melody_catalogue = melody_profile_catalogue_for_palette(self.synth_palette)
+        melody_catalogue = melody_profile_catalogue_for_palette(
+            self.synth_palette)
         if (
             self.melody_profile != "auto"
             and self.melody_profile not in melody_catalogue

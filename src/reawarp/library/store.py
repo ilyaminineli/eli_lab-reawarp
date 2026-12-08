@@ -732,7 +732,8 @@ class SampleLibrary:
         try:
             for item in load_iro_assets():
                 try:
-                    manifest_by_path[str(item.path.expanduser().resolve())] = item
+                    manifest_by_path[str(
+                        item.path.expanduser().resolve())] = item
                 except Exception as exc:
                     manifest_errors.append({
                         "path": str(getattr(item, "relative_path", item.asset_id)),

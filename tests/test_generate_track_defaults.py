@@ -87,8 +87,10 @@ def test_generated_score_has_m28_phrase_plan_for_chemistry_candidates():
     event_ids = {event.event_id for event in generated.events}
 
     assert plan.phrases
-    assert all(phrase.start_beats < phrase.end_beats for phrase in plan.phrases)
-    assert all(set(phrase.event_ids).issubset(event_ids) for phrase in plan.phrases)
+    assert all(phrase.start_beats <
+               phrase.end_beats for phrase in plan.phrases)
+    assert all(set(phrase.event_ids).issubset(event_ids)
+               for phrase in plan.phrases)
     assert any(
         role in {"kick", "snare", "hat", "break"}
         for phrase in plan.phrases
@@ -134,7 +136,6 @@ def test_sample_corpus_indexer_indexes_unclassified_audio_too(tmp_path):
     }
 
 
-
 def test_generator_discovers_manifest_role_iro_drum_samples(tmp_path, monkeypatch):
     sample_root = tmp_path / "samples"
     source = sample_root / "Iro" / "experimental-drum-kit-211" / "kit_odd_07.wav"
@@ -162,7 +163,6 @@ def test_generator_discovers_manifest_role_iro_drum_samples(tmp_path, monkeypatc
     assert samples[0].role == "hat"
     assert "IRO" in samples[0].label
     assert "inharmonic-metal" in samples[0].label
-
 
 
 def test_generate_track_prepares_rhythm_candidates_through_m44_and_m28():
@@ -229,9 +229,9 @@ def test_generate_track_prepares_rhythm_candidates_through_m44_and_m28():
     assert operations == {"polymetric_phase_weave", "rhythmic_rupture"}
     assert result["selected_phrase_id"] == "m28-section-01"
     assert result["variation_batch"] is None
-    assert any("Break genealogy skipped" in warning for warning in result["warnings"])
+    assert any(
+        "Break genealogy skipped" in warning for warning in result["warnings"])
     assert project.to_score().to_dict() == source_score.to_dict()
-
 
 
 def test_short_clip_analysis_is_quiet_and_strict_json_safe(tmp_path):
@@ -276,7 +276,6 @@ def test_cached_non_finite_sample_features_are_cleaned_before_score_use():
     assert cleaned["nested"]["values"] == [1.0, None]
     assert np.isfinite(guidance["synthesis_pitch_ratio"])
     assert np.isfinite(guidance["synthesis_velocity_scale"])
-
 
 
 def test_sample_schedule_scrubs_legacy_nan_before_score_construction(tmp_path):

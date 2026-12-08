@@ -785,7 +785,8 @@ def build_score_generation_plan(
                     if directive.function in {"silence", "residue", "outro"}
                     else "closed"
                 ),
-                roles=tuple(sorted({event.voice_id for event in phrase_events})),
+                roles=tuple(
+                    sorted({event.voice_id for event in phrase_events})),
                 event_ids=tuple(event.event_id for event in phrase_events),
                 notes=(
                     f"Generated from formal section {directive.index + 1}; "

@@ -178,7 +178,8 @@ def discover_bundled_samples(
                 continue
             family = str(asset.family or asset.role)
             articulation = str(asset.articulation or "")
-            detail = " / ".join(value for value in (family, articulation) if value)
+            detail = " / ".join(value for value in (family,
+                                articulation) if value)
             records.append(
                 BundledSample(
                     path=asset.path,

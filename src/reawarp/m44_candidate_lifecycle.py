@@ -195,11 +195,10 @@ def rhythm_candidate_to_phrase_batch(
     )
 
 
-
-
 def _check_generation_chemistry_cancel(cancel_event: Any | None, stage: str) -> None:
     if cancel_event is not None and cancel_event.is_set():
-        raise RuntimeError(f"Generate Track M44 development cancelled during {stage}")
+        raise RuntimeError(
+            f"Generate Track M44 development cancelled during {stage}")
 
 
 def build_generate_track_chemistry_candidates(
@@ -284,7 +283,8 @@ def build_generate_track_chemistry_candidates(
             pair = tuple(available[:2]) if len(available) >= 2 else None
 
         if pair is not None:
-            _check_generation_chemistry_cancel(cancel_event, "polymetric phase weave")
+            _check_generation_chemistry_cancel(
+                cancel_event, "polymetric phase weave")
             from reawarp.composition.rhythm_research import (
                 ALGORITHM_ID as WEAVE_ALGORITHM_ID,
                 ALGORITHM_VERSION as WEAVE_ALGORITHM_VERSION,
@@ -564,6 +564,7 @@ def build_generate_track_chemistry_candidates(
         "warnings": warnings,
         "root_seed": base_project.config.seed,
     }
+
 
 def break_candidate_to_variation_batch(
     base_project: ReawarpProject,
