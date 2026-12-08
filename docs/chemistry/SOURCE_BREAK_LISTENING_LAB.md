@@ -72,6 +72,13 @@ This is sample-peak protection, not true-peak metering or a loudness-standard LU
 
 ## Desktop workspace
 
+Install the desktop dependencies and launch Reawarp:
+
+```powershell
+python -m pip install -e ".[m4]"
+reawarp-gui
+```
+
 The same research service is also available from the Reawarp desktop application under **COMPOSE → Break Listening Lab**. The page runs the render in a background worker, lists all five outputs, shows a waveform with placement markers, exposes the source-fragment and placement-lineage tables, and stores a separate human review JSON beside the experiment.
 
 The desktop **FRAGMENT A/B AUDITION** panel uses the level-matched `source_reference.wav` for A and the selected reassembled output for B. Select a lineage row to choose the exact source and output frame ranges. You can play A, play B, or play the sequence A → B with a short separator; the repeat option repeats the selection four times. This keeps the fragment comparison within the main application as well as in the standalone HTML report.
