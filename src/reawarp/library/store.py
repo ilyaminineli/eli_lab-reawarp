@@ -11,7 +11,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
-from reawarp.library.features import SUPPORTED_AUDIO_SUFFIXES, analyze_audio_file
+from reawarp.library.features import (
+    ANALYSIS_SAMPLE_RATE,
+    SUPPORTED_AUDIO_SUFFIXES,
+    analyze_audio_file,
+)
 
 
 def default_database_path() -> Path:
@@ -164,6 +168,8 @@ class LibraryAsset:
     metadata: dict[str, Any]
     indexed_at: str
     similarity: float | None = None
+    analysis_provenance: dict[str, Any] | None = None
+    retrieval_evidence: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -348,7 +354,31 @@ class SampleLibrary:
             "SELECT * FROM assets WHERE asset_id = ?", (asset_id,)
         ).fetchone()
 
-        if prior is not None and prior["sha256"] == digest:
+        # Feature caches are valid only for the exact source and extractor
+        # configuration. Older rows have no provenance and are re-analysed once.
+        cached_metadata = (
+            json.loads(prior["metadata_json"])
+            if prior is not None
+            else {}
+        )
+        cached_provenance = cached_metadata.get("analysis_provenance")
+        expected_provenance = {
+            "schema_version": 1,
+            "extractor": "reawarp.numpy",
+            "extractor_version": "1",
+            "analysis_sample_rate": ANALYSIS_SAMPLE_RATE,
+            "source_sha256": digest,
+        }
+        cache_matches = (
+            prior is not None
+            and prior["sha256"] == digest
+            and isinstance(cached_provenance, dict)
+            and all(
+                cached_provenance.get(key) == value
+                for key, value in expected_provenance.items()
+            )
+        )
+        if cache_matches:
             source_rate = int(prior["source_sample_rate"])
             channels = int(prior["channels"])
             analysis_rate = int(prior["analysis_sample_rate"])
@@ -361,6 +391,9 @@ class SampleLibrary:
             analysis_rate = int(source_info["analysis_sample_rate"])
             features = descriptors.to_dict()
             duration = float(descriptors.duration_seconds)
+            expected_provenance["analysis_backends"] = list(
+                features.get("analysis_backends", ["numpy"])
+            )
 
         normalized_tags = set(self._normalize_tags(tags))
         normalized_tags.add(asset_type.casefold())
@@ -372,6 +405,16 @@ class SampleLibrary:
             {
                 "file_size_bytes": int(stat.st_size),
                 "modified_time_ns": int(stat.st_mtime_ns),
+                "analysis_provenance": (
+                    expected_provenance
+                    if cache_matches
+                    else {
+                        **expected_provenance,
+                        "analysis_backends": list(
+                            features.get("analysis_backends", ["numpy"])
+                        ),
+                    }
+                ),
             }
         )
         indexed_at = datetime.now(timezone.utc).isoformat()
@@ -448,6 +491,11 @@ class SampleLibrary:
             metadata=json.loads(row["metadata_json"]),
             indexed_at=str(row["indexed_at"]),
             similarity=similarity,
+            analysis_provenance=(
+                json.loads(row["metadata_json"]).get("analysis_provenance")
+                if isinstance(json.loads(row["metadata_json"]), dict)
+                else None
+            ),
         )
 
     def index_project(self, directory: str | Path) -> dict[str, Any]:
@@ -881,10 +929,52 @@ class SampleLibrary:
             if reference is not None:
                 distance = _similarity_distance(
                     reference.features, item.features)
+                similarity = float(1.0 / (1.0 + distance))
+                left = reference.features
+                right = item.features
+                evidence_dimensions = {
+                    "duration": abs(
+                        float(left.get("duration_seconds", reference.duration_seconds))
+                        - float(right.get("duration_seconds", item.duration_seconds))
+                    ),
+                    "spectral_centroid_hz": abs(
+                        float(left.get("spectral_centroid_hz", 0.0))
+                        - float(right.get("spectral_centroid_hz", 0.0))
+                    ),
+                    "spectral_flatness": abs(
+                        float(left.get("spectral_flatness", 0.0))
+                        - float(right.get("spectral_flatness", 0.0))
+                    ),
+                    "rms_dbfs": abs(
+                        float(left.get("rms_dbfs", 0.0))
+                        - float(right.get("rms_dbfs", 0.0))
+                    ),
+                    "onset_density_per_second": abs(
+                        float(left.get("onset_density_per_second", 0.0))
+                        - float(right.get("onset_density_per_second", 0.0))
+                    ),
+                    "tempo_bpm": (
+                        None
+                        if left.get("tempo_bpm") is None
+                        or right.get("tempo_bpm") is None
+                        else abs(
+                            float(left["tempo_bpm"]) - float(right["tempo_bpm"])
+                        )
+                    ),
+                }
                 item = LibraryAsset(
                     **{
                         **item.to_dict(),
-                        "similarity": float(1.0 / (1.0 + distance)),
+                        "similarity": similarity,
+                        "retrieval_evidence": {
+                            "method": "weighted_descriptor_distance",
+                            "reference_asset_id": reference.asset_id,
+                            "distance": float(distance),
+                            "dimensions": evidence_dimensions,
+                            "interpretation": (
+                                "descriptor proximity only; not an artistic quality score"
+                            ),
+                        },
                     }
                 )
             results.append(item)
