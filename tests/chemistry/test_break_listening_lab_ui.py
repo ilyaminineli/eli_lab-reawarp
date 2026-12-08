@@ -30,15 +30,61 @@ def app():
     return instance
 
 
-def test_listening_workspace_starts_in_a_safe_empty_state(app):
+def test_listening_workspace_loads_the_bundled_break_collection(app):
     page = BreakListeningLabPage(_Player())
 
     assert page.track_list.count() == 0
-    assert not page.render_button.isEnabled()
     assert not page.play_button.isEnabled()
     assert not page.open_report_button.isEnabled()
     assert not page.open_folder_button.isEnabled()
-    assert "WAV BREAK" in page.source_path.placeholderText().upper()
+    assert "WAV" in page.source_path.placeholderText().upper()
+    assert page.bundled_source.count() == 86
+    assert page._source_path is not None
+    assert page._source_path.name == "org_2_1.wav"
+    assert page._source_catalog == {
+        "collection": "samples/Breaks",
+        "family": "org_2",
+        "variant": 1,
+        "relative_path": "Breaks/org_2/org_2_1.wav",
+    }
+    assert page.render_button.isEnabled()
+    assert "85 pre-recorded WAVs" in page.bundled_collection_summary.text()
+
+    page.close()
+
+
+def test_bundled_selection_updates_family_provenance_and_default_output(app):
+    page = BreakListeningLabPage(_Player())
+    target = next(item for item in page._bundled_breaks if item.family == "warp_1")
+    index = page.bundled_source.findData(str(target.path))
+
+    assert index > 0
+    page.bundled_source.setCurrentIndex(index)
+
+    assert page._source_path == target.path
+    assert page._source_catalog == target.catalog_metadata()
+    assert page.output_path.text().endswith(target.path.stem)
+
+    page.close()
+
+
+def test_external_wav_import_clears_bundled_provenance(app, monkeypatch, tmp_path):
+    from reawarp.ui.pages import break_listening_lab
+
+    custom = tmp_path / "external_break.wav"
+    custom.write_bytes(b"external placeholder")
+    monkeypatch.setattr(
+        break_listening_lab.QFileDialog,
+        "getOpenFileName",
+        lambda *_args, **_kwargs: (str(custom), ""),
+    )
+    page = BreakListeningLabPage(_Player())
+
+    page._choose_source()
+
+    assert page._source_path == custom.resolve()
+    assert page._source_catalog is None
+    assert page.bundled_source.currentIndex() == 0
 
     page.close()
 

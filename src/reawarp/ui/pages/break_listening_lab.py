@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 
 from reawarp.composition.break_lab import run_source_break_listening_lab
 from reawarp.export.wav import read_wav
+from reawarp.samples.catalog import discover_bundled_breaks
 from reawarp.ui.widgets.audio_preview import AudioPreview
 from reawarp.ui.workers import RenderWorker
 
@@ -35,6 +36,8 @@ class BreakListeningLabPage(QWidget):
         super().__init__(parent)
         self.player = player
         self._source_path: Path | None = None
+        self._source_catalog: dict[str, Any] | None = None
+        self._output_path_is_default = True
         self._source_audio: Any | None = None
         self._source_sample_rate = 48_000
         self._worker: RenderWorker | None = None
@@ -71,15 +74,45 @@ class BreakListeningLabPage(QWidget):
 
         source_group = QGroupBox("SOURCE MATERIAL")
         source_layout = QVBoxLayout(source_group)
+        source_layout.addWidget(QLabel("BUILT-IN BREAK COLLECTION"))
+        self.bundled_source = QComboBox()
+        self.bundled_source.addItem("SELECT A PRE-RECORDED BREAK…", None)
+        self._bundled_breaks = discover_bundled_breaks()
+        self._bundled_break_by_path = {
+            str(item.path): item for item in self._bundled_breaks
+        }
+        for item in self._bundled_breaks:
+            self.bundled_source.addItem(item.label, str(item.path))
+        self.bundled_source.currentIndexChanged.connect(
+            self._select_bundled_source
+        )
+        source_layout.addWidget(self.bundled_source)
+        family_names = sorted(
+            {item.family for item in self._bundled_breaks},
+            key=str.casefold,
+        )
+        if self._bundled_breaks:
+            collection_text = (
+                f"{len(self._bundled_breaks)} pre-recorded WAVs · "
+                f"{len(family_names)} families · " + ", ".join(family_names)
+            )
+        else:
+            collection_text = "No bundled breaks found · import a PCM WAV file"
+        self.bundled_collection_summary = QLabel(collection_text)
+        self.bundled_collection_summary.setObjectName("muted")
+        self.bundled_collection_summary.setWordWrap(True)
+        source_layout.addWidget(self.bundled_collection_summary)
         self.source_path = QLineEdit()
         self.source_path.setReadOnly(True)
-        self.source_path.setPlaceholderText("Choose a PCM WAV break…")
+        self.source_path.setPlaceholderText(
+            "Choose a bundled or external PCM WAV break…"
+        )
         source_layout.addWidget(self.source_path)
         source_row = QHBoxLayout()
-        self.choose_source_button = QPushButton("CHOOSE WAV…")
+        self.choose_source_button = QPushButton("IMPORT WAV…")
         self.choose_source_button.clicked.connect(self._choose_source)
         source_row.addWidget(self.choose_source_button)
-        source_note = QLabel("PCM WAV · mono or stereo")
+        source_note = QLabel("External PCM WAV · mono or stereo")
         source_note.setObjectName("muted")
         source_row.addWidget(source_note, 1)
         source_layout.addLayout(source_row)
@@ -89,6 +122,7 @@ class BreakListeningLabPage(QWidget):
         output_form = QFormLayout(output_group)
         output_row = QHBoxLayout()
         self.output_path = QLineEdit(str(Path.cwd() / "output" / "break-lab"))
+        self.output_path.textEdited.connect(self._mark_output_path_custom)
         output_row.addWidget(self.output_path, 1)
         self.choose_output_button = QPushButton("…")
         self.choose_output_button.setMaximumWidth(42)
@@ -324,6 +358,8 @@ class BreakListeningLabPage(QWidget):
         body.setStretchFactor(1, 1)
         body.setSizes([330, 980])
         root.addWidget(body, 1)
+        if self.bundled_source.count() > 1:
+            self.bundled_source.setCurrentIndex(1)
         self._set_busy(False)
         self._update_source_state()
 
@@ -356,8 +392,40 @@ class BreakListeningLabPage(QWidget):
         )
         if not path:
             return
+        self.bundled_source.blockSignals(True)
+        self.bundled_source.setCurrentIndex(0)
+        self.bundled_source.blockSignals(False)
+        self._activate_source(Path(path))
+
+    def _select_bundled_source(self, index: int) -> None:
+        value = self.bundled_source.itemData(index)
+        if not value:
+            return
+        item = self._bundled_break_by_path.get(str(value))
+        if item is None:
+            self.status.setText("The selected bundled break is no longer available.")
+            return
+        self._activate_source(
+            item.path,
+            source_catalog=item.catalog_metadata(),
+        )
+
+    def _activate_source(
+        self,
+        path: str | Path,
+        *,
+        source_catalog: dict[str, Any] | None = None,
+    ) -> None:
+        source_path = Path(path).expanduser().resolve()
+        if not source_path.is_file():
+            self.status.setText(f"Source WAV does not exist · {source_path}")
+            self._source_path = None
+            self._source_catalog = None
+            self._update_source_state()
+            return
         self._stop_playback()
-        self._source_path = Path(path).expanduser().resolve()
+        self._source_path = source_path
+        self._source_catalog = dict(source_catalog) if source_catalog else None
         self._source_audio = None
         self._result = None
         self._manifest = {}
@@ -372,13 +440,23 @@ class BreakListeningLabPage(QWidget):
         self.save_review_button.setEnabled(False)
         self._update_fragment_audition_state()
         self.source_path.setText(str(self._source_path))
-        if self.output_path.text().strip() in (
-            str(Path.cwd() / "output" / "break-lab"), ""
-        ):
+        if self._output_path_is_default:
             self.output_path.setText(
                 str(Path.cwd() / "output" / "break-lab" / self._source_path.stem)
             )
+        if self._source_catalog:
+            family = str(self._source_catalog.get("family", "unknown"))
+            variant = self._source_catalog.get("variant")
+            number = f" / {int(variant):02d}" if variant is not None else ""
+            self.status.setText(
+                f"Built-in break loaded · {family}{number} · {self._source_path.name}"
+            )
+        else:
+            self.status.setText(f"External source loaded · {self._source_path.name}")
         self._update_source_state()
+
+    def _mark_output_path_custom(self, _text: str) -> None:
+        self._output_path_is_default = False
 
     def _choose_output(self) -> None:
         current = self.output_path.text().strip() or str(Path.cwd())
@@ -386,6 +464,7 @@ class BreakListeningLabPage(QWidget):
             self, "Choose listening-lab output folder", current
         )
         if path:
+            self._output_path_is_default = False
             self.output_path.setText(path)
 
     def _update_source_state(self) -> None:
@@ -394,8 +473,9 @@ class BreakListeningLabPage(QWidget):
 
     def _set_busy(self, busy: bool) -> None:
         for control in (
-            self.choose_source_button, self.choose_output_button,
-            self.output_path, self.seed, self.bit_depth, self.threshold,
+            self.bundled_source, self.choose_source_button,
+            self.choose_output_button, self.output_path, self.seed,
+            self.bit_depth, self.threshold,
             self.min_interval, self.max_fragments, self.gap_ms,
             self.stutter_repeats, self.handoff_crossfade,
             self.peak_ceiling, self.max_makeup_gain,
@@ -437,6 +517,9 @@ class BreakListeningLabPage(QWidget):
             "max_makeup_gain_db": float(self.max_makeup_gain.value()),
             "gate_db": float(self.gate_db.value()),
             "bit_depth": int(self.bit_depth.currentData()),
+            "source_catalog": (
+                dict(self._source_catalog) if self._source_catalog else None
+            ),
         }
         source_path = self._source_path
         self._set_busy(True)

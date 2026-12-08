@@ -275,12 +275,18 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;p
 const LAB = __LAB_DATA__;
 const COLORS = ["#c8f36a","#77c7ff","#ffb86b","#d9a0ff","#ff7f91","#7de0c3","#e5d36f","#9ba8ff","#f4a6e6","#a9d77c"];
 const $ = function(id){return document.getElementById(id);};
-[
+const metaPairs = [
   ["Source",LAB.source.filename],["Sample rate",LAB.source.sample_rate.toLocaleString()+" Hz"],
   ["Duration",(LAB.source.frame_count/LAB.source.sample_rate).toFixed(3)+" s"],
   ["Fragments",String(LAB.fragments.length)],["Seed",String(LAB.seed)],
   ["Fingerprint",LAB.source.fingerprint.slice(0,18)+"…"]
-].forEach(function(pair){const span=document.createElement("span"),strong=document.createElement("strong");span.append(document.createTextNode(pair[0]+" "));strong.textContent=pair[1];span.append(strong);$("lab-meta").append(span);});
+];
+if (LAB.source.catalog) {
+  const catalog = LAB.source.catalog;
+  const variant = catalog.variant == null ? "" : " / " + String(catalog.variant).padStart(2,"0");
+  metaPairs.splice(1,0,["Break family",String(catalog.family || "unknown") + variant]);
+}
+metaPairs.forEach(function(pair){const span=document.createElement("span"),strong=document.createElement("strong");span.append(document.createTextNode(pair[0]+" "));strong.textContent=pair[1];span.append(strong);$("lab-meta").append(span);});
 function drawWave(canvas, track, showFragments) {
   const rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
   const w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
@@ -508,6 +514,7 @@ def run_source_break_listening_lab(
     max_makeup_gain_db: float = 12.0,
     gate_db: float = -48.0,
     bit_depth: int = 24,
+    source_catalog: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Render a source reference, four gestures and one isolated handoff comparison."""
     source_path = Path(input_path).expanduser().resolve()
@@ -527,6 +534,13 @@ def run_source_break_listening_lab(
         raise ValueError("seed must be an integer or string")
     if isinstance(seed, str) and not seed.strip():
         raise ValueError("seed cannot be empty")
+    if source_catalog is not None:
+        if not isinstance(source_catalog, dict):
+            raise ValueError("source_catalog must be a JSON-compatible dictionary")
+        try:
+            json.dumps(source_catalog, ensure_ascii=False, allow_nan=False)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("source_catalog must contain only JSON-safe values") from exc
 
     source_audio, sample_rate = read_wav(source_path)
     if measure_level(source_audio, gate_db=gate_db).active_frames == 0:
@@ -693,6 +707,7 @@ def run_source_break_listening_lab(
             "frame_count": genealogy.frame_count,
             "channels": genealogy.channels,
             "duration_seconds": genealogy.frame_count / sample_rate,
+            **({"catalog": dict(source_catalog)} if source_catalog else {}),
         },
         "seed": seed,
         "analysis": {

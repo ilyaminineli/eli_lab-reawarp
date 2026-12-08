@@ -114,6 +114,30 @@ def test_lab_renders_five_wavs_manifest_and_visual_report(tmp_path):
     assert "source_reference.wav" in report
 
 
+def test_lab_preserves_bundled_source_catalog_identity_in_manifest_and_report(tmp_path):
+    source_path = tmp_path / "catalogued.wav"
+    write_wav(source_path, _break_audio(), 8_000, bit_depth=24)
+    catalog = {
+        "collection": "samples/Breaks",
+        "family": "org_2",
+        "variant": 7,
+        "relative_path": "Breaks/org_2/org_2_7.wav",
+    }
+
+    result = run_source_break_listening_lab(
+        source_path,
+        tmp_path / "catalogued-lab",
+        seed=4312,
+        source_catalog=catalog,
+    )
+    manifest = json.loads(result["manifest_path"].read_text(encoding="utf-8"))
+    report = result["report_path"].read_text(encoding="utf-8")
+
+    assert manifest["source"]["catalog"] == catalog
+    assert "Break family" in report
+    assert "org_2 / 07" in report
+
+
 def test_lab_rejects_non_wav_input_and_invalid_settings(tmp_path):
     source_path = tmp_path / "not_audio.mp3"
     source_path.write_bytes(b"not wav")

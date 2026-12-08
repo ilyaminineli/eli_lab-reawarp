@@ -19,6 +19,21 @@ The five listens are:
 
 The first four transformations all refer to the same detected source genealogy. The sixth listen is a controlled comparison against the cutup render, not a new fragment-order algorithm.
 
+## Bundled source collection
+
+The repository includes a dedicated pre-recorded corpus under samples/Breaks. The desktop Break Listening Lab discovers its PCM WAV files automatically and presents them in a family-aware selector:
+
+| Family folder | Recordings |
+|---|---:|
+| org_2 | 26 |
+| org_3 | 19 |
+| warp_1 | 40 |
+| **Total** | **85** |
+
+The family and numeric variant are catalogue labels from the directory structure; they are not automatic judgements about the break's musical role or quality. The selector is populated from the files present on disk, so additional numbered WAVs become available without editing a hard-coded list. The selected sample is preloaded when the desktop page opens. Use the IMPORT WAV control to substitute an external PCM WAV.
+
+When a bundled break is rendered, manifest.json and the offline HTML report retain its collection, family, variant and path relative to samples/, alongside the audio fingerprint and exact fragment lineage. The lab renders from the source WAV and never modifies the bundled recording. The separate samples/Iro procedural entity and drum-kit assets are not mixed into this break-source selector.
+
 ## Run it
 
 Install the project in editable mode with its normal development dependencies:
