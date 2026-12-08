@@ -141,3 +141,31 @@ def test_silent_phrase_is_advanced_with_no_change_instead_of_invalid_mutation():
 
     assert decision.target_id == "phrase-silent"
     assert decision.parameters["operations"] == ["no_change"]
+
+
+def test_chaos_macro_shifts_profile_weights_toward_novelty_and_rhythmic_change():
+    registry = PerformancePolicyRegistry()
+    register_builtin_performance_policies(registry)
+    director = PerformanceDirector(registry)
+
+    low = director.next_decision(
+        _brief("ORGANIC").__class__(
+            **{**_brief("ORGANIC").__dict__, "chaos": 0.05}
+        ),
+        _state(),
+        _snapshot(),
+    )
+    high_brief = _brief("ORGANIC")
+    high = director.next_decision(
+        high_brief.__class__(
+            **{**high_brief.__dict__, "chaos": 0.95}
+        ),
+        _state(),
+        _snapshot(),
+    )
+
+    low_weights = low.parameters["quality_weights"]
+    high_weights = high.parameters["quality_weights"]
+    assert high_weights["novelty"] > low_weights["novelty"]
+    assert high_weights["rhythmic_variety"] > low_weights["rhythmic_variety"]
+    assert high_weights["identity_retention"] < low_weights["identity_retention"]
