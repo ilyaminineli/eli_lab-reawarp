@@ -1,8 +1,8 @@
 # CHEM-03 — Source-Break Listening Laboratory
 
-**Status:** local research tool on \`chemistry\`  
-**Command:** \`reawarp-break-lab\`  
-**Implementation:** \`src/reawarp/composition/break_lab.py\` and \`src/reawarp/cli_break_lab.py\`
+**Status:** local research tool on `chemistry`  
+**Command:** `reawarp-break-lab`  
+**Implementation:** `src/reawarp/composition/break_lab.py` and `src/reawarp/cli_break_lab.py`
 
 ## Purpose
 
@@ -22,25 +22,25 @@ These are not five presets generated from scratch. The four transformations all 
 
 Install the project in editable mode with its normal development dependencies:
 
-\`\`\`powershell
+```powershell
 python -m pip install -e ".[dev]"
-\`\`\`
+```
 
 Then render a lab from a PCM WAV source:
 
-\`\`\`powershell
+```powershell
 reawarp-break-lab "path/to/source-break.wav" --output-dir "output/break-lab/source-break" --seed 4312
-\`\`\`
+```
 
 The lab accepts mono or stereo PCM WAV input. It does not currently depend on SoundFile; the repository's WAV reader and writer are used. It requires at least four detected leaf fragments because all four modes must be rendered from the same source analysis.
 
 Useful adjustments:
 
-\`\`\`powershell
+```powershell
 reawarp-break-lab "source-break.wav" --output-dir "output/break-lab/source-break" --threshold 0.14 --min-interval-ms 22 --gap-ms 26 --stutter-repeats 5 --peak-ceiling-dbfs -1 --seed 4312
-\`\`\`
+```
 
-If transient detection finds fewer than four regions, first try a lower \`--threshold\` or \`--min-interval-ms\`. Inspect the fragment map before interpreting the reassembly comparison. A fragment boundary is a signal-analysis decision, not a guarantee that a musical hit was isolated perfectly.
+If transient detection finds fewer than four regions, first try a lower `--threshold` or `--min-interval-ms`. Inspect the fragment map before interpreting the reassembly comparison. A fragment boundary is a signal-analysis decision, not a guarantee that a musical hit was isolated perfectly.
 
 ## Output folder
 
@@ -48,27 +48,41 @@ The run writes:
 
 | File | Contents |
 |---|---|
-| \`source_reference.wav\` | Reference with common playback gain only |
-| \`01_cutup.wav\` | Source-fragment cutup |
-| \`02_fracture.wav\` | Clustered rupture with deliberate gaps |
-| \`03_stutter_return.wav\` | Uneven micro-fragment repetition and return |
-| \`04_reverse_call.wav\` | Fragment call and reversed answer |
-| \`manifest.json\` | Source fingerprint, analysis settings, recipes, exact frame ranges, lineage, and level report |
-| \`index.html\` | Offline listening and visual experiment page |
+| `source_reference.wav` | Reference with common playback gain only |
+| `01_cutup.wav` | Source-fragment cutup |
+| `02_fracture.wav` | Clustered rupture with deliberate gaps |
+| `03_stutter_return.wav` | Uneven micro-fragment repetition and return |
+| `04_reverse_call.wav` | Fragment call and reversed answer |
+| `manifest.json` | Source fingerprint, analysis settings, recipes, exact frame ranges, lineage, and level report |
+| `index.html` | Offline listening and visual experiment page |
 
-Open \`index.html\` in a browser. It contains audio players for all five WAVs, source waveform boundaries, fragment descriptors, each reassembly's output-to-source placement map, and an evaluation form. Export the form as \`listening_evaluation.json\`; it records the source fingerprint and seed so the notes can be associated with the exact experiment.
+Open `index.html` in a browser. It contains audio players for all five WAVs, source waveform boundaries, fragment descriptors, each reassembly's output-to-source placement map, and an evaluation form. Export the form as `listening_evaluation.json`; it records the source fingerprint and seed so the notes can be associated with the exact experiment.
 
 ## Level matching method
 
 The lab uses **active-frame RMS matching**. For each buffer, it measures per-frame RMS and excludes near-silent frames relative to the loudest frame. This avoids measuring deliberate gaps as a reduction in musical level and then compensating by making the remaining fragments louder.
 
 The source reference and all four variants share a common target active RMS. The source reference may receive a common attenuation if its peak exceeds the configured ceiling. Variants are adjusted toward that target, subject to:
-- a configurable sample-peak ceiling (default \`-1 dBFS\`);
-- a maximum makeup-gain limit (default \`+12 dB\`).
+- a configurable sample-peak ceiling (default `-1 dBFS`);
+- a maximum makeup-gain limit (default `+12 dB`).
 
-The manifest reports pre- and post-match active RMS, sample peak, crest factor, applied gain and any peak/makeup limitation. A track marked \`peak-limited\` or \`makeup-limited\` did not reach the exact reference active RMS. Do not describe such a comparison as perfectly level matched; review its reported delta or change the source/limits.
+The manifest reports pre- and post-match active RMS, sample peak, crest factor, applied gain and any peak/makeup limitation. A track marked `peak-limited` or `makeup-limited` did not reach the exact reference active RMS. Do not describe such a comparison as perfectly level matched; review its reported delta or change the source/limits.
 
 This is sample-peak protection, not true-peak metering or a loudness-standard LUFS measurement. No limiter is inserted, and the sample dynamics are not compressed.
+
+## Focused A/B fragment audition
+
+The offline report also includes a focused A/B player. Choose a transformation and either the whole phrase or one of its individual output placements.
+
+- **A** plays the corresponding untouched source region.
+- **B** plays the selected reassembled output placement.
+- **Switch A/B** changes sides while preserving the normalized position within each region, even when the source fragment and its transformed placement have different durations.
+- **Loop selected region** repeats only the selected source fragment or output placement.
+- The audition buttons attached to each lineage entry select that placement and start B immediately.
+
+This is especially useful for comparing a source transient with its reversed answer or for hearing individual repeats inside `stutter_return`. Native track players and the focused audition player pause one another to avoid accidental layered playback.
+
+The A/B audition does not time-align separate fragment occurrences to a shared beat grid; it compares the selected source interval and output placement at their own native playback rates. The source-frame and output-frame values remain available in the manifest.
 
 ## Listening rubric
 
