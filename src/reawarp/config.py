@@ -14,6 +14,7 @@ from reawarp.synthesis.profiles import (
     KICK_PROFILES,
     MELODY_PROFILES,
     SNARE_PROFILES,
+    melody_profile_catalogue_for_palette,
     SYNTH_PALETTES,
 )
 from reawarp.transforms.pipeline import BREAK_TRANSFORMS
@@ -24,28 +25,28 @@ class GenerationConfig:
     bpm: float = 137.0
     duration: float = 24.0
     structure: str = "evolving"
-    composition_flow: str = "preset"
-    pattern_family: str = "broken_funk"
-    pattern_relationship: str = "interlock"
+    composition_flow: str = "mutate"
+    pattern_family: str = "asymmetric_7"
+    pattern_relationship: str = "shadow"
     pattern_follow_structure: bool = True
-    drum_change_intensity: float = 0.68
+    drum_change_intensity: float = 0.82
     drum_part_cycle_bars: int = 2
     composition_energy: float = 0.62
-    composition_variation: float = 0.45
-    arrangement_density: float = 0.55
-    rhythmic_syncopation: float = 0.52
-    arrangement_instability: float = 0.40
-    melodic_activity: float = 0.62
+    composition_variation: float = 0.72
+    arrangement_density: float = 0.66
+    rhythmic_syncopation: float = 0.72
+    arrangement_instability: float = 0.62
+    melodic_activity: float = 0.72
     melody_register_semitones: int = 0
-    tonal_brightness: float = 0.55
-    spatial_intent: float = 0.52
+    tonal_brightness: float = 0.65
+    spatial_intent: float = 0.76
     sample_rate: int = 48_000
     seed: int | str = 20261123
-    complexity: float = 0.68
+    complexity: float = 0.78
     include_melody: bool = True
     include_texture: bool = True
     include_ambience: bool = True
-    ambience_level: float = 0.16
+    ambience_level: float = 0.22
     sample_paths: dict[str, str] = field(default_factory=dict)
     sample_metadata: dict[str, dict[str, Any]] = field(default_factory=dict)
     sample_banks: dict[str, tuple[dict[str, Any], ...]
@@ -55,19 +56,28 @@ class GenerationConfig:
     snare_profile: str = "auto"
     hat_profile: str = "auto"
     melody_profile: str = "auto"
-    synth_palette: str = "subtractive"
-    percussion_synthesis: str = "minimal"
-    percussion_source_mode: str = "automatic"
-    percussion_hybrid_architecture: str = "transient_body"
-    percussion_sample_mix: float = 0.46
+    synth_palette: str = "granular"
+    percussion_synthesis: str = "extended"
+    percussion_source_mode: str = "hybrid"
+    percussion_hybrid_architecture: str = "feature_guided"
+    percussion_sample_mix: float = 0.58
     hybrid_transient_ms: float = 28.0
     melody_scale: str = "chromatic"
     melody_root: int = 0
-    break_style: str = "broken_funk"
-    break_density: float = 0.50
-    break_variation: float = 0.25
+    break_style: str = "auto"
+    break_density: float = 0.62
+    break_variation: float = 0.58
     break_cycle_bars: int = 2
-    break_transforms: tuple[str, ...] = ()
+    break_transforms: tuple[str, ...] = (
+        "slice_rearrange",
+        "stutter",
+        "dropout",
+        "reverse",
+        "gate",
+        "granular",
+        "spectral_freeze",
+    )
+    enable_m44_chemistry: bool = True
     break_slice_count: int = 16
     break_stutter_repeats: int = 4
     break_dropout_probability: float = 0.18
@@ -230,8 +240,17 @@ class GenerationConfig:
             raise ValueError(f"unknown snare profile: {self.snare_profile}")
         if self.hat_profile != "auto" and self.hat_profile not in HAT_PROFILES:
             raise ValueError(f"unknown hi-hat profile: {self.hat_profile}")
-        if self.melody_profile != "auto" and self.melody_profile not in MELODY_PROFILES:
-            raise ValueError(f"unknown melody profile: {self.melody_profile}")
+        melody_catalogue = melody_profile_catalogue_for_palette(self.synth_palette)
+        if (
+            self.melody_profile != "auto"
+            and self.melody_profile not in melody_catalogue
+        ):
+            # Older saved configurations and randomised presets could pair an
+            # extended voice with the subtractive palette. Recover to a valid
+            # deterministic automatic choice instead of failing at render time.
+            object.__setattr__(self, "melody_profile", "auto")
+        if not isinstance(self.enable_m44_chemistry, bool):
+            raise ValueError("enable_m44_chemistry must be a boolean")
         if self.break_style not in {
             "auto",
             "broken_funk",
