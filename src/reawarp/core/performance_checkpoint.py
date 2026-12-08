@@ -80,7 +80,12 @@ class PerformanceCheckpointStore:
             checkpoint_id = str(pointer.get("checkpoint_id", ""))
         except (OSError, ValueError, TypeError, AttributeError):
             return None
-        return checkpoint_id if _CHECKPOINT_ID.fullmatch(checkpoint_id) else None
+        if (
+            _CHECKPOINT_ID.fullmatch(checkpoint_id)
+            and (root / "checkpoints" / checkpoint_id).is_dir()
+        ):
+            return checkpoint_id
+        return None
 
     @staticmethod
     def _prune_checkpoints(
