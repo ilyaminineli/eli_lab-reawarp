@@ -39,9 +39,9 @@ def test_selection_rejects_unknown_family_and_invalid_count():
 
 
 def test_family_matrix_renders_all_selected_sources_with_one_shared_profile(tmp_path):
-    result = run_break_family_matrix(tmp_path / "matrix", per_family=1, seed=4312)
-    assert result["selected_count"] == 3
-    assert result["rendered_count"] == 3
+    result = run_break_family_matrix(tmp_path / "matrix", per_family=3, seed=4312)
+    assert result["selected_count"] == 9
+    assert result["rendered_count"] == 9
     assert result["failed_count"] == 0
     assert set(result["family_summary"]) == {"org_2", "org_3", "warp_1"}
     assert result["report_path"].is_file()
@@ -60,6 +60,20 @@ def test_family_matrix_renders_all_selected_sources_with_one_shared_profile(tmp_
         "source recordings are not normalised against one another"
     )
     assert all(item["status"] == "rendered" for item in manifest["sources"])
+    source_manifests = [
+        json.loads(
+            (result["output_dir"] / item["relative_manifest"]).read_text(encoding="utf-8")
+        )
+        for item in manifest["sources"]
+    ]
+    assert len(source_manifests) == 9
+    assert all(
+        item["analysis"] == source_manifests[0]["analysis"]
+        and item["level_matching"]["gate_db"] == -48.0
+        and item["level_matching"]["peak_ceiling_dbfs"] == -1.0
+        and item["level_matching"]["max_makeup_gain_db"] == 12.0
+        for item in source_manifests
+    )
     expected_modes = {
         "source_reference", "cutup", "fracture", "stutter_return",
         "reverse_call", "cutup_crossfade",
@@ -68,7 +82,7 @@ def test_family_matrix_renders_all_selected_sources_with_one_shared_profile(tmp_
 
     with result["csv_path"].open(encoding="utf-8-sig", newline="") as handle:
         rows = list(csv.DictReader(handle))
-    assert len(rows) == 18
+    assert len(rows) == 54
     assert {row["family"] for row in rows} == {"org_2", "org_3", "warp_1"}
     assert all(row["match_status"] for row in rows)
     report = result["report_path"].read_text(encoding="utf-8")
