@@ -55,7 +55,7 @@ def _two_phrase_project():
         ),
         PhraseSpan(
             phrase_id="phrase-two", start_beats=Fraction(2), end_beats=Fraction(4),
-            function="development", event_ids=("p2-note-1", "p2-note-2"),
+            function="continuation", event_ids=("p2-note-1", "p2-note-2"),
             roles=("melody",), parent_section_id="section-one",
         ),
     )
