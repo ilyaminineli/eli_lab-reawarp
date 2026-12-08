@@ -113,3 +113,65 @@ def test_lab_rejects_non_wav_input_and_invalid_settings(tmp_path):
     write_wav(wav_path, np.zeros(1000, dtype=np.float32), 8_000)
     with pytest.raises(ValueError, match="silent"):
         run_source_break_listening_lab(wav_path, tmp_path / "silent-out")
+
+def test_report_exposes_a_b_fragment_audition_switching_and_loop_controls(tmp_path):
+    source_path = tmp_path / "ab_source.wav"
+    write_wav(source_path, _break_audio(), 8_000, bit_depth=24)
+    result = run_source_break_listening_lab(
+        source_path,
+        tmp_path / "ab-lab",
+        seed=4312,
+    )
+    report = result["report_path"].read_text(encoding="utf-8")
+
+    assert "Focused A/B fragment audition" in report
+    assert 'id="ab-variant"' in report
+    assert 'id="ab-fragment"' in report
+    assert 'id="ab-play-a"' in report
+    assert 'id="ab-play-b"' in report
+    assert 'id="ab-switch"' in report
+    assert 'id="ab-loop"' in report
+    assert 'id="ab-position"' in report
+    assert 'function playABSide(side,normalizedPosition)' in report
+    assert 'source_start_frame' in report
+    assert 'output_start_frame' in report
+    assert 'chip.addEventListener("click"' in report
+    assert 'abPlayer.currentTime=(abRegion.start+' in report
+
+
+def test_lab_rerun_with_same_source_and_seed_reproduces_manifest(tmp_path):
+    source_path = tmp_path / "repeatable.wav"
+    write_wav(source_path, _break_audio(), 8_000, bit_depth=24)
+
+    first = run_source_break_listening_lab(
+        source_path, tmp_path / "first", seed="repeatable-experiment"
+    )
+    second = run_source_break_listening_lab(
+        source_path, tmp_path / "second", seed="repeatable-experiment"
+    )
+
+    first_manifest = json.loads(first["manifest_path"].read_text(encoding="utf-8"))
+    second_manifest = json.loads(second["manifest_path"].read_text(encoding="utf-8"))
+    assert first_manifest == second_manifest
+    assert [track["recipe"] for track in first["tracks"][1:]] == [
+        track["recipe"] for track in second["tracks"][1:]
+    ]
+
+
+def test_variant_manifest_lists_all_four_gesture_modes_in_fixed_order(tmp_path):
+    source_path = tmp_path / "ordered.wav"
+    write_wav(source_path, _break_audio(), 8_000, bit_depth=24)
+    result = run_source_break_listening_lab(
+        source_path, tmp_path / "ordered-lab", seed=55
+    )
+    manifest = json.loads(result["manifest_path"].read_text(encoding="utf-8"))
+
+    assert [track["mode"] for track in manifest["tracks"]] == [
+        "source_reference",
+        "cutup",
+        "fracture",
+        "stutter_return",
+        "reverse_call",
+    ]
+    assert all(track["lineage"] for track in result["tracks"][1:])
+
