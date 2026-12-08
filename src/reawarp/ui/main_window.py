@@ -76,11 +76,13 @@ from reawarp.transforms.break_evolution import (
 from reawarp.m44_candidate_lifecycle import (
     rhythm_candidate_to_phrase_batch,
     break_candidate_to_variation_batch,
+    build_generate_track_chemistry_candidates,
 )
 from reawarp.composition.performance import PerformanceBrief, PerformanceState
 from reawarp.composition.performance_director import PerformanceDirector
 from reawarp.composition.performance_providers import PerformancePolicyRegistry
 from reawarp.core.performance_checkpoint import PerformanceCheckpointStore
+from reawarp.core.random_streams import derive_seed
 from reawarp.core.performance_runner import (
     PerformanceOperationRegistry,
     PerformanceResult,
@@ -156,6 +158,8 @@ from reawarp.samples.catalog import (
     classify_sample_role,
     default_sample_for_role,
     discover_bundled_samples,
+    discover_bundled_breaks,
+    SAMPLE_ROOT,
     sample_library_counts,
 )
 from reawarp.mathematics.theory import ROOT_NAMES, SCALE_STEPS
@@ -165,6 +169,8 @@ from reawarp.synthesis.profiles import (
     MELODY_PROFILES,
     SNARE_PROFILES,
     SUBTRACTIVE_VOICES,
+    SYNTH_PALETTES,
+    melody_profile_catalogue_for_palette,
 )
 from reawarp.transforms import BREAK_TRANSFORMS, auto_slice
 from reawarp.ui.audio_player import AudioPlayer
@@ -218,6 +224,9 @@ class MainWindow(QMainWindow):
         self._m44_break_service = BreakEvolutionService(
             self._m44_break_registry
         )
+        self._m44_auto_worker: CancellableRenderWorker | None = None
+        self._m44_auto_generation_pending = False
+        self._break_path_is_custom = False
         self._performance_policy_registry = PerformancePolicyRegistry()
         self._performance_operation_registry = PerformanceOperationRegistry()
         self._performance_director = PerformanceDirector(
@@ -292,6 +301,8 @@ class MainWindow(QMainWindow):
         self.player.finished.connect(self._playback_finished)
 
         self._build_interface()
+        self._apply_config_to_controls(GenerationConfig())
+        self._load_default_break_sample()
         self._build_tray_icon()
         self._refresh_devices()
 
@@ -1262,20 +1273,12 @@ class MainWindow(QMainWindow):
         self.melody_profile.addItems(["auto", *MELODY_PROFILES.keys()])
         profile_form.addRow("Melody voice", self.melody_profile)
         self.synth_palette = QComboBox()
-        self.synth_palette.addItems(
-            [
-                "subtractive",
-                "hybrid",
-                "fm",
-                "additive",
-                "modal",
-                "inharmonic",
-                "granular",
-                "physical",
-            ]
-        )
+        self.synth_palette.addItems(list(SYNTH_PALETTES))
         self.synth_palette.setToolTip(
-            "Select the lead synthesis family. Experimental families retain the NumPy reference renderer."
+            "Select the lead synthesis family. Melody profile choices follow the active palette."
+        )
+        self.synth_palette.currentTextChanged.connect(
+            self._update_melody_profile_options
         )
         profile_form.addRow("Lead synthesis", self.synth_palette)
         self.percussion_synthesis = QComboBox()
@@ -1335,6 +1338,15 @@ class MainWindow(QMainWindow):
         self.break_path_label.setObjectName("muted")
         self.break_path_label.setWordWrap(True)
         source_layout.addWidget(self.break_path_label)
+        self.m44_chemistry_enabled = QCheckBox(
+            "AUTO-DEVELOP WITH M44 CHEMISTRY AFTER GENERATION"
+        )
+        self.m44_chemistry_enabled.setChecked(True)
+        self.m44_chemistry_enabled.setToolTip(
+            "After rendering, build deterministic polymetric-weave, rhythmic-rupture and source-break genealogy proposals. "
+            "They appear in Phrase Workbench and Variations as unreviewed candidates; the source track is never auto-mutated."
+        )
+        source_layout.addWidget(self.m44_chemistry_enabled)
         browse = QPushButton("LOAD BREAK SAMPLE…")
         browse.clicked.connect(self._choose_break_sample)
         source_layout.addWidget(browse)
@@ -2054,8 +2066,20 @@ class MainWindow(QMainWindow):
 
         if self._break_path:
             sample_paths["break"] = self._break_path
+            try:
+                relative_break_path = Path(self._break_path).expanduser().resolve().relative_to(
+                    SAMPLE_ROOT.resolve()
+                ).as_posix()
+                break_provider = "bundled_sample_corpus"
+            except ValueError:
+                relative_break_path = Path(self._break_path).name
+                break_provider = (
+                    "library_sample" if not self._break_path_is_custom
+                    else "user_selected_sample"
+                )
             sample_metadata["break"] = {
-                "provider": "break_lab",
+                "provider": break_provider,
+                "relative_path": relative_break_path,
                 "source_name": Path(self._break_path).name,
             }
         return GenerationConfig(
@@ -2107,6 +2131,7 @@ class MainWindow(QMainWindow):
             snare_profile=self.snare_profile.currentText(),
             hat_profile=self.hat_profile.currentText(),
             melody_profile=self.melody_profile.currentText(),
+            enable_m44_chemistry=self.m44_chemistry_enabled.isChecked(),
             break_style=self.break_style.currentText(),
             break_density=self.break_density.value(),
             break_variation=self.break_variation.value(),
@@ -2201,8 +2226,10 @@ class MainWindow(QMainWindow):
         self.kick_profile.setCurrentText(config.kick_profile)
         self.snare_profile.setCurrentText(config.snare_profile)
         self.hat_profile.setCurrentText(config.hat_profile)
-        self.melody_profile.setCurrentText(config.melody_profile)
         self.synth_palette.setCurrentText(config.synth_palette)
+        self._update_melody_profile_options()
+        self.melody_profile.setCurrentText(config.melody_profile)
+        self.m44_chemistry_enabled.setChecked(config.enable_m44_chemistry)
         self.percussion_synthesis.setCurrentText(config.percussion_synthesis)
         self.melody_scale.setCurrentText(config.melody_scale)
         self.melody_root.setCurrentIndex(config.melody_root)
@@ -2238,6 +2265,10 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             self._show_error(f"Could not compile composition intent: {exc}")
             return
+        if self._m44_auto_worker is not None:
+            self._m44_auto_worker.cancel()
+            self._m44_auto_worker = None
+        self._m44_auto_generation_pending = bool(config.enable_m44_chemistry)
         self._clear_variation_session()
         self._run_render(
             lambda cancel_event: ReawarpEngine().generate(
@@ -5578,9 +5609,13 @@ class MainWindow(QMainWindow):
             8000,
         )
         self._set_busy(False)
+        if self._m44_auto_generation_pending and result.config.enable_m44_chemistry:
+            self._m44_auto_generation_pending = False
+            QTimer.singleShot(0, self._start_m44_auto_development)
 
     def _render_failed(self, message: str) -> None:
         self._worker = None
+        self._m44_auto_generation_pending = False
         self._m33_preserve_candidates = False
         self._set_busy(False)
         if str(message).startswith("CANCELLED:"):
