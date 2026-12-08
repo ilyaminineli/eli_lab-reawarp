@@ -249,12 +249,12 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;p
 const LAB = __LAB_DATA__;
 const COLORS = ["#c8f36a","#77c7ff","#ffb86b","#d9a0ff","#ff7f91","#7de0c3","#e5d36f","#9ba8ff","#f4a6e6","#a9d77c"];
 const $ = function(id){return document.getElementById(id);};
-$("lab-meta").innerHTML = [
+[
   ["Source",LAB.source.filename],["Sample rate",LAB.source.sample_rate.toLocaleString()+" Hz"],
   ["Duration",(LAB.source.frame_count/LAB.source.sample_rate).toFixed(3)+" s"],
   ["Fragments",String(LAB.fragments.length)],["Seed",String(LAB.seed)],
   ["Fingerprint",LAB.source.fingerprint.slice(0,18)+"…"]
-].map(function(pair){return "<span>"+pair[0]+" <strong>"+pair[1]+"</strong></span>";}).join("");
+].forEach(function(pair){const span=document.createElement("span"),strong=document.createElement("strong");span.append(document.createTextNode(pair[0]+" "));strong.textContent=pair[1];span.append(strong);$("lab-meta").append(span);});
 function drawWave(canvas, track, showFragments) {
   const rect=canvas.getBoundingClientRect(),dpr=window.devicePixelRatio||1;
   const w=Math.max(1,Math.round(rect.width*dpr)),h=Math.max(1,Math.round(rect.height*dpr));
@@ -268,14 +268,14 @@ function drawWave(canvas, track, showFragments) {
   track.waveform.forEach(function(p,i){const x=i/(track.waveform.length-1||1)*cw;ctx.moveTo(x,mid-p[1]*mid*.92);ctx.lineTo(x,mid-p[0]*mid*.92);});ctx.stroke();
   if(showFragments){spans.forEach(function(s){const x=s.output_start_frame/frameCount*cw;ctx.strokeStyle=COLORS[s.color_index%COLORS.length];ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,ch);ctx.stroke();});}
 }
-function createTrack(track) {
+function createTrack(track,trackIndex) {
   const card=document.createElement("article");card.className="panel track";
   const head=document.createElement("div");head.className="track-head";
   const title=document.createElement("div");
   title.innerHTML="<div class=\\"track-title\\">"+track.label+"</div><div class=\\"muted\\" style=\\"font-size:11px\\">"+track.description+"</div>";
   const meta=document.createElement("div");meta.className="track-meta";meta.textContent=track.duration_seconds.toFixed(3)+" s";
   head.append(title,meta);card.append(head);
-  const canvas=document.createElement("canvas");canvas.className="wave";canvas.setAttribute("aria-label",track.label+" waveform and fragment placements");card.append(canvas);
+  const canvas=document.createElement("canvas");canvas.className="wave";canvas.dataset.trackIndex=String(trackIndex);canvas.setAttribute("aria-label",track.label+" waveform and fragment placements");card.append(canvas);
   const audio=document.createElement("audio");audio.controls=true;audio.preload="none";audio.src=track.filename;card.append(audio);
   const stats=document.createElement("div");stats.className="metrics";
   stats.innerHTML=[
@@ -290,16 +290,16 @@ function createTrack(track) {
   if(track.gaps.length){const gap=document.createElement("span");gap.className="chip";gap.textContent=track.gaps.length+" intentional gap(s)";note.append(gap);}
   card.append(note);$("tracks").append(card);drawWave(canvas,track,track.mode==="source_reference");
 }
-LAB.tracks.forEach(createTrack);
+LAB.tracks.forEach(function(track,index){createTrack(track,index);});
 const sourceTrack=LAB.tracks[0];
-drawWave($("source-map"),sourceTrack,true);
+$("source-map").dataset.trackIndex="0";$("source-map").dataset.fragments="true";drawWave($("source-map"),sourceTrack,true);
 $("fragment-legend").innerHTML=LAB.fragments.map(function(f,i){return "<span><i class=\\"dot\\" style=\\"background:"+COLORS[i%COLORS.length]+"\\"></i>"+f.short_id+"</span>";}).join("");
 $("fragment-table").innerHTML=LAB.fragments.map(function(f){return "<tr><td><code>"+f.short_id+"</code></td><td>"+f.source_start_frame.toLocaleString()+"–"+f.source_end_frame.toLocaleString()+"</td><td>"+f.duration_ms.toFixed(1)+" ms</td><td>"+(f.depth>1?"child · ":"")+f.split_method+"</td><td>"+f.rms.toFixed(3)+"</td><td>"+f.crest_factor.toFixed(2)+"</td></tr>";}).join("");
 const lineageRoot=$("lineage-maps");
 LAB.tracks.slice(1).forEach(function(track){
   const panel=document.createElement("div");panel.className="panel";
   const heading=document.createElement("h3");heading.textContent=track.label+" · output-to-source lineage";panel.append(heading);
-  const canvas=document.createElement("canvas");canvas.className="wave";panel.append(canvas);drawWave(canvas,track,false);
+  const canvas=document.createElement("canvas");canvas.className="wave";canvas.dataset.trackIndex=String(LAB.tracks.indexOf(track));panel.append(canvas);lineageRoot.append(panel);drawWave(canvas,track,false);
   const rows=document.createElement("div");rows.style.cssText="display:flex;flex-wrap:wrap;gap:5px";
   track.segments.forEach(function(s){
     const chip=document.createElement("span");chip.className="chip";chip.style.borderLeft="3px solid "+COLORS[s.color_index%COLORS.length];
@@ -308,7 +308,6 @@ LAB.tracks.slice(1).forEach(function(track){
   });
   panel.append(rows);
   if(track.gaps.length){const gap=document.createElement("p");gap.className="footnote";gap.textContent="Intentional gaps (output frames): "+track.gaps.map(function(g){return g[0]+"–"+g[1];}).join(", ");panel.append(gap);}
-  lineageRoot.append(panel);
 });
 const criteria=[
  ["source_identity","Source identity","Does the result remain recognisably related to the original break?"],
@@ -350,9 +349,9 @@ $("clear-evaluation").addEventListener("click",function(){
   $("evaluation-status").textContent="Ratings cleared.";
 });
 window.addEventListener("resize",function(){
-  document.querySelectorAll("canvas.wave").forEach(function(canvas,i){
-    const trackIndex=i===0?0:i-1;
-    drawWave(canvas,LAB.tracks[trackIndex]||sourceTrack,i===0);
+  document.querySelectorAll("canvas.wave").forEach(function(canvas){
+    const trackIndex=Number(canvas.dataset.trackIndex||0);
+    drawWave(canvas,LAB.tracks[trackIndex]||sourceTrack,canvas.dataset.fragments==="true");
   });
 });
 </script>
