@@ -12,8 +12,9 @@ from pathlib import Path
 from typing import Any, Iterable
 
 from reawarp.library.features import (
-    ANALYSIS_SAMPLE_RATE,
+    DEFAULT_ANALYSIS_CONFIG,
     SUPPORTED_AUDIO_SUFFIXES,
+    analysis_provenance_for,
     analyze_audio_file,
 )
 
@@ -362,20 +363,23 @@ class SampleLibrary:
             else {}
         )
         cached_provenance = cached_metadata.get("analysis_provenance")
-        expected_provenance = {
-            "schema_version": 1,
-            "extractor": "reawarp.numpy",
-            "extractor_version": "1",
-            "analysis_sample_rate": ANALYSIS_SAMPLE_RATE,
-            "source_sha256": digest,
-        }
+        expected_provenance = analysis_provenance_for(digest, ("numpy",))
+        cache_identity_keys = (
+            "schema_version",
+            "extractor",
+            "extractor_version",
+            "source_sha256",
+            "analysis_sample_rate",
+            "analysis_config",
+            "analysis_config_sha256",
+        )
         cache_matches = (
             prior is not None
             and prior["sha256"] == digest
             and isinstance(cached_provenance, dict)
             and all(
-                cached_provenance.get(key) == value
-                for key, value in expected_provenance.items()
+                cached_provenance.get(key) == expected_provenance.get(key)
+                for key in cache_identity_keys
             )
         )
         if cache_matches:
@@ -406,14 +410,12 @@ class SampleLibrary:
                 "file_size_bytes": int(stat.st_size),
                 "modified_time_ns": int(stat.st_mtime_ns),
                 "analysis_provenance": (
-                    expected_provenance
+                    cached_provenance
                     if cache_matches
-                    else {
-                        **expected_provenance,
-                        "analysis_backends": list(
-                            features.get("analysis_backends", ["numpy"])
-                        ),
-                    }
+                    else analysis_provenance_for(
+                        digest,
+                        tuple(features.get("analysis_backends", ["numpy"])),
+                    )
                 ),
             }
         )
