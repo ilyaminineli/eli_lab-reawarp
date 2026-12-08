@@ -243,6 +243,7 @@ def analysis_provenance_for(
     source_sha256: str,
     analysis_backends: tuple[str, ...] | list[str] = ("numpy",),
     config: AudioAnalysisConfig = DEFAULT_ANALYSIS_CONFIG,
+    source_sample_rate: int | None = None,
 ) -> dict[str, Any]:
     """Build the exact cache identity and backend-version record for one analysis."""
     backend_versions: dict[str, str | None] = {}
