@@ -28,9 +28,14 @@ _ROLE_TOKENS = {
         "808_bass",
         "synth_bass",
         "sub_bass",
+        "sub_kick",
+        "bass_drum",
     ),
     "snare": ("snare", "clap", "rim"),
-    "hat": ("hihat", "hi_hat", "hat", "cymbal", "ride", "crash"),
+    "hat": (
+        "hihat", "hi_hat", "closed_hat", "open_hat", "hat",
+        "cymbal", "ride", "crash",
+    ),
 }
 
 _PREFERRED_NAMES = {
@@ -81,8 +86,16 @@ def classify_sample_role(path: str | Path) -> str | None:
     parts = [part.casefold() for part in source.parts]
     if any(part == "breaks" or part.startswith("breaks") for part in parts):
         return "break"
+    # IRO and user-organised packs often encode the instrument in a parent
+    # directory rather than the basename. Consider the short relative path,
+    # but keep the match token-based so generic "bass" folders do not become
+    # kick banks accidentally.
+    path_hint = "_".join(
+        part.casefold().replace("-", "_").replace(" ", "_")
+        for part in source.parts[-4:]
+    )
     stem = source.stem.casefold().replace("-", "_").replace(" ", "_")
-    name = f"{stem}_{source.suffix.casefold()}"
+    name = f"{path_hint}_{stem}_{source.suffix.casefold()}"
     for role, tokens in _ROLE_TOKENS.items():
         if any(token in name for token in tokens):
             return role
@@ -120,7 +133,68 @@ def discover_bundled_samples(
                 relative_path=relative,
             )
         )
-    return records
+    # Generated IRO drum-kit hits are indexed by their manifest instrument,
+    # not necessarily by their filenames. Include them in the production role
+    # banks so the repository's generated kit is available without manual
+    # relinking. Keep all other IRO objects discoverable through SampleLibrary.
+    try:
+        from reawarp.samples.iro import load_drum_assets
+
+        role_map = {
+            "kick": "kick",
+            "bass_drum": "kick",
+            "sub_kick": "kick",
+            "snare": "snare",
+            "clap": "snare",
+            "rim": "snare",
+            "hat": "hat",
+            "closed_hat": "hat",
+            "open_hat": "hat",
+            "hihat": "hat",
+            "hi_hat": "hat",
+            "cymbal": "hat",
+            "ride": "hat",
+            "crash": "hat",
+        }
+        seen_paths = {str(item.path.resolve()) for item in records}
+        for asset in load_drum_assets():
+            mapped_role = role_map.get(str(asset.role).casefold())
+            if (
+                not asset.available
+                or mapped_role is None
+                or (role is not None and mapped_role != role)
+                or asset.path.suffix.casefold() not in SUPPORTED_SAMPLE_SUFFIXES
+            ):
+                continue
+            resolved = str(asset.path.resolve())
+            if resolved in seen_paths:
+                continue
+            seen_paths.add(resolved)
+            try:
+                relative = asset.path.resolve().relative_to(sample_root).as_posix()
+            except ValueError:
+                # A caller-supplied sample root must not leak in IRO sources
+                # from the repository's default corpus.
+                continue
+            family = str(asset.family or asset.role)
+            articulation = str(asset.articulation or "")
+            detail = " / ".join(value for value in (family, articulation) if value)
+            records.append(
+                BundledSample(
+                    path=asset.path,
+                    role=mapped_role,
+                    label=f"{asset.path.name}  ·  IRO {detail or asset.pack}",
+                    relative_path=relative,
+                )
+            )
+    except (ImportError, OSError, ValueError):
+        # The core Generator remains usable without optional/missing IRO packs.
+        pass
+
+    return sorted(
+        records,
+        key=lambda item: (item.role, item.relative_path.casefold()),
+    )
 
 
 def discover_bundled_breaks(

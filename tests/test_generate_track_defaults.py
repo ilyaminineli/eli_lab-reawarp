@@ -1,0 +1,327 @@
+"""Regression coverage for palette-safe and M44-ready Generate Track defaults."""
+
+import json
+import math
+import warnings
+from fractions import Fraction
+import struct
+import wave
+
+import numpy as np
+
+from reawarp.config import GenerationConfig
+from reawarp.composition.chemistry_adapters import register_chemistry_m44_providers
+from reawarp.composition.phrases import PhrasePlan, PhraseSpan
+from reawarp.composition.rhythm_evolution import (
+    RhythmEvolutionRegistry,
+    RhythmEvolutionService,
+)
+from reawarp.core.project import ReawarpProject
+from reawarp.core.score_generation import build_score_generation_plan
+from reawarp.library.features import analyze_audio_file
+from reawarp.library.store import SampleLibrary
+from reawarp.samples.catalog import discover_bundled_samples
+from reawarp.samples.iro import IROAsset
+from reawarp.randomization import random_generation_config
+from reawarp.score.events import MusicalEvent
+from reawarp.score.model import Score
+from reawarp.synthesis.profiles import (
+    melody_profile_catalogue_for_palette,
+)
+from reawarp.synthesis.score_samples import (
+    _feature_synthesis_parameters,
+    _json_safe_value,
+    prepare_score_sample_renderers,
+)
+from reawarp.transforms.break_evolution import (
+    BreakEvolutionRegistry,
+    BreakEvolutionService,
+)
+from reawarp.m44_candidate_lifecycle import (
+    build_generate_track_chemistry_candidates,
+)
+
+
+def test_legacy_glass_bell_profile_recovers_for_subtractive_palette():
+    config = GenerationConfig(
+        synth_palette="subtractive",
+        melody_profile="glass_bell",
+    )
+
+    assert config.melody_profile == "auto"
+    assert config.melody_profile == "auto" or (
+        config.melody_profile
+        in melody_profile_catalogue_for_palette(config.synth_palette)
+    )
+
+
+def test_random_generation_never_pairs_incompatible_melody_profiles():
+    base = GenerationConfig()
+    for seed in range(24):
+        config = random_generation_config(base, seed=seed)
+        catalogue = melody_profile_catalogue_for_palette(config.synth_palette)
+        assert config.melody_profile == "auto" or config.melody_profile in catalogue
+
+
+def test_default_generation_enables_chemistry_and_experimental_layers():
+    config = GenerationConfig()
+
+    assert config.enable_m44_chemistry is True
+    assert config.synth_palette == "granular"
+    assert config.percussion_source_mode == "hybrid"
+    assert config.percussion_hybrid_architecture == "feature_guided"
+    assert {"slice_rearrange", "stutter", "dropout", "reverse", "gate",
+            "granular", "spectral_freeze"}.issubset(set(config.break_transforms))
+
+
+def test_generated_score_has_m28_phrase_plan_for_chemistry_candidates():
+    config = GenerationConfig(
+        duration=12.0,
+        sample_rate=22_050,
+        include_texture=False,
+        include_ambience=False,
+    )
+    generated = build_score_generation_plan(config).score
+
+    plan = PhrasePlan.from_score(generated)
+    event_ids = {event.event_id for event in generated.events}
+
+    assert plan.phrases
+    assert all(phrase.start_beats < phrase.end_beats for phrase in plan.phrases)
+    assert all(set(phrase.event_ids).issubset(event_ids) for phrase in plan.phrases)
+    assert any(
+        role in {"kick", "snare", "hat", "break"}
+        for phrase in plan.phrases
+        for role in phrase.roles
+    )
+
+
+def _write_pcm16(path, *, sample_rate=22_050, duration_seconds=1.0, frequency=110.0):
+    frame_count = int(sample_rate * duration_seconds)
+    with wave.open(str(path), "wb") as wav:
+        wav.setnchannels(1)
+        wav.setsampwidth(2)
+        wav.setframerate(sample_rate)
+        payload = b"".join(
+            struct.pack(
+                "<h",
+                int(12_000 * math.sin(
+                    2.0 * math.pi * frequency * index / sample_rate
+                )),
+            )
+            for index in range(frame_count)
+        )
+        wav.writeframes(payload)
+
+
+def test_sample_corpus_indexer_indexes_unclassified_audio_too(tmp_path):
+    samples = tmp_path / "samples"
+    samples.mkdir()
+    _write_pcm16(samples / "kick.wav", frequency=65.0)
+    _write_pcm16(samples / "atmospheric-object.wav", frequency=330.0)
+
+    with SampleLibrary(":memory:") as library:
+        report = library.index_sample_corpus(samples)
+        indexed = library.search(asset_type="sample", limit=10)
+
+    assert report["discovered"] == 2
+    assert report["indexed"] == 2
+    assert report["by_role"]["kick"] == 1
+    assert report["by_role"]["unclassified"] == 1
+    assert {asset.file_name for asset in indexed} == {
+        "kick.wav",
+        "atmospheric-object.wav",
+    }
+
+
+
+def test_generator_discovers_manifest_role_iro_drum_samples(tmp_path, monkeypatch):
+    sample_root = tmp_path / "samples"
+    source = sample_root / "Iro" / "experimental-drum-kit-211" / "kit_odd_07.wav"
+    source.parent.mkdir(parents=True)
+    _write_pcm16(source, frequency=8_800.0)
+    asset = IROAsset(
+        asset_id="experimental-drum-kit-211:kit_odd_07.wav",
+        path=source,
+        relative_path="kit_odd_07.wav",
+        role="closed_hat",
+        family="inharmonic-metal",
+        pack="experimental-drum-kit-211",
+        articulation="closed",
+        available=True,
+    )
+    monkeypatch.setattr(
+        "reawarp.samples.iro.load_drum_assets",
+        lambda: [asset],
+    )
+
+    samples = discover_bundled_samples(sample_root, role="hat")
+
+    assert len(samples) == 1
+    assert samples[0].path == source
+    assert samples[0].role == "hat"
+    assert "IRO" in samples[0].label
+    assert "inharmonic-metal" in samples[0].label
+
+
+
+def test_generate_track_prepares_rhythm_candidates_through_m44_and_m28():
+    config = GenerationConfig(
+        duration=5.0,
+        sample_rate=22_050,
+        seed=901,
+        include_texture=False,
+        include_ambience=False,
+    )
+    source_events = tuple(
+        MusicalEvent(
+            event_id=f"{role}-{index:02d}",
+            voice_id=role,
+            onset_beats=Fraction(index, 2),
+            duration_beats=Fraction(1, 8),
+            kind="hit",
+            velocity=0.62,
+            tags=("anchor",) if index == 0 else (),
+        )
+        for role in ("kick", "hat")
+        for index in range(6)
+    )
+    source_score = Score(
+        title="Generate Track M44 fixture",
+        events=source_events,
+    )
+    source_score = PhrasePlan(
+        phrases=(
+            PhraseSpan(
+                phrase_id="m28-section-01",
+                start_beats=Fraction(0),
+                end_beats=Fraction(4),
+                function="presentation",
+                roles=("kick", "hat"),
+                event_ids=tuple(event.event_id for event in source_events),
+            ),
+        )
+    ).attach_to_score(source_score)
+    project = ReawarpProject(
+        config=config,
+        sample_rate=config.sample_rate,
+        stems={
+            "kick": np.zeros((config.frame_count, 2), dtype=np.float32),
+        },
+        events=[],
+        metadata={},
+        score=source_score,
+    )
+
+    rhythm_registry = RhythmEvolutionRegistry()
+    break_registry = BreakEvolutionRegistry()
+    register_chemistry_m44_providers(rhythm_registry, break_registry)
+    result = build_generate_track_chemistry_candidates(
+        project,
+        RhythmEvolutionService(rhythm_registry),
+        BreakEvolutionService(break_registry),
+    )
+
+    operations = {
+        batch.candidates[0].operation
+        for batch in result["phrase_batches"]
+    }
+    assert operations == {"polymetric_phase_weave", "rhythmic_rupture"}
+    assert result["selected_phrase_id"] == "m28-section-01"
+    assert result["variation_batch"] is None
+    assert any("Break genealogy skipped" in warning for warning in result["warnings"])
+    assert project.to_score().to_dict() == source_score.to_dict()
+
+
+
+def test_short_clip_analysis_is_quiet_and_strict_json_safe(tmp_path):
+    source = tmp_path / "short-one-shot.wav"
+    _write_pcm16(
+        source,
+        sample_rate=22_050,
+        duration_seconds=1_184 / 22_050,
+        frequency=8_400.0,
+    )
+
+    with warnings.catch_warnings(record=True) as captured:
+        warnings.simplefilter("always")
+        _info, features = analyze_audio_file(source)
+
+    payload = features.to_dict()
+    json.dumps(payload, allow_nan=False)
+
+    assert features.frames == 1_184
+    assert features.harmonic_rms is None
+    assert features.percussive_rms is None
+    assert features.librosa_onset_density is None
+    assert not any("n_fft" in str(item.message) for item in captured)
+
+
+def test_cached_non_finite_sample_features_are_cleaned_before_score_use():
+    cached = {
+        "harmonic_rms": float("nan"),
+        "percussive_rms": float("inf"),
+        "crest_factor_db": float("-inf"),
+        "spectral_centroid_hz": float("nan"),
+        "nested": {"values": [1.0, float("nan")]},
+    }
+
+    cleaned = _json_safe_value(cached)
+    json.dumps(cleaned, allow_nan=False)
+    guidance = _feature_synthesis_parameters("hat", cleaned)
+
+    assert cleaned["harmonic_rms"] is None
+    assert cleaned["percussive_rms"] is None
+    assert cleaned["crest_factor_db"] is None
+    assert cleaned["nested"]["values"] == [1.0, None]
+    assert np.isfinite(guidance["synthesis_pitch_ratio"])
+    assert np.isfinite(guidance["synthesis_velocity_scale"])
+
+
+
+def test_sample_schedule_scrubs_legacy_nan_before_score_construction(tmp_path):
+    source = tmp_path / "hat-source.wav"
+    _write_pcm16(source, frequency=7_400.0)
+    config = GenerationConfig(
+        sample_rate=22_050,
+        duration=5.0,
+        percussion_source_mode="sample",
+        drum_sample_automation="fixed",
+        sample_banks={
+            "hat": (
+                {
+                    "path": str(source),
+                    "features": {
+                        "harmonic_rms": float("nan"),
+                        "percussive_rms": float("inf"),
+                        "spectral_centroid_hz": float("nan"),
+                        "spectral_flatness": 0.42,
+                        "onset_density_per_second": 8.0,
+                    },
+                    "metadata": {"legacy_feature_nan": float("nan")},
+                },
+            ),
+        },
+    )
+    score = Score(
+        title="Legacy non-finite sample feature fixture",
+        events=(
+            MusicalEvent(
+                event_id="hat-hit-01",
+                voice_id="hat",
+                onset_beats=Fraction(0),
+                duration_beats=Fraction(1, 8),
+                kind="hit",
+            ),
+        ),
+    )
+
+    prepared = prepare_score_sample_renderers(score, config)
+    encoded = json.dumps(prepared.score.metadata, allow_nan=False)
+    assert encoded
+    features = prepared.score.metadata["sample_schedule"]["sources"]["hat"][
+        "variants"
+    ][0]["features"]
+    assert features["harmonic_rms"] is None
+    assert features["percussive_rms"] is None
+    assert features["spectral_centroid_hz"] is None

@@ -30,13 +30,12 @@ from reawarp.synthesis.instruments import (
 from reawarp.synthesis.profiles import (
     AUTO_HAT_PROFILES,
     AUTO_KICK_PROFILES,
-    AUTO_MELODY_PROFILES,
     AUTO_SNARE_PROFILES,
     HAT_PROFILES,
     KICK_PROFILES,
-    MELODY_PROFILES,
     SNARE_PROFILES,
-    SUBTRACTIVE_VOICES,
+    automatic_melody_profile_choices,
+    melody_profile_catalogue_for_palette,
     select_profile_name,
 )
 
@@ -180,17 +179,8 @@ def _select_profile(
 
 
 def _melody_renderer(config: GenerationConfig) -> ScoreVoiceRenderer:
-    if config.synth_palette == "subtractive":
-        catalogue = SUBTRACTIVE_VOICES
-        choices = AUTO_MELODY_PROFILES
-    else:
-        catalogue = MELODY_PROFILES
-        choices = tuple(
-            name
-            for name in MELODY_PROFILES
-            if name
-            in {"soft_keys", "glass_bell", "soft_pluck", "reed_pad", "wood_mallet"}
-        )
+    catalogue = melody_profile_catalogue_for_palette(config.synth_palette)
+    choices = automatic_melody_profile_choices(config.synth_palette)
     selected_profile = _select_profile(
         config.melody_profile, catalogue, choices, config.seed, "melody"
     )

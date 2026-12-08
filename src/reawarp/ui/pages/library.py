@@ -33,6 +33,7 @@ class LibraryPage(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         from reawarp.library.store import default_database_path
+        from reawarp.samples.catalog import SAMPLE_ROOT
 
         self._worker: RenderWorker | None = None
         layout = QVBoxLayout(self)
@@ -44,16 +45,25 @@ class LibraryPage(QWidget):
         layout.addWidget(self.database_label)
 
         folder_row = QHBoxLayout()
-        self.folder = QLineEdit()
+        self.folder = QLineEdit(str(SAMPLE_ROOT))
         self.folder.setPlaceholderText(
             "Choose a sample or project folder to index")
+        self.folder.setToolTip(
+            "Defaults to the repository's complete samples/ corpus, including Breaks and IRO packs."
+        )
         folder_row.addWidget(self.folder, 1)
         browse = QPushButton("BROWSE…")
         browse.clicked.connect(self._browse_folder)
         folder_row.addWidget(browse)
-        self.index_button = QPushButton("INDEX")
+        self.index_button = QPushButton("INDEX FOLDER")
         self.index_button.clicked.connect(self._index_folder)
         folder_row.addWidget(self.index_button)
+        self.index_corpus_button = QPushButton("INDEX ALL SAMPLES")
+        self.index_corpus_button.setToolTip(
+            "Index every playable asset below the bundled samples/ folder, including break families and IRO packs."
+        )
+        self.index_corpus_button.clicked.connect(self._index_sample_corpus)
+        folder_row.addWidget(self.index_corpus_button)
         layout.addLayout(folder_row)
 
         search_row = QHBoxLayout()
@@ -75,6 +85,12 @@ class LibraryPage(QWidget):
                 "melody",
                 "ambience",
                 "noise_texture",
+                "event_texture",
+                "event_loop",
+                "one_shot",
+                "rendered_loop",
+                "rendered_stem",
+                "math_entity",
             ]
         )
         search_row.addWidget(self.role)
@@ -147,6 +163,7 @@ class LibraryPage(QWidget):
             ("snare", "SNARE / CLAP"),
             ("hat", "HAT / CYMBAL"),
             ("break", "BREAK / PHRASE"),
+            ("sound_object", "SOUND OBJECT / FX / ENTITY"),
         ):
             self.use_role.addItem(label, role)
         use_row.addWidget(self.use_role)
@@ -219,6 +236,12 @@ class LibraryPage(QWidget):
                     f"Could not send sample to Generator: {exc}")
                 return
 
+        if selected_role == "sound_object":
+            self.sampleSelected.emit("sound_object", str(path))
+            self.details.setText(
+                f"SENT TO SOUND OBJECT WORKSHOP · {Path(path).name}"
+            )
+            return
         if selected_role == "auto":
             if inferred_role is None:
                 from reawarp.samples.catalog import classify_sample_role
@@ -350,6 +373,47 @@ class LibraryPage(QWidget):
         with SampleLibrary() as library:
             return library.index_directory(folder)
 
+    @staticmethod
+    def _run_sample_corpus_index() -> dict[str, Any]:
+        from reawarp.library.store import SampleLibrary
+
+        with SampleLibrary() as library:
+            return library.index_sample_corpus()
+
+    def _index_sample_corpus(self) -> None:
+        if self._worker is not None:
+            return
+        self.index_button.setEnabled(False)
+        self.index_corpus_button.setEnabled(False)
+        worker = RenderWorker(self._run_sample_corpus_index)
+        self._worker = worker
+        worker.signals.finished.connect(self._sample_corpus_index_finished)
+        worker.signals.error.connect(self._index_failed)
+        QThreadPool.globalInstance().start(worker)
+        self.details.setText(
+            "Indexing every playable sample, break and IRO sound object in samples/…"
+        )
+
+    def _sample_corpus_index_finished(self, result: object) -> None:
+        self._worker = None
+        self.index_button.setEnabled(True)
+        self.index_corpus_button.setEnabled(True)
+        if not isinstance(result, dict):
+            self.details.setText("Sample-corpus index returned an unexpected result.")
+            return
+        by_role = result.get("by_role", {})
+        role_line = " · ".join(
+            f"{role}: {count}" for role, count in by_role.items()
+        )
+        self.details.setText(
+            f"SAMPLE CORPUS INDEXED · {result.get('indexed', 0)}/"
+            f"{result.get('discovered', 0)} audio files · "
+            f"{result.get('manifest_assets', 0)} IRO manifest records"
+            + (f" · {role_line}" if role_line else "")
+            + f" · {len(result.get('errors', []))} file error(s)"
+        )
+        self._search()
+
     def _index_folder(self) -> None:
         folder = self.folder.text().strip()
         if not folder:
@@ -368,6 +432,7 @@ class LibraryPage(QWidget):
     def _index_finished(self, result: object) -> None:
         self._worker = None
         self.index_button.setEnabled(True)
+        self.index_corpus_button.setEnabled(True)
         if not isinstance(result, dict):
             self.details.setText("Indexing returned an unexpected result.")
             return
@@ -381,6 +446,7 @@ class LibraryPage(QWidget):
     def _index_failed(self, message: str) -> None:
         self._worker = None
         self.index_button.setEnabled(True)
+        self.index_corpus_button.setEnabled(True)
         self.details.setText(f"Library indexing failed: {message}")
 
     def _populate_results(self, assets: list[Any], label: str) -> None:

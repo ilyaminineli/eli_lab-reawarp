@@ -60,6 +60,31 @@ _AUTOMATIC_SAMPLE_FACTORS = {
 }
 
 
+def _finite_float(value: Any, default: float) -> float:
+    """Read a numeric sample feature without letting NaN reach Score metadata."""
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return float(default)
+    return number if np.isfinite(number) else float(default)
+
+
+def _json_safe_value(value: Any) -> Any:
+    """Make cached sample metadata safe for strict Score JSON serialization."""
+    if isinstance(value, dict):
+        return {str(key): _json_safe_value(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe_value(item) for item in value]
+    if isinstance(value, (float, np.floating)):
+        number = float(value)
+        return number if np.isfinite(number) else None
+    if isinstance(value, (int, np.integer)) and not isinstance(value, bool):
+        return int(value)
+    if isinstance(value, np.bool_):
+        return bool(value)
+    return value
+
+
 @dataclass(frozen=True, slots=True)
 class PreparedScoreSamples:
     score: Score
@@ -90,8 +115,8 @@ def _load_bank(config: GenerationConfig, role: str) -> list[dict[str, Any]]:
         audio = read_sample(path, config.sample_rate)
         digest = str(raw.get("sha256") or hashlib.sha256(
             path.read_bytes()).hexdigest())
-        metadata = dict(raw.get("metadata") or {})
-        features = dict(raw.get("features") or {})
+        metadata = _json_safe_value(dict(raw.get("metadata") or {}))
+        features = _json_safe_value(dict(raw.get("features") or {}))
         loaded.append(
             {
                 "path": str(path.resolve()),
@@ -373,9 +398,11 @@ def _feature_synthesis_parameters(
     features: dict[str, Any],
 ) -> dict[str, Any]:
     """Retain the legacy feature-guided voice/pitch/velocity adaptation."""
-    centroid = float(features.get("spectral_centroid_hz", 3_000.0))
-    flatness = float(features.get("spectral_flatness", 0.35))
-    onset_density = float(features.get("onset_density_per_second", 4.0))
+    centroid = _finite_float(features.get("spectral_centroid_hz"), 3_000.0)
+    flatness = _finite_float(features.get("spectral_flatness"), 0.35)
+    onset_density = _finite_float(
+        features.get("onset_density_per_second"), 4.0
+    )
     brightness = float(
         np.clip(np.log(max(100.0, centroid) / 100.0) / np.log(160.0), 0.0, 1.0)
     )
@@ -539,7 +566,9 @@ def prepare_score_sample_renderers(
             config.percussion_hybrid_architecture == "feature_guided"
             and source_mode != "sample"
         ):
-            crest = float(asset["features"].get("crest_factor_db", 6.0))
+            crest = _finite_float(
+                asset["features"].get("crest_factor_db"), 6.0
+            )
             transient_seconds *= float(np.clip(0.72 +
                                        crest / 35.0, 0.65, 1.35))
         if source_mode != "sample" and config.percussion_hybrid_architecture in {

@@ -30,6 +30,7 @@ from reawarp.composition.orchestration import (
     shape_role_events,
 )
 from reawarp.composition.phrase import build_phrase_directives
+from reawarp.composition.phrases import PhrasePlan, PhraseSpan
 from reawarp.config import GenerationConfig
 from reawarp.core.random_streams import RandomStreams, derive_seed
 from reawarp.generators.melody import build_melody_events
@@ -49,13 +50,12 @@ from reawarp.score.time import MeterMap, TempoMap
 from reawarp.synthesis.profiles import (
     AUTO_HAT_PROFILES,
     AUTO_KICK_PROFILES,
-    AUTO_MELODY_PROFILES,
     AUTO_SNARE_PROFILES,
     HAT_PROFILES,
     KICK_PROFILES,
-    MELODY_PROFILES,
     SNARE_PROFILES,
-    SUBTRACTIVE_VOICES,
+    automatic_melody_profile_choices,
+    melody_profile_catalogue_for_palette,
     select_profile_name,
 )
 
@@ -423,15 +423,16 @@ def build_score_generation_plan(
     }
     melody_profile = None
     if config.include_melody:
-        if config.synth_palette == "subtractive":
-            melody_catalogue = SUBTRACTIVE_VOICES
-        else:
-            melody_catalogue = MELODY_PROFILES
+        melody_catalogue = melody_profile_catalogue_for_palette(
+            config.synth_palette
+        )
         melody_profile = select_profile_name(
             config.melody_profile,
             melody_catalogue,
             streams.get("melody_profile"),
-            auto_choices=AUTO_MELODY_PROFILES,
+            auto_choices=automatic_melody_profile_choices(
+                config.synth_palette
+            ),
         )
 
     # Build score events from the planners' exact sixteenth-grid positions.
@@ -741,6 +742,58 @@ def build_score_generation_plan(
         orchestration_plan=perceptual_orchestration.to_dict(),
         metadata=metadata,
     )
+
+    # Formal sections already define the generated phrase boundaries. Attach
+    # those boundaries to the canonical M28 lifecycle here so every generated
+    # track is immediately eligible for source-bound M44 phrase proposals.
+    m28_function_map = {
+        "introduction": "presentation",
+        "establishment": "presentation",
+        "continuation": "continuation",
+        "development": "departure",
+        "uplift": "departure",
+        "arrival": "arrival",
+        "drop": "suspension",
+        "silence": "suspension",
+        "contrast": "response",
+        "return": "reprise",
+        "false_return": "interruption",
+        "transition": "response",
+        "residue": "exit",
+        "outro": "exit",
+    }
+    phrase_spans = []
+    for directive in phrase_directives:
+        start_beats = Fraction(int(directive.start_bar) * 4)
+        end_beats = Fraction(int(directive.end_bar) * 4)
+        phrase_events = tuple(
+            event for event in events
+            if event.kind != "marker"
+            and start_beats <= event.onset_beats
+            and event.end_beats <= end_beats
+        )
+        phrase_spans.append(
+            PhraseSpan(
+                phrase_id=f"m28-section-{int(directive.index) + 1:02d}",
+                start_beats=start_beats,
+                end_beats=end_beats,
+                function=m28_function_map.get(
+                    str(directive.function), "continuation"
+                ),
+                state=(
+                    "fragmentary"
+                    if directive.function in {"silence", "residue", "outro"}
+                    else "closed"
+                ),
+                roles=tuple(sorted({event.voice_id for event in phrase_events})),
+                event_ids=tuple(event.event_id for event in phrase_events),
+                notes=(
+                    f"Generated from formal section {directive.index + 1}; "
+                    f"source function {directive.function}."
+                ),
+            )
+        )
+    score = PhrasePlan(phrases=tuple(phrase_spans)).attach_to_score(score)
     timings = {
         "composition_plan_seconds": composition_plan_seconds,
         "event_generation_seconds": perf_counter() - event_generation_started,

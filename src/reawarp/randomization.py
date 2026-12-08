@@ -13,9 +13,9 @@ from reawarp.mathematics.theory import SCALE_STEPS
 from reawarp.synthesis.profiles import (
     HAT_PROFILES,
     KICK_PROFILES,
-    MELODY_PROFILES,
     SNARE_PROFILES,
     SYNTH_PALETTES,
+    melody_profile_catalogue_for_palette,
 )
 from reawarp.transforms.pipeline import BREAK_TRANSFORMS
 
@@ -50,6 +50,8 @@ def random_generation_config(
         values = tuple(values)
         return values[int(rng.integers(0, len(values)))]
 
+    selected_palette = choose(SYNTH_PALETTES)
+    melody_catalogue = melody_profile_catalogue_for_palette(selected_palette)
     transform_count = int(rng.integers(2, len(BREAK_TRANSFORMS) + 1))
     transforms = tuple(
         str(item)
@@ -88,8 +90,8 @@ def random_generation_config(
         kick_profile=choose(("auto", *KICK_PROFILES)),
         snare_profile=choose(("auto", *SNARE_PROFILES)),
         hat_profile=choose(("auto", *HAT_PROFILES)),
-        melody_profile=choose(("auto", *MELODY_PROFILES)),
-        synth_palette=choose(SYNTH_PALETTES),
+        melody_profile=choose(("auto", *melody_catalogue)),
+        synth_palette=selected_palette,
         percussion_synthesis=choose(("minimal", "extended", "samples")),
         percussion_source_mode=choose(
             ("automatic", "synth", "sample", "hybrid")),
