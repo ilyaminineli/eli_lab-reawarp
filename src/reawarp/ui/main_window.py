@@ -257,6 +257,10 @@ class MainWindow(QMainWindow):
         self._performance_worker: CancellableRenderWorker | None = None
         self._performance_result: PerformanceResult | None = None
         self._performance_checkpoint_path: Path | None = None
+        self._generator_development_result: PerformanceResult | None = None
+        self._generator_development_worker: CancellableRenderWorker | None = None
+        self._generator_development_source_fingerprint: str | None = None
+        self._generator_development_pending = False
         self._performance_progress_bridge = PerformanceProgressBridge(self)
         self._performance_progress_bridge.updated.connect(
             self._performance_progress_updated
@@ -891,6 +895,111 @@ class MainWindow(QMainWindow):
             12000,
         )
 
+    def _start_generator_development(self, source_project: ReawarpProject) -> None:
+        """Run M45 on a detached source copy; never auto-replace the active track."""
+        if self._generator_development_worker is not None:
+            return
+        source = clone_project(source_project, readonly=True)
+        fingerprint = project_fingerprint(source)
+        self._generator_development_source_fingerprint = fingerprint
+        self._generator_development_result = None
+        session_id = "generator-development-" + secrets.token_hex(8)
+        brief_payload = {
+            "performance_id": session_id,
+            "title": "Generate Track · phrase development",
+            "profile": "ORGANIC",
+            "seed": source.config.seed,
+            "base_config": source.config.to_dict(),
+            "duration_seconds": source.duration,
+            "chaos": 0.24,
+            "density": 0.68,
+            "mutation": 0.38,
+            "space": 0.52,
+            "source_mode": "from_material",
+            "source_project_fingerprint": fingerprint,
+            "output_roles": ("kick", "snare", "hat", "break", "melody", "texture", "ambience"),
+            "max_sections": 32,
+            "max_decisions": 128,
+        }
+        try:
+            brief = PerformanceBrief.from_dict(brief_payload)
+        except Exception as exc:
+            self.generator_development_status.setText(
+                f"M45 brief rejected · {exc}"
+            )
+            return
+        runner = self._performance_runner
+        bridge = self._performance_progress_bridge
+
+        def operation(cancel_event):
+            result = runner.run(
+                brief,
+                source_project=source,
+                cancel_event=cancel_event,
+                progress=lambda state, decision: bridge.updated.emit(state, decision),
+            )
+            if result.state.status == "cancelled":
+                cancel_event.clear()
+            return result
+
+        worker = CancellableRenderWorker(operation)
+        self._generator_development_worker = worker
+        worker.signals.finished.connect(self._generator_development_finished)
+        worker.signals.error.connect(self._generator_development_failed)
+        self.generator_development_status.setText("M45 developing phrases from generated material…")
+        self.statusBar().showMessage("M45 autonomous phrase development running…", 12000)
+        QThreadPool.globalInstance().start(worker)
+
+    def _generator_development_finished(self, result: object) -> None:
+        self._generator_development_worker = None
+        if not isinstance(result, PerformanceResult):
+            self.generator_development_status.setText("M45 returned an unexpected result")
+            return
+        if (
+            self.project is None
+            or project_fingerprint(self.project) != self._generator_development_source_fingerprint
+        ):
+            self.generator_development_status.setText("Source changed · stale M45 result discarded")
+            return
+        self._generator_development_result = result
+        ready = result.state.status == "completed"
+        self.generator_development_accept.setEnabled(ready)
+        self.generator_development_status.setText(
+            f"M45 {result.state.status.upper()} · {result.state.decision_index} decisions"
+            + (" · review and accept to apply" if ready else " · no promotable output")
+        )
+
+    def _generator_development_failed(self, message: str) -> None:
+        self._generator_development_worker = None
+        self.generator_development_accept.setEnabled(False)
+        first = str(message).splitlines()[0] if str(message) else "unknown error"
+        self.generator_development_status.setText(f"M45 development failed · {first}")
+
+    def _accept_generator_development(self) -> None:
+        result = self._generator_development_result
+        if result is None or result.state.status != "completed":
+            return
+        if (
+            self.project is None
+            or project_fingerprint(self.project) != self._generator_development_source_fingerprint
+        ):
+            self.generator_development_status.setText("Source changed · result cannot be applied")
+            self.generator_development_accept.setEnabled(False)
+            return
+        promoted = clone_project(result.project)
+        metadata = copy.deepcopy(promoted.metadata)
+        metadata["performance"] = result.record.to_dict()
+        metadata["generator_development"] = {
+            "source_fingerprint": self._generator_development_source_fingerprint,
+            "accepted_from_generator": True,
+        }
+        promoted.metadata = metadata
+        self._generator_development_result = None
+        self.generator_development_accept.setEnabled(False)
+        self.generator_development_status.setText("Developed version accepted as active composition")
+        self._render_finished(promoted)
+
+
     def _toggle_generator_advanced(self, expanded: bool) -> None:
         for widget in getattr(self, "generator_advanced_groups", ()):
             widget.setVisible(bool(expanded))
@@ -1384,6 +1493,17 @@ class MainWindow(QMainWindow):
         self.render_summary.setObjectName("muted")
         self.render_summary.setWordWrap(True)
         right_layout.addWidget(self.render_summary)
+        development_row = QHBoxLayout()
+        self.generator_development_status = QLabel("M45 development ready on demand")
+        self.generator_development_status.setObjectName("muted")
+        development_row.addWidget(self.generator_development_status, 1)
+        self.generator_development_accept = QPushButton("ACCEPT DEVELOPED TRACK")
+        self.generator_development_accept.setEnabled(False)
+        self.generator_development_accept.clicked.connect(
+            self._accept_generator_development
+        )
+        development_row.addWidget(self.generator_development_accept)
+        right_layout.addLayout(development_row)
         workflow_row = QHBoxLayout()
         workflow_row.addWidget(QLabel("CONTINUE IN"))
         self.open_mixer_button = QPushButton("STEM MIXER")
@@ -1461,6 +1581,13 @@ class MainWindow(QMainWindow):
         )
         self.randomise_button.clicked.connect(self._randomise_all_parameters)
         action_layout.addWidget(self.randomise_button)
+        self.develop_after_generation = QCheckBox("DEVELOP")
+        self.develop_after_generation.setToolTip(
+            "After rendering, run a bounded M45 phrase-development pass on a detached copy. "
+            "The new version is not applied until you accept it."
+        )
+        self.develop_after_generation.setChecked(False)
+        action_layout.addWidget(self.develop_after_generation)
         layout.addWidget(action_bar)
         layout.addWidget(splitter, 1)
         return page
@@ -1515,6 +1642,7 @@ class MainWindow(QMainWindow):
             self._fx_worker,
             self._fx_variation_worker,
             self._m32_worker,
+            self._generator_development_worker,
         )
         for worker in workers:
             if worker is not None:
@@ -1529,6 +1657,7 @@ class MainWindow(QMainWindow):
         self._fx_worker = None
         self._fx_variation_worker = None
         self._m32_worker = None
+        self._generator_development_worker = None
         self._clear_fx_variation_cache()
 
     def _quit_from_tray(self) -> None:
@@ -2344,6 +2473,16 @@ class MainWindow(QMainWindow):
             self._m44_auto_worker = None
         self._m44_auto_epoch += 1
         self._m44_auto_generation_pending = bool(config.enable_m44_chemistry)
+        self._generator_development_pending = bool(
+            self.develop_after_generation.isChecked()
+        )
+        self.generator_development_accept.setEnabled(False)
+        self.generator_development_status.setText(
+            "M45 development will start after the source render completes"
+            if self._generator_development_pending
+            else "M45 development is optional"
+        )
+        self._generator_development_result = None
         self._clear_variation_session()
         self._run_render(
             lambda cancel_event: ReawarpEngine().generate(
@@ -5597,6 +5736,7 @@ class MainWindow(QMainWindow):
 
     def _set_busy(self, busy: bool, message: str = "") -> None:
         self.generate_button.setEnabled(not busy)
+        self.randomise_button.setEnabled(not busy)
         self.progress.setVisible(busy)
         self.cancel_background_button.setVisible(
             busy or self._export_worker is not None
@@ -5828,6 +5968,9 @@ class MainWindow(QMainWindow):
             8000,
         )
         self._set_busy(False)
+        if self._generator_development_pending:
+            self._generator_development_pending = False
+            QTimer.singleShot(0, lambda project=result: self._start_generator_development(project))
         if self._m44_auto_generation_pending and result.config.enable_m44_chemistry:
             self._m44_auto_generation_pending = False
             QTimer.singleShot(0, self._start_m44_auto_development)
@@ -5835,6 +5978,7 @@ class MainWindow(QMainWindow):
     def _render_failed(self, message: str) -> None:
         self._worker = None
         self._m44_auto_generation_pending = False
+        self._generator_development_pending = False
         self._m33_preserve_candidates = False
         self._set_busy(False)
         if str(message).startswith("CANCELLED:"):

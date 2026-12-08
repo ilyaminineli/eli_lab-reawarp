@@ -151,6 +151,29 @@ def test_workspace_navigation_routes_keep_all_workspaces_reachable():
         assert navigator.currentItem() is not None
         assert navigator.currentItem().data(0, Qt.ItemDataRole.UserRole) == index
 
+
+def test_generator_m45_development_uses_existing_material_contract():
+    from reawarp.composition.performance import PerformanceBrief
+    source = GenerationConfig(bpm=137.0, duration=12.0, seed=441)
+    fingerprint = "a" * 64
+    brief = PerformanceBrief.from_dict({
+        "performance_id": "generator-development-test",
+        "title": "Generate Track phrase development",
+        "profile": "ORGANIC",
+        "seed": source.seed,
+        "base_config": source.to_dict(),
+        "duration_seconds": source.duration,
+        "chaos": 0.24, "density": 0.68, "mutation": 0.38, "space": 0.52,
+        "source_mode": "from_material",
+        "source_project_fingerprint": fingerprint,
+        "output_roles": ("kick", "snare", "hat", "break", "melody", "texture", "ambience"),
+        "max_sections": 32, "max_decisions": 128,
+    })
+    assert brief.source_mode == "from_material"
+    assert brief.source_project_fingerprint == fingerprint
+    assert brief.profile == "ORGANIC"
+    assert brief.max_decisions == 128
+
 def _write_pcm16(path, *, sample_rate=22_050, duration_seconds=1.0, frequency=110.0):
     frame_count = int(sample_rate * duration_seconds)
     with wave.open(str(path), "wb") as wav:
