@@ -94,17 +94,24 @@ class PerformanceCheckpointStore:
         except OSError:
             return
         for entry in entries:
-            if (
-                entry.is_dir()
-                and _CHECKPOINT_ID.fullmatch(entry.name)
+            if not entry.is_dir():
+                continue
+            if entry.name.startswith(".checkpoint-staging-"):
+                # Staging directories are never valid recovery points. Remove
+                # leftovers from an unclean process exit before checking space.
+                shutil.rmtree(entry, ignore_errors=True)
+            elif (
+                _CHECKPOINT_ID.fullmatch(entry.name)
                 and entry.name not in keep
             ):
                 # A failed cleanup must not invalidate a newly published checkpoint.
                 shutil.rmtree(entry, ignore_errors=True)
 
     @staticmethod
-    def _estimated_stem_bytes(project: ReawarpProject) -> int:
-        """Estimate 24-bit PCM bytes written for stems (without derived masters)."""
+    def _estimated_export_bytes(project: ReawarpProject) -> int:
+        """Estimate WAV and copied sample-asset bytes, excluding derived masters."""
+        from reawarp.core.manifest import _resolve_source_path
+
         total = 0
         projects = [project, *project.variation_candidates.values()]
         for candidate in projects:
@@ -118,6 +125,28 @@ class PerformanceCheckpointStore:
                     continue
                 if frames > 0 and channels in (1, 2):
                     total += frames * channels * 3 + 44
+
+            config = candidate.config.to_dict()
+            asset_paths: set[str] = set()
+            sample_paths = config.get("sample_paths", {})
+            if isinstance(sample_paths, dict):
+                asset_paths.update(str(value) for value in sample_paths.values())
+            sample_banks = config.get("sample_banks", {})
+            if isinstance(sample_banks, dict):
+                for entries in sample_banks.values():
+                    if isinstance(entries, list):
+                        asset_paths.update(
+                            str(entry["path"])
+                            for entry in entries
+                            if isinstance(entry, dict) and entry.get("path")
+                        )
+            for configured_path in asset_paths:
+                try:
+                    source = _resolve_source_path(configured_path)
+                    if source.is_file():
+                        total += int(source.stat().st_size)
+                except (OSError, RuntimeError, ValueError):
+                    continue
         return total
 
     @staticmethod
@@ -231,7 +260,7 @@ class PerformanceCheckpointStore:
             )
             return destination
 
-        estimated_bytes = self._estimated_stem_bytes(project)
+        estimated_bytes = self._estimated_export_bytes(project)
         reserve_bytes = max(
             self._MINIMUM_FREE_RESERVE,
             int(estimated_bytes * 0.05),
