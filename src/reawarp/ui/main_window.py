@@ -143,6 +143,7 @@ from reawarp.ui.pages.library import LibraryPage
 from reawarp.ui.pages.variations import VariationBrowserPage
 from reawarp.ui.pages.phrase_workbench import PhraseWorkbenchPage
 from reawarp.ui.pages.break_listening_lab import BreakListeningLabPage
+from reawarp.ui.pages.rhythm_rupture import RhythmRupturePage
 from reawarp.ui.pages.attention_map import AttentionMapPage
 from reawarp.ui.pages.sound_object_editor import SoundObjectEditorPage
 from reawarp.ui.pages.arrangement_editor import ArrangementEditorPage
@@ -329,6 +330,7 @@ class MainWindow(QMainWindow):
 
         self.sound_object_page = SoundObjectEditorPage(self)
         self.break_listening_lab = BreakListeningLabPage(self.player, self)
+        self.rhythm_rupture_page = RhythmRupturePage(self.player, self)
         self.arrangement_page = ArrangementEditorPage(self)
         self.arrangement_page.createRequested.connect(
             self._m33_create_requested)
@@ -413,6 +415,7 @@ class MainWindow(QMainWindow):
             self.sound_object_page,
             self.arrangement_page,
             self.break_listening_lab,
+            self.rhythm_rupture_page,
         ):
             self.workspace_stack.addWidget(workspace)
 
@@ -455,6 +458,10 @@ class MainWindow(QMainWindow):
                 "BREAK LISTENING LAB",
                 "Compare source-derived reassemblies at matched playback levels and inspect fragment lineage.",
             ),
+            (
+                "RHYTHM & RUPTURE",
+                "Explore polymetric phase weave and phrase-scale rupture with deterministic Score-native before/after audition.",
+            ),
         ]
         self.navigator = WorkspaceNavigator(
             [
@@ -475,6 +482,11 @@ class MainWindow(QMainWindow):
                             "Break Listening Lab",
                             "Compare five matched renders and inspect source-frame fragment lineage.",
                             10,
+                        ),
+                        (
+                            "Rhythm & Rupture",
+                            "Edit rational cycles, phase drift and rupture gestures; audition source and transformed Scores.",
+                            11,
                         ),
                         (
                             "Variations",
@@ -579,7 +591,7 @@ class MainWindow(QMainWindow):
         title, description = self._workspace_info[index]
         self.workspace_title.setText(title)
         self.workspace_description.setText(description)
-        self.transport_bar.setVisible(index in (0, 2, 5, 7, 8))
+        self.transport_bar.setVisible(index in (0, 2, 5, 7, 8, 11))
 
     def _update_project_context(self) -> None:
         if self.project is None:
@@ -2121,6 +2133,7 @@ class MainWindow(QMainWindow):
         self.phrase_workbench.set_score(score)
         self.attention_map_page.set_score(score)
         self.arrangement_page.set_score(score)
+        self.rhythm_rupture_page.set_project_score(score)
         self._update_project_context()
 
     def _m33_commit_score(self, updated, message: str, *, render: bool = True) -> None:
@@ -4854,6 +4867,7 @@ class MainWindow(QMainWindow):
         self.score_automation_editor.set_score(result.to_score())
         self.phrase_workbench.set_score(result.to_score())
         self.attention_map_page.set_score(result.to_score())
+        self.rhythm_rupture_page.set_project_score(result.to_score())
         self.arrangement_page.set_score(result.to_score())
         if not self._m33_preserve_candidates:
             self._phrase_candidates.clear()
