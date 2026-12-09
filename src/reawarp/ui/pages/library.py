@@ -522,7 +522,7 @@ class LibraryPage(QWidget):
                 f"config {str(provenance.get('analysis_config_sha256', ''))[:12]} · "
                 f"backends {backend_text}"
             )
-        return "\\n".join(lines)
+        return "\n".join(lines)
 
     def _populate_results(self, assets: list[Any], label: str) -> None:
         self._library_results = {str(asset.asset_id): asset for asset in assets}
@@ -676,14 +676,14 @@ class LibraryPage(QWidget):
             if asset is None:
                 return
             detail = (
-                f"BUNDLED SAMPLE · {asset.relative_path}\\n"
+                f"BUNDLED SAMPLE · {asset.relative_path}\n"
                 f"Role {asset.role} · source file is read-only"
             )
             self.details.setText(detail)
             try:
                 self.preview.set_audio(read_sample(asset.path, 48_000), 48_000)
             except Exception as exc:
-                self.details.setText(detail + f"\\nPreview failed: {exc}")
+                self.details.setText(detail + f"\nPreview failed: {exc}")
             return
 
         if self._result_source == "iro":
@@ -692,8 +692,8 @@ class LibraryPage(QWidget):
                 return
             meta = asset.metadata or {}
             detail = (
-                f"IRO · {asset.pack} · {asset.relative_path}\\n"
-                f"Role {asset.role} · family {asset.family} · articulation {asset.articulation or '—'}\\n"
+                f"IRO · {asset.pack} · {asset.relative_path}\n"
+                f"Role {asset.role} · family {asset.family} · articulation {asset.articulation or '—'}\n"
                 f"Release seed {meta.get('seed', asset.seed) or 'n/a'} · "
                 f"source feature {asset.source_feature_index if asset.source_feature_index is not None else 'n/a'}"
             )
@@ -701,21 +701,21 @@ class LibraryPage(QWidget):
             approach = str(meta.get("synthesis_approach", ""))
             equation = str(meta.get("equation", ""))
             if identity:
-                detail += f"\\nSONIC IDENTITY: {identity}"
+                detail += f"\nSONIC IDENTITY: {identity}"
             if approach:
-                detail += f"\\nSYNTHESIS: {approach}"
+                detail += f"\nSYNTHESIS: {approach}"
             if equation:
-                detail += f"\\nEQUATION: {equation}"
+                detail += f"\nEQUATION: {equation}"
             if not asset.available:
                 self.details.setText(
-                    detail + f"\\nWAV MISSING: {asset.relative_path}")
+                    detail + f"\nWAV MISSING: {asset.relative_path}")
                 self.preview.set_audio(None)
                 return
             self.details.setText(detail)
             try:
                 self.preview.set_audio(read_sample(asset.path, 48_000), 48_000)
             except Exception as exc:
-                self.details.setText(detail + f"\\nIRO preview failed: {exc}")
+                self.details.setText(detail + f"\nIRO preview failed: {exc}")
             return
 
         from reawarp.library.store import SampleLibrary
@@ -735,7 +735,7 @@ class LibraryPage(QWidget):
             evidence_text = self._asset_evidence_text(asset)
             if evidence_text:
                 detail_lines.append(evidence_text)
-            self.details.setText("\\n".join(detail_lines))
+            self.details.setText("\n".join(detail_lines))
             self.preview.set_audio(
                 read_sample(asset.path, asset.analysis_sample_rate),
                 asset.analysis_sample_rate,
