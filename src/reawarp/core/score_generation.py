@@ -30,6 +30,7 @@ from reawarp.composition.orchestration import (
     shape_role_events,
 )
 from reawarp.composition.phrase import build_phrase_directives
+from reawarp.composition.phrases import PhrasePlan, PhraseSpan
 from reawarp.config import GenerationConfig
 from reawarp.core.random_streams import RandomStreams, derive_seed
 from reawarp.generators.melody import build_melody_events
@@ -49,13 +50,12 @@ from reawarp.score.time import MeterMap, TempoMap
 from reawarp.synthesis.profiles import (
     AUTO_HAT_PROFILES,
     AUTO_KICK_PROFILES,
-    AUTO_MELODY_PROFILES,
     AUTO_SNARE_PROFILES,
     HAT_PROFILES,
     KICK_PROFILES,
-    MELODY_PROFILES,
     SNARE_PROFILES,
-    SUBTRACTIVE_VOICES,
+    automatic_melody_profile_choices,
+    melody_profile_catalogue_for_palette,
     select_profile_name,
 )
 
@@ -239,7 +239,8 @@ def build_score_generation_plan(
     )
     composition_plan_seconds = perf_counter() - composition_started
     event_generation_started = perf_counter()
-    phrase_directives = tuple(build_phrase_directives(composition_plan.sections))
+    phrase_directives = tuple(
+        build_phrase_directives(composition_plan.sections))
     drum_plan = build_drum_part_plan(config, composition_plan)
 
     percussion = build_percussion_events(
@@ -254,7 +255,8 @@ def build_score_generation_plan(
         drum_plan=drum_plan,
     )
 
-    melody_variation_events = build_melody_events(config, streams.get("melody_pattern"))
+    melody_variation_events = build_melody_events(
+        config, streams.get("melody_pattern"))
     motif_anchor_streams = RandomStreams(config.seed)
     motif_source_events = build_melody_events(
         config, motif_anchor_streams.get("motif_anchor")
@@ -311,7 +313,8 @@ def build_score_generation_plan(
             composition_plan, phrase_directives, config, motif_plan
         )
     )
-    transition_plan = tuple(build_transition_plan(composition_plan, phrase_directives))
+    transition_plan = tuple(build_transition_plan(
+        composition_plan, phrase_directives))
     perceptual_orchestration = build_perceptual_orchestration_plan(
         composition_plan,
         phrase_directives,
@@ -364,7 +367,8 @@ def build_score_generation_plan(
                 transition_plan,
             )
             velocity = (
-                float(event.velocity) * min(1.0, activity / activity_defaults[role])
+                float(event.velocity) *
+                min(1.0, activity / activity_defaults[role])
                 if activity > 0.0
                 else 0.0
             )
@@ -384,7 +388,8 @@ def build_score_generation_plan(
             transition_plan,
         )
         velocity = (
-            float(event.velocity) * min(1.0, activity / 0.72) if activity > 0.0 else 0.0
+            float(event.velocity) * min(1.0, activity /
+                                        0.72) if activity > 0.0 else 0.0
         )
         if velocity > 1e-7:
             phrase_shaped_melody.append(
@@ -418,15 +423,16 @@ def build_score_generation_plan(
     }
     melody_profile = None
     if config.include_melody:
-        if config.synth_palette == "subtractive":
-            melody_catalogue = SUBTRACTIVE_VOICES
-        else:
-            melody_catalogue = MELODY_PROFILES
+        melody_catalogue = melody_profile_catalogue_for_palette(
+            config.synth_palette
+        )
         melody_profile = select_profile_name(
             config.melody_profile,
             melody_catalogue,
             streams.get("melody_profile"),
-            auto_choices=AUTO_MELODY_PROFILES,
+            auto_choices=automatic_melody_profile_choices(
+                config.synth_palette
+            ),
         )
 
     # Build score events from the planners' exact sixteenth-grid positions.
@@ -439,7 +445,8 @@ def build_score_generation_plan(
         },
     )
     source_by_role = {
-        role: sorted(events, key=lambda item: (int(item.step), str(item.kind or "")))
+        role: sorted(events, key=lambda item: (
+            int(item.step), str(item.kind or "")))
         for role, events in percussion.items()
     }
     source_index = {role: 0 for role in source_by_role}
@@ -449,7 +456,8 @@ def build_score_generation_plan(
         source = source_by_role[role][source_index[role]]
         source_index[role] += 1
         onset_seconds = float(
-            Fraction(int(source.step), 4) * Fraction(60, 1) / Fraction(str(config.bpm))
+            Fraction(int(source.step), 4) * Fraction(60, 1) /
+            Fraction(str(config.bpm))
         )
         section = _section_at_time(composition_plan, onset_seconds)
         phrase = _phrase_at_time(phrase_directives, config.bpm, onset_seconds)
@@ -512,11 +520,13 @@ def build_score_generation_plan(
     scored_melody = []
     for event, source in zip(
         melody_score,
-        sorted(melody_events, key=lambda item: (int(item.step), int(item.midi_note))),
+        sorted(melody_events, key=lambda item: (
+            int(item.step), int(item.midi_note))),
         strict=True,
     ):
         onset_seconds = float(
-            Fraction(int(source.step), 4) * Fraction(60, 1) / Fraction(str(config.bpm))
+            Fraction(int(source.step), 4) * Fraction(60, 1) /
+            Fraction(str(config.bpm))
         )
         section = _section_at_time(composition_plan, onset_seconds)
         if not section.melody:
@@ -732,6 +742,59 @@ def build_score_generation_plan(
         orchestration_plan=perceptual_orchestration.to_dict(),
         metadata=metadata,
     )
+
+    # Formal sections already define the generated phrase boundaries. Attach
+    # those boundaries to the canonical M28 lifecycle here so every generated
+    # track is immediately eligible for source-bound M44 phrase proposals.
+    m28_function_map = {
+        "introduction": "presentation",
+        "establishment": "presentation",
+        "continuation": "continuation",
+        "development": "departure",
+        "uplift": "departure",
+        "arrival": "arrival",
+        "drop": "suspension",
+        "silence": "suspension",
+        "contrast": "response",
+        "return": "reprise",
+        "false_return": "interruption",
+        "transition": "response",
+        "residue": "exit",
+        "outro": "exit",
+    }
+    phrase_spans = []
+    for directive in phrase_directives:
+        start_beats = Fraction(int(directive.start_bar) * 4)
+        end_beats = Fraction(int(directive.end_bar) * 4)
+        phrase_events = tuple(
+            event for event in events
+            if event.kind != "marker"
+            and start_beats <= event.onset_beats
+            and event.end_beats <= end_beats
+        )
+        phrase_spans.append(
+            PhraseSpan(
+                phrase_id=f"m28-section-{int(directive.index) + 1:02d}",
+                start_beats=start_beats,
+                end_beats=end_beats,
+                function=m28_function_map.get(
+                    str(directive.function), "continuation"
+                ),
+                state=(
+                    "fragmentary"
+                    if directive.function in {"silence", "residue", "outro"}
+                    else "closed"
+                ),
+                roles=tuple(
+                    sorted({event.voice_id for event in phrase_events})),
+                event_ids=tuple(event.event_id for event in phrase_events),
+                notes=(
+                    f"Generated from formal section {directive.index + 1}; "
+                    f"source function {directive.function}."
+                ),
+            )
+        )
+    score = PhrasePlan(phrases=tuple(phrase_spans)).attach_to_score(score)
     timings = {
         "composition_plan_seconds": composition_plan_seconds,
         "event_generation_seconds": perf_counter() - event_generation_started,
@@ -757,7 +820,8 @@ def score_to_legacy_project_events(score: Score) -> list[dict[str, Any]]:
     records: list[dict[str, Any]] = []
     for event in score.events:
         parameters = dict(event.parameters)
-        onset_seconds = float(score.tempo_map.beat_to_seconds(event.onset_beats))
+        onset_seconds = float(
+            score.tempo_map.beat_to_seconds(event.onset_beats))
         step = parameters.get("step")
         if step is None and (event.onset_beats * 4).denominator == 1:
             step = int(event.onset_beats * 4)
@@ -813,7 +877,8 @@ def score_to_legacy_project_events(score: Score) -> list[dict[str, Any]]:
             gate_beats = parameters.get("gate_duration_beats")
             if gate_beats is None:
                 duration = float(
-                    score.tempo_map.beat_to_seconds(event.end_beats) - onset_seconds
+                    score.tempo_map.beat_to_seconds(
+                        event.end_beats) - onset_seconds
                 )
             else:
                 gate_end = event.onset_beats + Fraction(str(gate_beats))
@@ -864,11 +929,13 @@ def score_to_legacy_project_events(score: Score) -> list[dict[str, Any]]:
             "source_mix": source_mix,
         }
         if parameters.get("synthesis_guidance") is not None:
-            record["synthesis_guidance"] = dict(parameters["synthesis_guidance"])
+            record["synthesis_guidance"] = dict(
+                parameters["synthesis_guidance"])
         sample_asset_id = parameters.get("sample_asset_id")
         if sample_asset_id is not None:
             sample_schedule = score.metadata.get("sample_schedule", {})
-            role_source = sample_schedule.get("sources", {}).get(event.voice_id, {})
+            role_source = sample_schedule.get(
+                "sources", {}).get(event.voice_id, {})
             variants = role_source.get("variants", [])
             variant_index = int(parameters.get("sample_variant_index", 0))
             variant = next(

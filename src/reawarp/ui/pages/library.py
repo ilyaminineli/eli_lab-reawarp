@@ -5,7 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import QThreadPool, Signal
+from PySide6.QtCore import QThreadPool, Qt, Signal
 from PySide6.QtWidgets import (
     QComboBox,
     QFileDialog,
@@ -33,6 +33,7 @@ class LibraryPage(QWidget):
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         from reawarp.library.store import default_database_path
+        from reawarp.samples.catalog import SAMPLE_ROOT
 
         self._worker: RenderWorker | None = None
         layout = QVBoxLayout(self)
@@ -44,20 +45,31 @@ class LibraryPage(QWidget):
         layout.addWidget(self.database_label)
 
         folder_row = QHBoxLayout()
-        self.folder = QLineEdit()
-        self.folder.setPlaceholderText("Choose a sample or project folder to index")
+        self.folder = QLineEdit(str(SAMPLE_ROOT))
+        self.folder.setPlaceholderText(
+            "Choose a sample or project folder to index")
+        self.folder.setToolTip(
+            "Defaults to the repository's complete samples/ corpus, including Breaks and IRO packs."
+        )
         folder_row.addWidget(self.folder, 1)
         browse = QPushButton("BROWSE…")
         browse.clicked.connect(self._browse_folder)
         folder_row.addWidget(browse)
-        self.index_button = QPushButton("INDEX")
+        self.index_button = QPushButton("INDEX FOLDER")
         self.index_button.clicked.connect(self._index_folder)
         folder_row.addWidget(self.index_button)
+        self.index_corpus_button = QPushButton("INDEX ALL SAMPLES")
+        self.index_corpus_button.setToolTip(
+            "Index every playable asset below the bundled samples/ folder, including break families and IRO packs."
+        )
+        self.index_corpus_button.clicked.connect(self._index_sample_corpus)
+        folder_row.addWidget(self.index_corpus_button)
         layout.addLayout(folder_row)
 
         search_row = QHBoxLayout()
         self.query = QLineEdit()
-        self.query.setPlaceholderText("Find by filename, path, metadata, or tags")
+        self.query.setPlaceholderText(
+            "Find by filename, path, metadata, or tags")
         search_row.addWidget(self.query, 1)
         self.asset_type = QComboBox()
         self.asset_type.addItems(["all", "sample", "stem", "master"])
@@ -73,6 +85,12 @@ class LibraryPage(QWidget):
                 "melody",
                 "ambience",
                 "noise_texture",
+                "event_texture",
+                "event_loop",
+                "one_shot",
+                "rendered_loop",
+                "rendered_stem",
+                "math_entity",
             ]
         )
         search_row.addWidget(self.role)
@@ -104,7 +122,8 @@ class LibraryPage(QWidget):
         iro_row.addWidget(QLabel("IRO CATALOG"))
         iro_row.addWidget(self.iro_source, 1)
         self.iro_search = QLineEdit()
-        self.iro_search.setPlaceholderText("family, articulation or asset name")
+        self.iro_search.setPlaceholderText(
+            "family, articulation or asset name")
         iro_row.addWidget(self.iro_search, 2)
         self.iro_load_button = QPushButton("BROWSE IRO")
         self.iro_load_button.clicked.connect(self._search_iro)
@@ -134,6 +153,7 @@ class LibraryPage(QWidget):
         layout.addWidget(self.results)
         self._iro_assets: dict[str, IROAsset] = {}
         self._bundled_assets: dict[str, BundledSample] = {}
+        self._library_results: dict[str, Any] = {}
         self._result_source = "library"
         use_row = QHBoxLayout()
         use_row.addWidget(QLabel("USE SELECTED IN GENERATOR"))
@@ -144,6 +164,7 @@ class LibraryPage(QWidget):
             ("snare", "SNARE / CLAP"),
             ("hat", "HAT / CYMBAL"),
             ("break", "BREAK / PHRASE"),
+            ("sound_object", "SOUND OBJECT / FX / ENTITY"),
         ):
             self.use_role.addItem(label, role)
         use_row.addWidget(self.use_role)
@@ -212,9 +233,16 @@ class LibraryPage(QWidget):
                 if asset.role in {"kick", "snare", "hat", "break"}:
                     inferred_role = asset.role
             except Exception as exc:
-                self.details.setText(f"Could not send sample to Generator: {exc}")
+                self.details.setText(
+                    f"Could not send sample to Generator: {exc}")
                 return
 
+        if selected_role == "sound_object":
+            self.sampleSelected.emit("sound_object", str(path))
+            self.details.setText(
+                f"SENT TO SOUND OBJECT WORKSHOP · {Path(path).name}"
+            )
+            return
         if selected_role == "auto":
             if inferred_role is None:
                 from reawarp.samples.catalog import classify_sample_role
@@ -247,6 +275,7 @@ class LibraryPage(QWidget):
             f"bundled:{item.relative_path}": item for item in catalog
         }
         self._iro_assets = {}
+        self._library_results = {}
         self._result_source = "bundled"
         self.results.blockSignals(True)
         self.results.clear()
@@ -295,6 +324,7 @@ class LibraryPage(QWidget):
             ]
         self._iro_assets = {item.asset_id: item for item in catalog}
         self._bundled_assets = {}
+        self._library_results = {}
         self._result_source = "iro"
         self.results.blockSignals(True)
         self.results.clear()
@@ -346,6 +376,48 @@ class LibraryPage(QWidget):
         with SampleLibrary() as library:
             return library.index_directory(folder)
 
+    @staticmethod
+    def _run_sample_corpus_index() -> dict[str, Any]:
+        from reawarp.library.store import SampleLibrary
+
+        with SampleLibrary() as library:
+            return library.index_sample_corpus()
+
+    def _index_sample_corpus(self) -> None:
+        if self._worker is not None:
+            return
+        self.index_button.setEnabled(False)
+        self.index_corpus_button.setEnabled(False)
+        worker = RenderWorker(self._run_sample_corpus_index)
+        self._worker = worker
+        worker.signals.finished.connect(self._sample_corpus_index_finished)
+        worker.signals.error.connect(self._index_failed)
+        QThreadPool.globalInstance().start(worker)
+        self.details.setText(
+            "Indexing every playable sample, break and IRO sound object in samples/…"
+        )
+
+    def _sample_corpus_index_finished(self, result: object) -> None:
+        self._worker = None
+        self.index_button.setEnabled(True)
+        self.index_corpus_button.setEnabled(True)
+        if not isinstance(result, dict):
+            self.details.setText(
+                "Sample-corpus index returned an unexpected result.")
+            return
+        by_role = result.get("by_role", {})
+        role_line = " · ".join(
+            f"{role}: {count}" for role, count in by_role.items()
+        )
+        self.details.setText(
+            f"SAMPLE CORPUS INDEXED · {result.get('indexed', 0)}/"
+            f"{result.get('discovered', 0)} audio files · "
+            f"{result.get('manifest_assets', 0)} IRO manifest records"
+            + (f" · {role_line}" if role_line else "")
+            + f" · {len(result.get('errors', []))} file error(s)"
+        )
+        self._search()
+
     def _index_folder(self) -> None:
         folder = self.folder.text().strip()
         if not folder:
@@ -364,6 +436,7 @@ class LibraryPage(QWidget):
     def _index_finished(self, result: object) -> None:
         self._worker = None
         self.index_button.setEnabled(True)
+        self.index_corpus_button.setEnabled(True)
         if not isinstance(result, dict):
             self.details.setText("Indexing returned an unexpected result.")
             return
@@ -377,9 +450,82 @@ class LibraryPage(QWidget):
     def _index_failed(self, message: str) -> None:
         self._worker = None
         self.index_button.setEnabled(True)
+        self.index_corpus_button.setEnabled(True)
         self.details.setText(f"Library indexing failed: {message}")
 
+    @staticmethod
+    def _asset_evidence_text(asset: Any) -> str:
+        """Format transparent retrieval and analysis provenance for the UI."""
+        lines: list[str] = []
+        evidence = getattr(asset, "retrieval_evidence", None)
+        if isinstance(evidence, dict):
+            lines.append(
+                f"DESCRIPTOR PROXIMITY · {float(asset.similarity or 0.0):.4f} "
+                f"· distance {float(evidence.get('distance', 0.0)):.4f}"
+            )
+            lines.append(
+                "This is weighted descriptor proximity, not an artistic-quality rating."
+            )
+            dimensions = evidence.get("dimensions", {})
+            labels = {
+                "duration_seconds": ("duration", "s"),
+                "spectral_centroid_hz": ("centroid", "Hz"),
+                "spectral_flatness": ("flatness", ""),
+                "spectral_rolloff85_hz": ("rolloff 85%", "Hz"),
+                "rms_dbfs": ("RMS", "dBFS"),
+                "zero_crossing_rate": ("zero crossings", ""),
+                "onset_density_per_second": ("onset density", "/s"),
+                "onset_interval_cv": ("onset interval CV", ""),
+                "rhythm_histogram_l1": ("rhythm histogram L1", ""),
+                "tempo_bpm": ("tempo", "BPM"),
+            }
+            deltas = []
+            for key, (name, unit) in labels.items():
+                value = dimensions.get(key)
+                if value is None:
+                    continue
+                deltas.append(
+                    f"{name}: Δ {float(value):.3f}{(' ' + unit) if unit else ''}"
+                )
+            if deltas:
+                lines.append("REFERENCE DIFFERENCES · " + " · ".join(deltas))
+        features = getattr(asset, "features", {})
+        analysis_io = (
+            features.get("analysis_io", {})
+            if isinstance(features, dict)
+            else {}
+        )
+        if isinstance(analysis_io, dict) and analysis_io:
+            decoder = str(analysis_io.get("decoder", "unknown"))
+            decoder_version = analysis_io.get("decoder_version")
+            resampler = str(analysis_io.get("resampler", "unknown"))
+            resampler_version = analysis_io.get("resampler_version")
+            lines.append(
+                "SOURCE IO · "
+                f"{decoder}{(' ' + str(decoder_version)) if decoder_version else ''} · "
+                f"{resampler}{(' ' + str(resampler_version)) if resampler_version else ''} · "
+                f"{analysis_io.get('source_sample_rate', '?')} → "
+                f"{analysis_io.get('target_sample_rate', '?')} Hz"
+            )
+        provenance = getattr(asset, "analysis_provenance", None)
+        if isinstance(provenance, dict):
+            backends = provenance.get("analysis_backends", [])
+            versions = provenance.get("backend_versions", {})
+            backend_text = ", ".join(
+                f"{name} {versions.get(name) or 'version n/a'}"
+                for name in backends
+            ) or "none recorded"
+            lines.append(
+                "ANALYSIS · "
+                f"{provenance.get('extractor', 'unknown')} "
+                f"v{provenance.get('extractor_version', '?')} · "
+                f"config {str(provenance.get('analysis_config_sha256', ''))[:12]} · "
+                f"backends {backend_text}"
+            )
+        return "\n".join(lines)
+
     def _populate_results(self, assets: list[Any], label: str) -> None:
+        self._library_results = {str(asset.asset_id): asset for asset in assets}
         self.results.blockSignals(True)
         self.results.clear()
         for asset in assets:
@@ -393,6 +539,13 @@ class LibraryPage(QWidget):
                 f"{asset.duration_seconds:.2f}s{similarity}",
                 asset.asset_id,
             )
+            tooltip = self._asset_evidence_text(asset)
+            if tooltip:
+                self.results.setItemData(
+                    self.results.count() - 1,
+                    tooltip,
+                    Qt.ItemDataRole.ToolTipRole,
+                )
         self.results.blockSignals(False)
         self.details.setText(f"{len(assets)} {label}")
         if assets:
@@ -489,7 +642,8 @@ class LibraryPage(QWidget):
             return
         try:
             with SampleLibrary() as library:
-                added = library.add_to_collection(str(collection), [str(asset_id)])
+                added = library.add_to_collection(
+                    str(collection), [str(asset_id)])
             self.details.setText(
                 f"Added selected asset to {collection}."
                 if added
@@ -522,14 +676,14 @@ class LibraryPage(QWidget):
             if asset is None:
                 return
             detail = (
-                f"BUNDLED SAMPLE · {asset.relative_path}\\n"
+                f"BUNDLED SAMPLE · {asset.relative_path}\n"
                 f"Role {asset.role} · source file is read-only"
             )
             self.details.setText(detail)
             try:
                 self.preview.set_audio(read_sample(asset.path, 48_000), 48_000)
             except Exception as exc:
-                self.details.setText(detail + f"\\nPreview failed: {exc}")
+                self.details.setText(detail + f"\nPreview failed: {exc}")
             return
 
         if self._result_source == "iro":
@@ -538,8 +692,8 @@ class LibraryPage(QWidget):
                 return
             meta = asset.metadata or {}
             detail = (
-                f"IRO · {asset.pack} · {asset.relative_path}\\n"
-                f"Role {asset.role} · family {asset.family} · articulation {asset.articulation or '—'}\\n"
+                f"IRO · {asset.pack} · {asset.relative_path}\n"
+                f"Role {asset.role} · family {asset.family} · articulation {asset.articulation or '—'}\n"
                 f"Release seed {meta.get('seed', asset.seed) or 'n/a'} · "
                 f"source feature {asset.source_feature_index if asset.source_feature_index is not None else 'n/a'}"
             )
@@ -547,34 +701,41 @@ class LibraryPage(QWidget):
             approach = str(meta.get("synthesis_approach", ""))
             equation = str(meta.get("equation", ""))
             if identity:
-                detail += f"\\nSONIC IDENTITY: {identity}"
+                detail += f"\nSONIC IDENTITY: {identity}"
             if approach:
-                detail += f"\\nSYNTHESIS: {approach}"
+                detail += f"\nSYNTHESIS: {approach}"
             if equation:
-                detail += f"\\nEQUATION: {equation}"
+                detail += f"\nEQUATION: {equation}"
             if not asset.available:
-                self.details.setText(detail + f"\\nWAV MISSING: {asset.relative_path}")
+                self.details.setText(
+                    detail + f"\nWAV MISSING: {asset.relative_path}")
                 self.preview.set_audio(None)
                 return
             self.details.setText(detail)
             try:
                 self.preview.set_audio(read_sample(asset.path, 48_000), 48_000)
             except Exception as exc:
-                self.details.setText(detail + f"\\nIRO preview failed: {exc}")
+                self.details.setText(detail + f"\nIRO preview failed: {exc}")
             return
 
         from reawarp.library.store import SampleLibrary
 
         try:
-            with SampleLibrary() as library:
-                asset = library.get_asset(str(asset_id))
+            asset = self._library_results.get(str(asset_id))
+            if asset is None:
+                with SampleLibrary() as library:
+                    asset = library.get_asset(str(asset_id))
             if asset is None:
                 return
-            self.details.setText(
-                f"{asset.file_name} · {asset.asset_type} · {asset.role or 'unassigned'} · "
+            detail_lines = [
+                f"{asset.file_name} · {asset.asset_type} · {asset.role or 'unassigned'}",
                 f"{asset.duration_seconds:.2f}s · "
-                f"{asset.features.get('spectral_centroid_hz', 0.0):.0f} Hz centroid"
-            )
+                f"{asset.features.get('spectral_centroid_hz', 0.0):.0f} Hz centroid",
+            ]
+            evidence_text = self._asset_evidence_text(asset)
+            if evidence_text:
+                detail_lines.append(evidence_text)
+            self.details.setText("\n".join(detail_lines))
             self.preview.set_audio(
                 read_sample(asset.path, asset.analysis_sample_rate),
                 asset.analysis_sample_rate,

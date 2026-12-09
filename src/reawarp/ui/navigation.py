@@ -31,12 +31,13 @@ class WorkspaceNavigator(QTreeWidget):
         self.setObjectName("workspaceNavigator")
         self.setHeaderHidden(True)
         self.setRootIsDecorated(True)
-        self.setIndentation(14)
+        self.setIndentation(10)
         self.setAnimated(True)
         self.setUniformRowHeights(True)
-        self.setMinimumWidth(185)
-        self.setMaximumWidth(250)
-        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setMinimumWidth(150)
+        self.setMaximumWidth(205)
+        self.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setTextElideMode(Qt.TextElideMode.ElideRight)
         self._workspace_items: dict[int, QTreeWidgetItem] = {}
         self._group_items: dict[tuple[str, ...], QTreeWidgetItem] = {}
@@ -48,6 +49,10 @@ class WorkspaceNavigator(QTreeWidget):
                 )
 
         self.itemClicked.connect(self._on_item_clicked)
+
+    def top_level_group_count(self) -> int:
+        """Return the number of visible primary workflow groups."""
+        return self.topLevelItemCount()
 
     def register_group(self, path: Sequence[str]) -> QTreeWidgetItem:
         """Create or return a nested category path, preserving existing groups."""

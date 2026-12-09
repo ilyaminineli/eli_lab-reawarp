@@ -13,6 +13,18 @@ The project path is:
 
 Event-backed voices are planned into a rational-beat Score and scheduled by ScoreRenderer. Noise texture and ambience remain specialist whole-field passes represented symbolically in the Score. Dry stems and source assets remain the immutable source material for downstream production.
 
+## Current repository verification — 7 December 2026
+
+The audited `main` baseline is `9f0801ed8bca74bcd57b21846ffe76aa4c3b5801` (1 December 2026). The recursive tracked tree contains 307 entries and no `tests/` or `test/` paths. Although `pyproject.toml` sets `testpaths = ["tests"]`, pytest finds no files there.
+
+- [Main CI run #556](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/46758875303) and [strategy PR run #557](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/47736880539) both fail at pytest collection across Windows and Linux Python 3.10–3.12.
+- Dependency installation and package compilation passed; pytest reported no files in `testpaths`, Linux exited with code 5, and later smoke/benchmark steps were skipped.
+- This is a test-suite/repository-integrity blocker, not an observed functional assertion failure. Until the suite is restored and collects non-zero tests, this ledger records source-level implementation status only; automated coverage must be considered unverified.
+
+The verified M27 Generator consumer is present: `CompositionIntentEditor` is mounted in `MainWindow`, brief data is passed into `ReawarpEngine.generate`, resolved intent is persisted to project metadata, and saved intent is restored on load. The executable mutation adapter remains GenerationConfig-level; scheduled event/pattern/phrase/section-local mutation is still follow-on work.
+
+See [Strategic Reassessment — 7 December 2026](STRATEGIC_REASSESSMENT_2026_12_07.md) for evidence, CI links and updated execution priorities.
+
 ## Current status
 
 | Area                                                             | Status                                                                              | Remaining qualification                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
@@ -40,13 +52,13 @@ Event-backed voices are planned into a rational-beat Score and scheduled by Scor
 | M24.6 feedback networks                                          | Core implementation delivered; listening/profile open                               | Standalone fixed four-line orthogonal FDN, contractive feedback gain, deterministic decay estimate, hard tail cap, reset/panic/cancel, static peak guard and block-memory bound. No M22 routing integration.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
 | M24.7 parallel processing branches                               | Research gate retained; no implementation approved                                  | The current model has wet/dry serial-stage mixing, one serial insert path per stem and two shared wet-only SPACE/ECHO returns. Per-stem independent parallel chains are not expressible, but no real composition has demonstrated that this matters. Reopen only with a failing baseline and a matched-level listening case; see [M24.7 gate](M24_7_PARALLEL_BRANCHES.md).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 
-**Latest full CI verification:** [run 45868070414](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/45868070414), on commit `60a50e9`, passed all four jobs (Windows regression and Linux Python 3.10, 3.11 and 3.12). It includes the M24.6 smoke and M25 5-second 48 kHz archive/reopen check. This is a regression baseline, not a target-machine 30/180-second performance sign-off or Pyo/listening acceptance. See the latest [Actions runs](https://github.com/ilyaminineli/eli_lab-reawarp/actions).
+**Latest relevant CI verification:** the most recent main-branch run inspected is [run #556](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/46758875303) on `9f0801e`; the strategy branch run is [run #557](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/47736880539). Both fail at pytest because the configured `tests/` path contains no tracked test files. The earlier passing [run 45868070414](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/45868070414) is historical only and does not establish current coverage. The M25 5-second smoke and later workflow checks did not run in the two latest failures. Neither current run closes target-machine 30/180-second performance, Pyo or listening acceptance.
 
 ## Milestone ledger
 
 Status terms:
 
-- **Implemented** — behaviour is present and has automated coverage.
+- **Implemented** — source behaviour is present. Automated coverage is a separate claim and must be supported by tracked tests and a current successful run; as of 7 December 2026, the audited tree has no tracked test suite, so current automated coverage is unverified.
 - **Implemented; sign-off open** — software is present, but optional-backend, target-hardware or human listening evidence is outstanding.
 - **Partial** — a model or vertical slice exists, but the milestone's end-to-end integration/acceptance contract is not met.
 - **Planned** — direction/specification only.
@@ -218,3 +230,24 @@ The following documents are maintained separately from this delivered-milestone 
 The completed milestone history remains consolidated in this document. Future M27–M34 specifications are maintained in the dedicated roadmap so agents can work from a focused implementation brief.
 
 ---
+
+**M37 progress (9 December 2026):** Initial deterministic material-intelligence slice added on `strategy/intelligent-creative-lab`: audio analysis records now carry extractor/schema/config/source-hash provenance; old rows without matching provenance are re-analysed; descriptor-similarity results expose per-dimension retrieval evidence and explicitly state that proximity is not artistic quality. `tests/test_m37_material_intelligence.py` adds cache reuse, extractor-version invalidation, legacy-cache migration and retrieval-evidence regressions. M37 remains in progress pending the Windows/Linux CI matrix and broader sample-library coverage; local semantic embeddings remain deferred until evaluated against this baseline.
+
+## Strategic extension — M35–M42 (proposed)
+
+The M27–M34 milestone family remains the record of the current composition, orchestration, sound-object, listening and arrangement work. The next product direction is a staged evolution toward an **intelligent creative laboratory**, while preserving the canonical Score-first audio engine and the IDM principles in the four governing guides.
+
+The M35–M42 strategy is proposed, not implemented. Its order is deliberate:
+
+1. **M35 — Baseline reconciliation and acceptance closure:** audit the latest code and tests, resolve status drift (including the M27 implementation discrepancy), and honestly close or schedule current Windows/listening acceptance.
+2. **M36 — Creative Proposal Kernel:** establish typed proposals, validation, preview, explicit human approval, candidate execution, provenance and rollback. Start rule-based; do not begin with an autonomous agent.
+3. **M37 — Material Intelligence:** improve deterministic descriptors and add optional local semantic retrieval with model/version provenance.
+4. **M38 — Hierarchical Creative Director:** extend identity-aware and permissioned development across event, phrase and section scales.
+5. **M39 — Experiment Memory:** connect candidates, contextual A/B, subtraction/invariance tests and human decisions into retrievable creative history.
+6. **M40 — Audiovisual vertical slice:** add a narrow scene/mapping adapter while leaving the Score and audio renderer untouched.
+7. **M41 — Interactive runtime adapter:** only for a selected installation/game/performance target, separate from offline authoring.
+8. **M42 — Multimodal research gate:** advance learned generation/adaptation only where a concrete problem, baseline, license and human evaluation justify it.
+
+**Gate:** M36–M39 must prove a useful audio-only proposal-to-audition-to-decision loop before M40 begins. M41 and M42 remain research/deployment gates, not committed feature promises.
+
+See [M35–M42 strategic roadmap](strategy/ROADMAP_M35_M42.md), [intelligent creative laboratory vision](strategy/INTELLIGENT_CREATIVE_LAB_VISION.md), [intelligence architecture](strategy/INTELLIGENCE_ARCHITECTURE.md) and [development prompts](../docs/prompts/README.md).

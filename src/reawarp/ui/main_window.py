@@ -1,6 +1,19 @@
 """M4 desktop instrument: generation, break lab, playback, and stem mixing."""
 
 from __future__ import annotations
+from reawarp.variations import (
+    VariationBatch,
+    VariationBatchService,
+    VariationCandidate,
+    VariationCandidateRecord,
+    VariationRequest,
+    build_listening_set,
+    clone_project,
+    matched_ab,
+    project_audio,
+    project_fingerprint,
+    variation_session_metadata,
+)
 
 import copy
 import hashlib
@@ -19,6 +32,7 @@ from PySide6.QtCore import Qt, QTimer, QThreadPool, QEvent
 from PySide6.QtGui import QAction, QIcon
 from PySide6.QtWidgets import (
     QApplication,
+    QDialog,
     QCheckBox,
     QComboBox,
     QDoubleSpinBox,
@@ -47,11 +61,48 @@ from PySide6.QtWidgets import (
 )
 
 from reawarp import GenerationConfig, ReawarpEngine, ReawarpProject
+from reawarp.composition.chemistry_adapters import (
+    register_chemistry_m44_providers,
+)
+from reawarp.composition.rhythm_evolution import (
+    RhythmEvolutionRegistry,
+    RhythmEvolutionService,
+    RhythmMutationSpec,
+)
+from reawarp.transforms.break_evolution import (
+    BreakEvolutionRegistry,
+    BreakEvolutionService,
+    BreakMutationSpec,
+)
+from reawarp.m44_candidate_lifecycle import (
+    rhythm_candidate_to_phrase_batch,
+    break_candidate_to_variation_batch,
+    build_generate_track_chemistry_candidates,
+)
+from reawarp.composition.performance import PerformanceBrief, PerformanceState
+from reawarp.composition.performance_director import PerformanceDirector
+from reawarp.composition.performance_providers import PerformancePolicyRegistry
+from reawarp.composition.performance_policies import (
+    register_builtin_performance_policies,
+)
+from reawarp.core.performance_operations import (
+    register_builtin_performance_operations,
+)
+from reawarp.core.performance_checkpoint import PerformanceCheckpointStore
+from reawarp.core.random_streams import derive_seed
+from reawarp.core.performance_runner import (
+    PerformanceOperationRegistry,
+    PerformanceResult,
+    PerformanceRunner,
+    ReawarpPerformanceBackend,
+)
 from reawarp.composition.director import STRUCTURES
 from reawarp.composition.patterns import PATTERN_FAMILIES, PATTERN_RELATIONSHIPS
 from reawarp.composition.arrangement import (
     ARRANGEMENT_METADATA_KEY,
     ArrangementPlan,
+    apply_experimental_material_to_arrangement,
+    record_experimental_material_review_in_arrangement,
     branch_arrangement,
     clip_score_for_render,
     create_arrangement,
@@ -71,6 +122,10 @@ from reawarp.composition.arrangement import (
     set_clip_muted,
     trim_clip,
     undo_arrangement_edit,
+)
+from reawarp.composition.experimental_material import (
+    apply_experimental_material_to_phrase,
+    record_experimental_material_review,
 )
 from reawarp.composition.phrases import (
     PhrasePlan,
@@ -110,6 +165,8 @@ from reawarp.samples.catalog import (
     classify_sample_role,
     default_sample_for_role,
     discover_bundled_samples,
+    discover_bundled_breaks,
+    SAMPLE_ROOT,
     sample_library_counts,
 )
 from reawarp.mathematics.theory import ROOT_NAMES, SCALE_STEPS
@@ -119,16 +176,22 @@ from reawarp.synthesis.profiles import (
     MELODY_PROFILES,
     SNARE_PROFILES,
     SUBTRACTIVE_VOICES,
+    SYNTH_PALETTES,
+    melody_profile_catalogue_for_palette,
 )
 from reawarp.transforms import BREAK_TRANSFORMS, auto_slice
 from reawarp.ui.audio_player import AudioPlayer
 from reawarp.ui.pages.fx_lab import FxLabPage
+from reawarp.ui.pages.performance import PerformancePage, PerformanceProgressBridge
+from reawarp.ui.pages.generator_review import GeneratorDevelopmentReviewDialog
 from reawarp.ui.pages.fx_automation import FXAutomationEditor
 from reawarp.ui.pages.fx_routing import FXRoutingEditor
 from reawarp.ui.pages.score_automation import ScoreAutomationEditor
 from reawarp.ui.pages.library import LibraryPage
 from reawarp.ui.pages.variations import VariationBrowserPage
 from reawarp.ui.pages.phrase_workbench import PhraseWorkbenchPage
+from reawarp.ui.pages.break_listening_lab import BreakListeningLabPage
+from reawarp.ui.pages.rhythm_rupture import RhythmRupturePage
 from reawarp.ui.pages.attention_map import AttentionMapPage
 from reawarp.ui.pages.sound_object_editor import SoundObjectEditorPage
 from reawarp.ui.pages.arrangement_editor import ArrangementEditorPage
@@ -140,20 +203,6 @@ from reawarp.ui.widgets.stem_row import StemRow
 from reawarp.ui.workers import CancellableRenderWorker
 
 logger = logging.getLogger("reawarp.ui")
-
-from reawarp.variations import (
-    VariationBatch,
-    VariationBatchService,
-    VariationCandidate,
-    VariationCandidateRecord,
-    VariationRequest,
-    build_listening_set,
-    clone_project,
-    matched_ab,
-    project_audio,
-    project_fingerprint,
-    variation_session_metadata,
-)
 
 
 class MainWindow(QMainWindow):
@@ -171,6 +220,61 @@ class MainWindow(QMainWindow):
         self._break_audio: np.ndarray | None = None
         self._worker: CancellableRenderWorker | None = None
         self._export_worker: CancellableRenderWorker | None = None
+        self._m44_rhythm_registry = RhythmEvolutionRegistry()
+        self._m44_break_registry = BreakEvolutionRegistry()
+        self._m44_provider_status = register_chemistry_m44_providers(
+            self._m44_rhythm_registry,
+            self._m44_break_registry,
+        )
+        self._m44_rhythm_service = RhythmEvolutionService(
+            self._m44_rhythm_registry
+        )
+        self._m44_break_service = BreakEvolutionService(
+            self._m44_break_registry
+        )
+        self._m44_auto_worker: CancellableRenderWorker | None = None
+        self._m44_auto_generation_pending = False
+        self._m44_auto_epoch = 0
+        self._break_path_is_custom = False
+        self._performance_policy_registry = PerformancePolicyRegistry()
+        self._performance_operation_registry = PerformanceOperationRegistry()
+        self._performance_director = PerformanceDirector(
+            self._performance_policy_registry
+        )
+        self._performance_backend = ReawarpPerformanceBackend(
+            operation_registry=self._performance_operation_registry
+        )
+        register_builtin_performance_policies(
+            self._performance_policy_registry)
+        register_builtin_performance_operations(
+            self._performance_operation_registry,
+            engine=self._performance_backend.engine,
+        )
+        self._performance_checkpoint_store = PerformanceCheckpointStore()
+        self._performance_runner = PerformanceRunner(
+            self._performance_director,
+            self._performance_backend,
+            checkpoint_store=self._performance_checkpoint_store,
+        )
+        self._performance_worker: CancellableRenderWorker | None = None
+        self._performance_result: PerformanceResult | None = None
+        self._performance_checkpoint_path: Path | None = None
+        self._performance_audition_sample_rate: int | None = None
+        self._generator_development_result: PerformanceResult | None = None
+        self._generator_development_worker: CancellableRenderWorker | None = None
+        self._generator_development_source_fingerprint: str | None = None
+        self._generator_development_source_project: ReawarpProject | None = None
+        self._generator_development_reviewed = False
+        self._generator_development_pending = False
+        self._generator_randomisation_pending = False
+        self._generator_randomised_config: GenerationConfig | None = None
+        self._generator_preview_worker: CancellableRenderWorker | None = None
+        self._generator_preview_epoch = 0
+        self._generator_preview_signature: str | None = None
+        self._performance_progress_bridge = PerformanceProgressBridge(self)
+        self._performance_progress_bridge.updated.connect(
+            self._performance_progress_updated
+        )
         self._pending_export_destination: Path | None = None
         self._variation_counts: dict[str, int] = {}
         self._variation_origin_project: ReawarpProject | None = None
@@ -224,7 +328,13 @@ class MainWindow(QMainWindow):
         self.player.finished.connect(self._playback_finished)
 
         self._build_interface()
+        self._apply_config_to_controls(GenerationConfig())
+        self._load_default_break_sample()
         self._build_tray_icon()
+        # Keep the complete bundled corpus searchable and feature-indexed;
+        # the library worker hashes/analyzes in the background and reuses
+        # cached descriptors for unchanged files on later launches.
+        QTimer.singleShot(500, self.library_page._index_sample_corpus)
         self._refresh_devices()
 
         # Coalesce rapid mixer changes so the visual analysis is not rebuilt for
@@ -232,7 +342,8 @@ class MainWindow(QMainWindow):
         self._preview_refresh_timer = QTimer(self)
         self._preview_refresh_timer.setSingleShot(True)
         self._preview_refresh_timer.setInterval(80)
-        self._preview_refresh_timer.timeout.connect(self._apply_preview_refresh)
+        self._preview_refresh_timer.timeout.connect(
+            self._apply_preview_refresh)
 
         self._timer = QTimer(self)
         self._timer.setInterval(100)
@@ -270,40 +381,56 @@ class MainWindow(QMainWindow):
         break_page = self._build_break_page()
         mixer_page = self._build_mixer_page()
         self.fx_lab_page = FxLabPage(self.player, self)
-        self.fx_lab_page.applyChainRequested.connect(self._apply_fx_lab_chain_to_stem)
+        self.fx_lab_page.applyChainRequested.connect(
+            self._apply_fx_lab_chain_to_stem)
         self.library_page = LibraryPage(self)
         self.library_page.sampleSelected.connect(self._accept_library_sample)
         self.variation_page = VariationBrowserPage(self)
         self.variation_page.batchRequested.connect(self._start_variation_batch)
-        self.variation_page.cancelRequested.connect(self._cancel_variation_batch)
+        self.variation_page.cancelRequested.connect(
+            self._cancel_variation_batch)
         self.variation_page.candidateSelected.connect(
             self._variation_candidate_selected
         )
-        self.variation_page.candidateAction.connect(self._variation_candidate_action)
+        self.variation_page.candidateAction.connect(
+            self._variation_candidate_action)
         self.variation_page.notesChanged.connect(self._variation_notes_changed)
         self.variation_page.compareRequested.connect(self._variation_compare)
-        self.variation_page.listeningSetRequested.connect(self._variation_listening_set)
+        self.variation_page.listeningSetRequested.connect(
+            self._variation_listening_set)
         self.variation_page.auditionRequested.connect(self._variation_audition)
-        self.variation_page.loadProjectRequested.connect(self._load_variation_project)
+        self.variation_page.loadProjectRequested.connect(
+            self._load_variation_project)
         self.variation_page.listeningItemRequested.connect(
             self._variation_listening_item
         )
-        self.variation_page.m32ContextRequested.connect(self._m32_context_requested)
-        self.variation_page.m32DecisionRequested.connect(self._m32_decision_requested)
-        self.variation_page.m32ReportRequested.connect(self._m32_report_requested)
-        self.variation_page.m32AnalysisToggled.connect(self._m32_analysis_toggled)
+        self.variation_page.m32ContextRequested.connect(
+            self._m32_context_requested)
+        self.variation_page.m32DecisionRequested.connect(
+            self._m32_decision_requested)
+        self.variation_page.m32ReportRequested.connect(
+            self._m32_report_requested)
+        self.variation_page.m32AnalysisToggled.connect(
+            self._m32_analysis_toggled)
 
         self.phrase_workbench = PhraseWorkbenchPage(self)
-        self.phrase_workbench.phraseSaveRequested.connect(self._phrase_save_requested)
+        self.phrase_workbench.phraseSaveRequested.connect(
+            self._phrase_save_requested)
         self.phrase_workbench.phraseDeleteRequested.connect(
             self._phrase_delete_requested
         )
-        self.phrase_workbench.batchRequested.connect(self._phrase_batch_requested)
-        self.phrase_workbench.freezeRequested.connect(self._phrase_freeze_requested)
-        self.phrase_workbench.branchRequested.connect(self._phrase_branch_requested)
-        self.phrase_workbench.restoreRequested.connect(self._phrase_restore_requested)
-        self.phrase_workbench.auditionRequested.connect(self._phrase_audition_requested)
-        self.phrase_workbench.compareRequested.connect(self._phrase_compare_requested)
+        self.phrase_workbench.batchRequested.connect(
+            self._phrase_batch_requested)
+        self.phrase_workbench.freezeRequested.connect(
+            self._phrase_freeze_requested)
+        self.phrase_workbench.branchRequested.connect(
+            self._phrase_branch_requested)
+        self.phrase_workbench.restoreRequested.connect(
+            self._phrase_restore_requested)
+        self.phrase_workbench.auditionRequested.connect(
+            self._phrase_audition_requested)
+        self.phrase_workbench.compareRequested.connect(
+            self._phrase_compare_requested)
         self.phrase_workbench.compareAuditionRequested.connect(
             self._phrase_comparison_audition_requested
         )
@@ -311,18 +438,34 @@ class MainWindow(QMainWindow):
         self.attention_map_page = AttentionMapPage(self)
 
         self.sound_object_page = SoundObjectEditorPage(self)
+        self.break_listening_lab = BreakListeningLabPage(self.player, self)
+        self.rhythm_rupture_page = RhythmRupturePage(self.player, self)
+        self.rhythm_rupture_page.materialCommitRequested.connect(
+            self._chemistry_material_commit_requested
+        )
+        self.rhythm_rupture_page.materialReviewRequested.connect(
+            self._chemistry_material_review_requested
+        )
         self.arrangement_page = ArrangementEditorPage(self)
-        self.arrangement_page.createRequested.connect(self._m33_create_requested)
+        self.arrangement_page.createRequested.connect(
+            self._m33_create_requested)
         self.arrangement_page.moveRequested.connect(self._m33_move_requested)
-        self.arrangement_page.duplicateRequested.connect(self._m33_duplicate_requested)
+        self.arrangement_page.duplicateRequested.connect(
+            self._m33_duplicate_requested)
         self.arrangement_page.trimRequested.connect(self._m33_trim_requested)
-        self.arrangement_page.reorderRequested.connect(self._m33_reorder_requested)
+        self.arrangement_page.reorderRequested.connect(
+            self._m33_reorder_requested)
         self.arrangement_page.muteRequested.connect(self._m33_mute_requested)
-        self.arrangement_page.exchangeRequested.connect(self._m33_exchange_requested)
-        self.arrangement_page.replaceRequested.connect(self._m33_replace_requested)
-        self.arrangement_page.freezeRequested.connect(self._m33_freeze_requested)
-        self.arrangement_page.branchRequested.connect(self._m33_branch_requested)
-        self.arrangement_page.revertRequested.connect(self._m33_revert_requested)
+        self.arrangement_page.exchangeRequested.connect(
+            self._m33_exchange_requested)
+        self.arrangement_page.replaceRequested.connect(
+            self._m33_replace_requested)
+        self.arrangement_page.freezeRequested.connect(
+            self._m33_freeze_requested)
+        self.arrangement_page.branchRequested.connect(
+            self._m33_branch_requested)
+        self.arrangement_page.revertRequested.connect(
+            self._m33_revert_requested)
         self.arrangement_page.undoRequested.connect(self._m33_undo_requested)
         self.arrangement_page.redoRequested.connect(self._m33_redo_requested)
         self.arrangement_page.printRequested.connect(self._m33_print_requested)
@@ -335,25 +478,29 @@ class MainWindow(QMainWindow):
         self.arrangement_page.relinkTransitionRequested.connect(
             self._m33_relink_transition_requested
         )
-        self.arrangement_page.checklistChanged.connect(self._m33_checklist_changed)
+        self.arrangement_page.checklistChanged.connect(
+            self._m33_checklist_changed)
         self.sound_object_page.createRequested.connect(
             self._sound_object_create_requested
         )
         self.sound_object_page.refreshRequested.connect(
             self._refresh_sound_object_targets
         )
-        self.sound_object_page.saveRequested.connect(self._sound_object_save_requested)
+        self.sound_object_page.saveRequested.connect(
+            self._sound_object_save_requested)
         self.sound_object_page.auditionRequested.connect(
             self._sound_object_audition_requested
         )
         self.sound_object_page.printRequested.connect(
             self._sound_object_print_requested
         )
-        self.sound_object_page.playRequested.connect(self._sound_object_play_requested)
+        self.sound_object_page.playRequested.connect(
+            self._sound_object_play_requested)
         self.sound_object_page.cancelRequested.connect(
             self._sound_object_cancel_requested
         )
-        self.attention_map_page.planChanged.connect(self._attention_plan_changed)
+        self.attention_map_page.planChanged.connect(
+            self._attention_plan_changed)
         self.attention_map_page.reviewRequested.connect(
             self._attention_review_requested
         )
@@ -365,6 +512,27 @@ class MainWindow(QMainWindow):
         )
         self.attention_map_page.gestureRemoveRequested.connect(
             self._attention_gesture_remove_requested
+        )
+
+        self.performance_page = PerformancePage(self)
+        self.performance_page.startRequested.connect(
+            self._performance_start_requested
+        )
+        self.performance_page.cancelRequested.connect(
+            self._performance_cancel_requested
+        )
+        self.performance_page.resumeRequested.connect(
+            self._performance_resume_requested
+        )
+        self.performance_page.auditionRequested.connect(
+            self._performance_audition_requested
+        )
+        self.performance_page.promoteRequested.connect(
+            self._performance_promote_requested
+        )
+        self.performance_page.set_capabilities(
+            self._performance_policy_registry.available_profiles(),
+            self._performance_operation_registry.available_operations(),
         )
 
         self.workspace_stack = QStackedWidget()
@@ -382,6 +550,9 @@ class MainWindow(QMainWindow):
             self.attention_map_page,
             self.sound_object_page,
             self.arrangement_page,
+            self.performance_page,
+            self.break_listening_lab,
+            self.rhythm_rupture_page,
         ):
             self.workspace_stack.addWidget(workspace)
 
@@ -420,74 +591,44 @@ class MainWindow(QMainWindow):
                 "ARRANGEMENT EDITOR",
                 "Assemble frozen phrases, edit the form, print selected objects and finish the track.",
             ),
+            (
+                "AUTONOMOUS PERFORMANCE",
+                "Configure bounded offline sessions, inspect deterministic decisions, checkpoint and promote outputs explicitly.",
+            ),
+            (
+                "BREAK LISTENING LAB",
+                "Compare source-derived reassemblies at matched playback levels and inspect fragment lineage.",
+            ),
+            (
+                "RHYTHM & RUPTURE",
+                "Explore polymetric phase weave and phrase-scale rupture with deterministic Score-native before/after audition.",
+            ),
         ]
         self.navigator = WorkspaceNavigator(
             [
-                (
-                    "COMPOSE",
-                    [
-                        (
-                            "Generator",
-                            "Create the composition plan and its coordinated sound sources.",
-                            0,
-                        ),
-                        (
-                            "Break Lab",
-                            "Transform source breaks for use by the composition engine.",
-                            1,
-                        ),
-                        (
-                            "Variations",
-                            "Batch-generate candidates and compare them before choosing.",
-                            5,
-                        ),
-                        (
-                            "Phrase Workbench",
-                            "Develop phrase grammar, motif lineage and contextual candidates.",
-                            6,
-                        ),
-                        (
-                            "Arrangement",
-                            "Arrange frozen phrases, edit M30 cues and prepare the final package.",
-                            9,
-                        ),
-                        (
-                            "Attention Map",
-                            "Assign foreground, midground, background and semantic orchestral roles.",
-                            7,
-                        ),
-                    ],
-                ),
-                (
-                    "PRODUCE",
-                    [
-                        (
-                            "Stem Mixer",
-                            "Balance generated roles and shared processing returns.",
-                            2,
-                        ),
-                        (
-                            "FX Lab",
-                            "Design and audition reusable offline effect chains.",
-                            3,
-                        ),
-                    ],
-                ),
-                (
-                    "ASSETS",
-                    [
-                        (
-                            "Library",
-                            "Browse and organise reusable samples, stems and variations.",
-                            4,
-                        ),
-                        (
-                            "Sound Objects",
-                            "Edit transient/body/tail layers and print reusable assets with full source lineage.",
-                            8,
-                        ),
-                    ],
-                ),
+                ("CREATE", [
+                    ("Generator", "Create a connected composition from rhythm, form and source material.", 0),
+                    ("Variations", "Generate and compare alternate versions.", 5),
+                    ("Arrangement", "Assemble phrases and finish the track.", 9),
+                ]),
+                ("EDIT", [
+                    ("Phrase Workbench", "Develop and compare Score-native phrases.", 6),
+                    ("Rhythm & Rupture", "Explore phase weave and rhythmic rupture.", 12),
+                    ("Attention Map", "Shape figure/ground orchestration roles.", 7),
+                ]),
+                ("SOUND", [
+                    ("Break Lab", "Analyse and transform source breaks.", 1),
+                    ("Break Listening Lab", "Audition reassembled break families.", 11),
+                    ("Sound Objects", "Build and print layered sound objects.", 8),
+                    ("Library", "Browse and organise reusable assets.", 4),
+                ]),
+                ("MIX", [
+                    ("Stem Mixer", "Balance musical roles.", 2),
+                    ("FX Lab", "Design and compare processing chains.", 3),
+                ]),
+                ("AUTONOMY", [
+                    ("Performance", "Run bounded autonomous musical development.", 10),
+                ]),
             ]
         )
         self.navigator.workspaceSelected.connect(self._set_workspace)
@@ -510,8 +651,8 @@ class MainWindow(QMainWindow):
         header_layout.addLayout(title_row)
         self.workspace_description = QLabel()
         self.workspace_description.setObjectName("muted")
-        self.workspace_description.setWordWrap(True)
-        header_layout.addWidget(self.workspace_description)
+        self.workspace_description.setWordWrap(False)
+        self.workspace_description.setVisible(False)
         root_layout.addWidget(workspace_header)
         root_layout.addWidget(self.transport_bar)
 
@@ -539,9 +680,12 @@ class MainWindow(QMainWindow):
         title, description = self._workspace_info[index]
         self.workspace_title.setText(title)
         self.workspace_description.setText(description)
-        self.transport_bar.setVisible(index in (0, 2, 5, 7, 8))
+        self.transport_bar.setVisible(index in (0, 2, 5, 7, 8, 12))
 
     def _update_project_context(self) -> None:
+        if hasattr(self, "performance_page"):
+            self.performance_page.set_source_available(
+                self.project is not None)
         if self.project is None:
             self.project_context.setText(
                 "NO COMPOSITION  ·  Generate a project to connect the production workspaces."
@@ -553,6 +697,690 @@ class MainWindow(QMainWindow):
             f"SEED {self.project.config.seed}"
         )
 
+    def register_performance_policy_provider(self, provider: Any) -> None:
+        """Register a chemistry-owned policy implementation before session start."""
+        self._performance_policy_registry.register(
+            provider, replace_existing=True
+        )
+        self.performance_page.set_capabilities(
+            self._performance_policy_registry.available_profiles(),
+            self._performance_operation_registry.available_operations(),
+        )
+
+    def register_performance_operation_provider(self, provider: Any) -> None:
+        """Register a production M43/M44 operation adapter explicitly."""
+        self._performance_operation_registry.register(provider)
+        self.performance_page.set_capabilities(
+            self._performance_policy_registry.available_profiles(),
+            self._performance_operation_registry.available_operations(),
+        )
+
+    def _performance_operation_in_progress(self) -> bool:
+        worker_names = (
+            "_worker",
+            "_export_worker",
+            "_variation_batch_worker",
+            "_variation_compare_worker",
+            "_m32_worker",
+            "_m33_print_worker",
+            "_phrase_batch_worker",
+            "_phrase_audition_worker",
+            "_phrase_compare_worker",
+            "_sound_object_worker",
+            "_fx_worker",
+            "_fx_variation_worker",
+            "_performance_worker",
+        )
+        return (
+            any(getattr(self, name, None) is not None for name in worker_names)
+            or getattr(self.break_listening_lab, "_worker", None) is not None
+            or getattr(self.rhythm_rupture_page, "_worker", None) is not None
+        )
+
+    def _performance_start_requested(self, payload: dict[str, Any]) -> None:
+        if self._performance_operation_in_progress():
+            self.performance_page.set_error(
+                "Another offline operation is running. Finish or cancel it before starting a performance."
+            )
+            return
+        session_payload = dict(payload)
+        checkpoint_path = str(session_payload.pop(
+            "checkpoint_path", "")).strip()
+        session_id = "performance-" + secrets.token_hex(8)
+        session_payload["performance_id"] = session_id
+        source_project = None
+        if session_payload.get("source_mode") == "from_material":
+            if self.project is None:
+                self.performance_page.set_error(
+                    "Load a source project before starting from existing material."
+                )
+                return
+            source_project = clone_project(self.project, readonly=True)
+            session_payload["source_project_fingerprint"] = project_fingerprint(
+                source_project
+            )
+        else:
+            session_payload.pop("source_project_fingerprint", None)
+            session_payload.pop("source_project_revision", None)
+        try:
+            brief = PerformanceBrief.from_dict(session_payload)
+        except Exception as exc:
+            self.performance_page.set_error(
+                f"Invalid performance brief: {exc}")
+            return
+        if not checkpoint_path:
+            checkpoint_path = str(
+                Path.home() / "Reawarp" / "performances" / session_id
+            )
+        self._performance_checkpoint_path = Path(checkpoint_path).expanduser()
+        self.performance_page.checkpoint_path.setText(
+            str(self._performance_checkpoint_path)
+        )
+        self._performance_result = None
+        self.performance_page.set_initial_state(
+            PerformanceState(
+                performance_id=session_id,
+                status="validating",
+                locked_roles=brief.locked_roles,
+                pinned_motif_ids=brief.pinned_motif_ids,
+                frozen_phrase_ids=brief.frozen_phrase_ids,
+                source_project_fingerprint=brief.source_project_fingerprint,
+            )
+        )
+        bridge = self._performance_progress_bridge
+        runner = self._performance_runner
+        destination = str(self._performance_checkpoint_path)
+
+        def operation(cancel_event):
+            result = runner.run(
+                brief,
+                source_project=source_project,
+                checkpoint_path=destination,
+                cancel_event=cancel_event,
+                progress=lambda state, decision: bridge.updated.emit(
+                    state, decision
+                ),
+            )
+            # The runner has recorded a complete cancelled state and returns
+            # normally; clear only after it exits so the worker delivers it.
+            if result.state.status == "cancelled":
+                cancel_event.clear()
+            return result
+
+        worker = CancellableRenderWorker(operation)
+        self._performance_worker = worker
+        worker.signals.finished.connect(self._performance_finished)
+        worker.signals.error.connect(self._performance_failed)
+        self.performance_page.set_busy(
+            True,
+            f"Preparing {brief.profile} session · {brief.duration_seconds:.1f} seconds · "
+            f"checkpoint {self._performance_checkpoint_path}",
+        )
+        self.statusBar().showMessage("Autonomous performance running offline…")
+        QThreadPool.globalInstance().start(worker)
+
+    def _performance_resume_requested(self, checkpoint_path: str) -> None:
+        if self._performance_operation_in_progress():
+            self.performance_page.set_error(
+                "Another offline operation is running. Finish or cancel it before resuming."
+            )
+            return
+        destination = str(Path(checkpoint_path).expanduser())
+        self._performance_checkpoint_path = Path(destination)
+        self._performance_result = None
+        bridge = self._performance_progress_bridge
+        runner = self._performance_runner
+
+        def operation(cancel_event):
+            result = runner.resume(
+                destination,
+                cancel_event=cancel_event,
+                progress=lambda state, decision: bridge.updated.emit(
+                    state, decision
+                ),
+            )
+            if result.state.status == "cancelled":
+                cancel_event.clear()
+            return result
+
+        worker = CancellableRenderWorker(operation)
+        self._performance_worker = worker
+        worker.signals.finished.connect(self._performance_finished)
+        worker.signals.error.connect(self._performance_failed)
+        self.performance_page.set_busy(
+            True, "Loading the last complete checkpoint…")
+        self.statusBar().showMessage("Resuming autonomous performance…")
+        QThreadPool.globalInstance().start(worker)
+
+    def _performance_cancel_requested(self) -> None:
+        if self._performance_worker is not None:
+            self._performance_worker.cancel()
+            self.performance_page.status.setText(
+                "Cancellation requested · the current operation will be discarded and the last committed state preserved."
+            )
+
+    def _performance_progress_updated(
+        self,
+        state: PerformanceState,
+        decision: PerformanceDecision | None,
+    ) -> None:
+        if hasattr(self, "performance_page"):
+            self.performance_page.set_state(state, decision)
+
+    def _performance_finished(self, result: object) -> None:
+        self._performance_worker = None
+        if not isinstance(result, PerformanceResult):
+            self.performance_page.set_error(
+                "Performance runner returned an unexpected result."
+            )
+            return
+        self._performance_result = result
+        self.performance_page.set_result(result)
+        message = (
+            f"Performance {result.state.status} · "
+            f"{result.state.decision_index} decision(s) committed. "
+            "Generation is offline; use AUDITION OUTPUT to hear the result."
+        )
+        if result.checkpoint_error:
+            message += (
+                " Checkpoint was not saved; the output remains available in memory. "
+                "Choose another drive or free disk space."
+            )
+        self.statusBar().showMessage(message, 15000)
+
+    def _performance_audition_requested(self) -> None:
+        """Play the detached performance result without promoting it to the project."""
+        result = self._performance_result
+        if result is None or result.state.status not in {"completed", "cancelled"}:
+            self.performance_page.set_error(
+                "There is no finished performance output available to audition."
+            )
+            return
+        try:
+            if (
+                self.player.is_playing
+                and self._performance_audition_sample_rate is not None
+            ):
+                self.player.stop()
+                self.performance_page.audition_button.setText("AUDITION OUTPUT")
+                self.performance_page.status.setText(
+                    "Performance audition stopped."
+                )
+                return
+            audio = result.project.render_master()
+            if audio.size == 0:
+                self.performance_page.set_error(
+                    "The performance produced an empty audio buffer."
+                )
+                return
+            peak = float(np.max(np.abs(audio)))
+            if not np.isfinite(peak) or peak <= 1e-7:
+                self.performance_page.set_error(
+                    "The performance output is silent (master peak is zero). "
+                    "The composition data may have changed without producing audible stem audio."
+                )
+                return
+            if self.player.is_playing:
+                self.player.stop()
+            sample_rate = int(result.project.sample_rate)
+            self._performance_audition_sample_rate = sample_rate
+            self.player.start(
+                audio,
+                sample_rate,
+                device=self.output_device.currentData(),
+            )
+            self.play_button.setEnabled(True)
+            self.play_button.setText("PAUSE")
+            self.performance_page.audition_button.setText("STOP AUDITION")
+            self.statusBar().showMessage(
+                f"Auditioning detached performance output · {sample_rate:,} Hz · "
+                f"peak {peak:.3f}. The active project has not been replaced.",
+                10000,
+            )
+        except Exception as exc:
+            self._performance_audition_sample_rate = None
+            self.performance_page.set_error(
+                f"Could not audition performance output: {exc}"
+            )
+            self._show_error(str(exc))
+
+    def _performance_failed(self, message: str) -> None:
+        self._performance_worker = None
+        if str(message).startswith("CANCELLED:"):
+            self.performance_page.set_error(
+                "Performance worker cancelled. The last complete checkpoint remains available for resume."
+            )
+            self.statusBar().showMessage("Performance worker cancelled.", 8000)
+            return
+        self.performance_page.set_error(f"Performance failed: {message}")
+        self.statusBar().showMessage("Autonomous performance failed.", 8000)
+
+    def _performance_promote_requested(self) -> None:
+        result = self._performance_result
+        if result is None or result.state.status != "completed":
+            self.performance_page.set_error(
+                "Only a completed performance output can be promoted."
+            )
+            return
+        # Promotion is a deliberate action. A from-material source remains
+        # detached and untouched until this explicit confirmation by the user.
+        promoted = clone_project(result.project)
+        metadata = copy.deepcopy(promoted.metadata)
+        metadata["performance"] = result.record.to_dict()
+        promoted.metadata = metadata
+        self._render_finished(promoted)
+        self.statusBar().showMessage(
+            "Performance output promoted to the active project. The original source remains unchanged.",
+            12000,
+        )
+
+    def _start_generator_development(self, source_project: ReawarpProject) -> None:
+        """Run M45 on a detached source copy; never auto-replace the active track."""
+        if source_project is None or self._generator_development_worker is not None:
+            return
+        source = clone_project(source_project, readonly=True)
+        fingerprint = project_fingerprint(source)
+        self._generator_development_source_fingerprint = fingerprint
+        self._generator_development_source_project = source
+        self._generator_development_reviewed = False
+        self._generator_development_result = None
+        self.generator_development_review_button.setEnabled(False)
+        self.generator_development_accept.setEnabled(False)
+        self.generator_development_start.setEnabled(False)
+        session_id = "generator-development-" + secrets.token_hex(8)
+        brief_payload = {
+            "performance_id": session_id,
+            "title": "Generate Track · phrase development",
+            "profile": "ORGANIC",
+            "seed": source.config.seed,
+            "base_config": source.config.to_dict(),
+            "duration_seconds": source.duration,
+            "chaos": 0.24,
+            "density": 0.68,
+            "mutation": 0.38,
+            "space": 0.52,
+            "source_mode": "from_material",
+            "source_project_fingerprint": fingerprint,
+            "output_roles": ("kick", "snare", "hat", "break", "melody", "texture", "ambience"),
+            "max_sections": 32,
+            "max_decisions": 128,
+        }
+        try:
+            brief = PerformanceBrief.from_dict(brief_payload)
+        except Exception as exc:
+            self.generator_development_status.setText(
+                f"M45 brief rejected · {exc}"
+            )
+            self.generator_development_start.setEnabled(
+                self.project is not None
+            )
+            return
+        runner = self._performance_runner
+        bridge = self._performance_progress_bridge
+
+        def operation(cancel_event):
+            result = runner.run(
+                brief,
+                source_project=source,
+                cancel_event=cancel_event,
+                progress=lambda state, decision: bridge.updated.emit(state, decision),
+            )
+            if result.state.status == "cancelled":
+                cancel_event.clear()
+            return result
+
+        worker = CancellableRenderWorker(operation)
+        self._generator_development_worker = worker
+        worker.signals.finished.connect(self._generator_development_finished)
+        worker.signals.error.connect(self._generator_development_failed)
+        self.generator_development_status.setText(
+            "M45 developing a detached copy · source remains unchanged…"
+        )
+        self.statusBar().showMessage("M45 autonomous phrase development running…", 12000)
+        QThreadPool.globalInstance().start(worker)
+
+    def _generator_development_finished(self, result: object) -> None:
+        self._generator_development_worker = None
+        if not isinstance(result, PerformanceResult):
+            self.generator_development_status.setText("M45 returned an unexpected result")
+            self.generator_development_start.setEnabled(self.project is not None)
+            return
+        if (
+            self.project is None
+            or project_fingerprint(self.project) != self._generator_development_source_fingerprint
+        ):
+            self._generator_development_result = None
+            self._generator_development_source_project = None
+            self.generator_development_review_button.setEnabled(False)
+            self.generator_development_accept.setEnabled(False)
+            self.generator_development_start.setEnabled(self.project is not None)
+            self.generator_development_status.setText(
+                "Source changed · stale M45 result discarded"
+            )
+            return
+        self._generator_development_result = result
+        ready = result.state.status == "completed"
+        self.generator_development_review_button.setEnabled(ready)
+        self.generator_development_accept.setEnabled(False)
+        self.generator_development_start.setEnabled(
+            self.project is not None and not ready
+        )
+        self.generator_development_status.setText(
+            f"M45 {result.state.status.upper()} · {result.state.decision_index} decisions"
+            + (
+                " · compare source and developed version before acceptance"
+                if ready else " · no promotable output"
+            )
+        )
+
+    def _generator_development_failed(self, message: str) -> None:
+        self._generator_development_worker = None
+        self.generator_development_review_button.setEnabled(False)
+        self.generator_development_accept.setEnabled(False)
+        self.generator_development_start.setEnabled(self.project is not None)
+        first = str(message).splitlines()[0] if str(message) else "unknown error"
+        self.generator_development_status.setText(f"M45 development failed · {first}")
+
+    def _review_generator_development(self) -> None:
+        result = self._generator_development_result
+        source = self._generator_development_source_project
+        if (
+            result is None
+            or result.state.status != "completed"
+            or source is None
+        ):
+            return
+        if (
+            self.project is None
+            or project_fingerprint(self.project)
+            != self._generator_development_source_fingerprint
+        ):
+            self.generator_development_status.setText(
+                "Source changed · stale M45 result cannot be reviewed"
+            )
+            self.generator_development_review_button.setEnabled(False)
+            self.generator_development_accept.setEnabled(False)
+            return
+
+        self.player.stop()
+        dialog = GeneratorDevelopmentReviewDialog(source, result, self)
+        dialog.auditionRequested.connect(self._audition_generator_development)
+        reviewed = dialog.exec() == QDialog.DialogCode.Accepted
+        self.player.stop()
+        if reviewed:
+            if (
+                self.project is None
+                or project_fingerprint(self.project)
+                != self._generator_development_source_fingerprint
+            ):
+                self.generator_development_status.setText(
+                    "Source changed during review · result discarded"
+                )
+                self.generator_development_accept.setEnabled(False)
+                self._generator_development_result = None
+                return
+            self._generator_development_reviewed = True
+            self.generator_development_accept.setEnabled(True)
+            self.generator_development_status.setText(
+                "M45 reviewed · accept to promote and open Arrangement"
+            )
+
+    def _audition_generator_development(self, which: str) -> None:
+        if which == "source":
+            project = self._generator_development_source_project
+        elif which == "candidate" and self._generator_development_result is not None:
+            project = self._generator_development_result.project
+        else:
+            project = None
+        if project is None:
+            return
+        try:
+            audio = project_audio(project)
+            audition, report = match_audition_level(
+                audio, target_rms_dbfs=-18.0, peak_ceiling=0.95
+            )
+            self.player.stop()
+            self.player.start(
+                audition,
+                project.sample_rate,
+                device=self.output_device.currentData(),
+            )
+            self.statusBar().showMessage(
+                f"{'Source' if which == 'source' else 'Developed'} version · "
+                f"matched audition level {report['output_rms_dbfs']:.1f} dBFS",
+                8000,
+            )
+        except Exception as exc:
+            self.generator_development_status.setText(
+                f"Could not audition M45 version: {exc}"
+            )
+
+    def _develop_current_project(self) -> None:
+        if self.project is None:
+            self.generator_development_status.setText(
+                "Generate or load a composition before developing it."
+            )
+            return
+        self._start_generator_development(self.project)
+
+    def _accept_generator_development(self) -> None:
+        result = self._generator_development_result
+        if (
+            result is None
+            or result.state.status != "completed"
+            or not self._generator_development_reviewed
+        ):
+            self.generator_development_status.setText(
+                "Review the source and developed version before acceptance."
+            )
+            return
+        if (
+            self.project is None
+            or project_fingerprint(self.project) != self._generator_development_source_fingerprint
+        ):
+            self.generator_development_status.setText("Source changed · result cannot be applied")
+            self.generator_development_accept.setEnabled(False)
+            self.generator_development_review_button.setEnabled(False)
+            self._generator_development_result = None
+            self._generator_development_source_project = None
+            self._generator_development_reviewed = False
+            self.generator_development_start.setEnabled(self.project is not None)
+            return
+        promoted = clone_project(result.project)
+        metadata = copy.deepcopy(promoted.metadata)
+        metadata["performance"] = result.record.to_dict()
+        metadata["generator_development"] = {
+            "source_fingerprint": self._generator_development_source_fingerprint,
+            "accepted_from_generator": True,
+        }
+        promoted.metadata = metadata
+        self._generator_development_result = None
+        self._generator_development_source_project = None
+        self._generator_development_reviewed = False
+        self.generator_development_review_button.setEnabled(False)
+        self.generator_development_accept.setEnabled(False)
+        self.generator_development_start.setEnabled(False)
+        self.generator_development_status.setText(
+            "Developed version accepted · opening Arrangement"
+        )
+        self._render_finished(promoted)
+        self._set_workspace(9)
+        self.arrangement_page.set_status(
+            "M45 developed composition accepted · continue by creating or refining the arrangement."
+        )
+        self.statusBar().showMessage(
+            "Developed composition accepted · Arrangement is ready for editing.",
+            10000,
+        )
+
+    def _cancel_generator_preview(self) -> None:
+        self._generator_preview_epoch += 1
+        self._generator_preview_signature = None
+        if self._generator_preview_worker is not None:
+            self._generator_preview_worker.cancel()
+            self._generator_preview_worker = None
+        if hasattr(self, "generator_preview_button"):
+            self.generator_preview_button.setEnabled(
+                self._generator_randomised_config is not None
+            )
+
+    def _preview_randomised_variation(self) -> None:
+        self._cancel_generator_preview()
+        self.player.stop()
+        try:
+            config = self._read_config(
+                preserve_break_source=self._generator_randomisation_pending
+            )
+            preview_config = replace(
+                config, duration=min(8.0, float(config.duration))
+            )
+            brief = None
+            bounded_exploration = False
+            if self.composition_intent_editor.has_user_content():
+                brief = self.composition_intent_editor.build_brief(preview_config)
+                bounded_exploration = (
+                    self.composition_intent_editor.exploration_enabled()
+                )
+        except Exception as exc:
+            self._show_error(f"Could not prepare variation sketch: {exc}")
+            return
+
+        signature = hashlib.sha256(
+            json.dumps(
+                config.to_dict(), sort_keys=True, ensure_ascii=False, default=str
+            ).encode("utf-8")
+        ).hexdigest()
+        self._generator_preview_signature = signature
+        self._generator_preview_epoch += 1
+        epoch = self._generator_preview_epoch
+        self.generator_preview_button.setEnabled(False)
+        self.generator_preview_button.setText("RENDERING SKETCH…")
+        self.randomisation_feedback.setText(
+            self.randomisation_feedback.text().split("\n", 1)[0]
+            + "\nRendering a short audition sketch (up to 8 seconds); the active project is untouched."
+        )
+
+        def operation(cancel_event):
+            rendered = ReawarpEngine().generate(
+                preview_config,
+                composition_brief=brief,
+                bounded_exploration=bounded_exploration,
+                cancel_event=cancel_event,
+            )
+            if cancel_event.is_set():
+                raise RuntimeError("variation sketch cancelled")
+            return {
+                "epoch": epoch,
+                "signature": signature,
+                "project": rendered,
+            }
+
+        worker = CancellableRenderWorker(operation)
+        self._generator_preview_worker = worker
+        worker.signals.finished.connect(self._generator_randomisation_preview_finished)
+        worker.signals.error.connect(
+            lambda message, requested=epoch:
+                self._generator_randomisation_preview_failed((requested, message))
+        )
+        QThreadPool.globalInstance().start(worker)
+
+    def _generator_randomisation_preview_finished(self, payload: object) -> None:
+        if (
+            not isinstance(payload, dict)
+            or payload.get("epoch") != self._generator_preview_epoch
+            or payload.get("signature") != self._generator_preview_signature
+            or not isinstance(payload.get("project"), ReawarpProject)
+        ):
+            return
+        self._generator_preview_worker = None
+        project = payload["project"]
+        try:
+            audio = project_audio(project)
+            audition, report = match_audition_level(
+                audio, target_rms_dbfs=-18.0, peak_ceiling=0.95
+            )
+            self.preview.set_audio(audition, project.sample_rate)
+            self.player.stop()
+            self.player.start(
+                audition,
+                project.sample_rate,
+                device=self.output_device.currentData(),
+            )
+        except Exception as exc:
+            self.generator_preview_button.setEnabled(True)
+            self.generator_preview_button.setText("AUDITION SHORT SKETCH  →")
+            self.randomisation_feedback.setText(
+                self.randomisation_feedback.text().split("\n", 1)[0]
+                + f"\nSketch render completed, but audio output failed: {exc}"
+            )
+            return
+
+        self.generator_preview_button.setEnabled(True)
+        self.generator_preview_button.setText("RENDER SKETCH AGAIN  →")
+        self.render_summary.setText(
+            f"SHORT VARIATION SKETCH  ·  {project.duration:.1f}s  ·  {project.config.bpm:g} BPM  ·  "
+            f"{len(project.events)} events  ·  audition {report['output_rms_dbfs']:.1f} dBFS RMS\n"
+            "Preview only · no project, source sample or arrangement has been replaced."
+        )
+        self.randomisation_feedback.setText(
+            self.randomisation_feedback.text().split("\n", 1)[0]
+            + "\nShort sketch ready · auditioning the proposed sound and groove."
+        )
+        self.statusBar().showMessage(
+            "Variation sketch ready · matched-level audition · source project untouched.",
+            8000,
+        )
+
+    def _generator_randomisation_preview_failed(self, payload: object) -> None:
+        if not isinstance(payload, tuple) or len(payload) != 2:
+            return
+        epoch, message = payload
+        if epoch != self._generator_preview_epoch:
+            return
+        self._generator_preview_worker = None
+        self.generator_preview_button.setEnabled(True)
+        self.generator_preview_button.setText("AUDITION SHORT SKETCH  →")
+        detail = str(message).splitlines()[0] if str(message) else "unknown error"
+        self.randomisation_feedback.setText(
+            self.randomisation_feedback.text().split("\n", 1)[0]
+            + f"\nSketch failed: {detail}"
+        )
+
+    def _update_randomisation_scope_hint(self, *_args: Any) -> None:
+        descriptions = {
+            "balanced": "BALANCED · a considered change across groove, form and timbre.",
+            "rhythm": "RHYTHM · changes groove, density and break gestures; leaves form and sound palette intact.",
+            "texture": "TEXTURE · changes synthesis, percussion character, ambience and space; leaves groove and form intact.",
+            "structure": "STRUCTURE · changes formal trajectory, melodic contour and complexity; leaves groove and timbre intact.",
+            "wild": "WILD · wider exploration across all musical dimensions, still bounded by engine limits.",
+        }
+        if hasattr(self, "randomise_scope"):
+            self.randomise_scope_hint.setText(
+                descriptions.get(str(self.randomise_scope.currentData()), "")
+            )
+
+    @staticmethod
+    def _randomisation_value(value: Any) -> str:
+        if isinstance(value, (tuple, list)):
+            return "/".join(str(item) for item in value) or "none"
+        if isinstance(value, float):
+            return f"{value:.2f}"
+        return str(value)
+
+    def _toggle_generator_advanced(self, expanded: bool) -> None:
+        for widget in getattr(self, "generator_advanced_groups", ()):
+            widget.setVisible(bool(expanded))
+        if hasattr(self, "generator_advanced_toggle"):
+            self.generator_advanced_toggle.setText(
+                "ADVANCED CONTROLS  −" if expanded else "ADVANCED CONTROLS  +"
+            )
+
+    def _toggle_composition_intent(self, expanded: bool) -> None:
+        self.composition_intent_editor.setVisible(bool(expanded))
+        self.composition_intent_toggle.setText(
+            "COMPOSITION INTENT  −" if expanded else "COMPOSITION INTENT  +"
+        )
+
     def _build_generator_page(self) -> QWidget:
         page = QWidget()
         layout = QVBoxLayout(page)
@@ -561,7 +1389,7 @@ class MainWindow(QMainWindow):
 
         panel = QWidget()
         panel.setMinimumWidth(0)
-        panel.setMaximumWidth(450)
+        panel.setMaximumWidth(520)
         panel_layout = QVBoxLayout(panel)
         controls_page = QWidget()
         controls_layout = QVBoxLayout(controls_page)
@@ -608,7 +1436,8 @@ class MainWindow(QMainWindow):
         self.pattern_relationship.addItems(list(PATTERN_RELATIONSHIPS))
         self.pattern_relationship.setCurrentText("interlock")
         form.addRow("Pattern relationship", self.pattern_relationship)
-        self.pattern_follow_structure = QCheckBox("Automatically evolve all drum parts")
+        self.pattern_follow_structure = QCheckBox(
+            "Automatically evolve all drum parts")
         self.pattern_follow_structure.setChecked(True)
         self.pattern_follow_structure.setToolTip(
             "Kick, snare and hat patterns evolve with section functions. Returns recall the opening anchor; "
@@ -679,6 +1508,17 @@ class MainWindow(QMainWindow):
         self.composition_intent_editor.applyRequested.connect(
             self._intent_apply_to_project
         )
+        self.composition_intent_editor.setVisible(False)
+        self.composition_intent_toggle = QPushButton("COMPOSITION INTENT  +")
+        self.composition_intent_toggle.setCheckable(True)
+        self.composition_intent_toggle.setObjectName("disclosureButton")
+        self.composition_intent_toggle.setToolTip(
+            "Open the optional long-form artistic brief and constraints."
+        )
+        self.composition_intent_toggle.toggled.connect(
+            self._toggle_composition_intent
+        )
+        form_layout.addWidget(self.composition_intent_toggle)
         form_layout.addWidget(self.composition_intent_editor)
 
         axes_group = QGroupBox("COMPOSITION AXES")
@@ -755,8 +1595,8 @@ class MainWindow(QMainWindow):
         modules_layout.addWidget(ambience_row)
         voices_layout.addWidget(modules)
 
-        source_group = QGroupBox("BUNDLED PERCUSSION SOURCES")
-        source_form = QFormLayout(source_group)
+        percussion_source_group = QGroupBox("BUNDLED PERCUSSION SOURCES")
+        source_form = QFormLayout(percussion_source_group)
         self.sample_selectors: dict[str, QComboBox] = {}
         self.sample_library = {
             role: discover_bundled_samples(role=role)
@@ -801,7 +1641,7 @@ class MainWindow(QMainWindow):
         self.sample_library_note.setObjectName("muted")
         self.sample_library_note.setWordWrap(True)
         source_form.addRow(self.sample_library_note)
-        voices_layout.addWidget(source_group)
+        voices_layout.addWidget(percussion_source_group)
 
         automation_group = QGroupBox("DRUM PART AUTOMATION")
         automation_form = QFormLayout(automation_group)
@@ -830,17 +1670,21 @@ class MainWindow(QMainWindow):
         self.sample_features_note.setWordWrap(True)
         automation_form.addRow(self.sample_features_note)
         self.drum_sample_automation = QComboBox()
-        self.drum_sample_automation.addItem("AUTOMATIC · PHRASE AWARE", "automatic")
-        self.drum_sample_automation.addItem("CHANGE AT EACH SECTION", "section")
+        self.drum_sample_automation.addItem(
+            "AUTOMATIC · PHRASE AWARE", "automatic")
+        self.drum_sample_automation.addItem(
+            "CHANGE AT EACH SECTION", "section")
         self.drum_sample_automation.addItem("CHANGE BY DRUM CYCLE", "cycle")
-        self.drum_sample_automation.addItem("FIXED · ONE SOUND PER ROLE", "fixed")
+        self.drum_sample_automation.addItem(
+            "FIXED · ONE SOUND PER ROLE", "fixed")
         automation_form.addRow("Switch schedule", self.drum_sample_automation)
         voices_layout.addWidget(automation_group)
 
         hybrid_group = QGroupBox("PERCUSSION SOURCE ENGINE")
         hybrid_form = QFormLayout(hybrid_group)
         self.percussion_source_mode = QComboBox()
-        self.percussion_source_mode.addItem("AUTOMATIC · SECTION-AWARE", "automatic")
+        self.percussion_source_mode.addItem(
+            "AUTOMATIC · SECTION-AWARE", "automatic")
         self.percussion_source_mode.addItem("SYNTHESIS ONLY", "synth")
         self.percussion_source_mode.addItem("HYBRID · FIXED BLEND", "hybrid")
         self.percussion_source_mode.addItem("SAMPLE ONLY", "sample")
@@ -849,7 +1693,8 @@ class MainWindow(QMainWindow):
         self.percussion_hybrid_architecture.addItem(
             "TRANSIENT SAMPLE + SYNTH BODY", "transient_body"
         )
-        self.percussion_hybrid_architecture.addItem("PARALLEL FULL LAYERS", "layered")
+        self.percussion_hybrid_architecture.addItem(
+            "PARALLEL FULL LAYERS", "layered")
         self.percussion_hybrid_architecture.addItem(
             "FEATURE-GUIDED HYBRID", "feature_guided"
         )
@@ -857,7 +1702,8 @@ class MainWindow(QMainWindow):
             "Transient/body mode uses the sample onset and synthesized body. Parallel mode blends full layers. "
             "Feature-guided mode steers synthesized brightness, pitch and transient energy from the selected asset's analysis."
         )
-        hybrid_form.addRow("Hybrid architecture", self.percussion_hybrid_architecture)
+        hybrid_form.addRow("Hybrid architecture",
+                           self.percussion_hybrid_architecture)
         self.percussion_sample_mix = QDoubleSpinBox()
         self.percussion_sample_mix.setRange(0.0, 1.0)
         self.percussion_sample_mix.setSingleStep(0.05)
@@ -885,20 +1731,12 @@ class MainWindow(QMainWindow):
         self.melody_profile.addItems(["auto", *MELODY_PROFILES.keys()])
         profile_form.addRow("Melody voice", self.melody_profile)
         self.synth_palette = QComboBox()
-        self.synth_palette.addItems(
-            [
-                "subtractive",
-                "hybrid",
-                "fm",
-                "additive",
-                "modal",
-                "inharmonic",
-                "granular",
-                "physical",
-            ]
-        )
+        self.synth_palette.addItems(list(SYNTH_PALETTES))
         self.synth_palette.setToolTip(
-            "Select the lead synthesis family. Experimental families retain the NumPy reference renderer."
+            "Select the lead synthesis family. Melody profile choices follow the active palette."
+        )
+        self.synth_palette.currentTextChanged.connect(
+            self._update_melody_profile_options
         )
         profile_form.addRow("Lead synthesis", self.synth_palette)
         self.percussion_synthesis = QComboBox()
@@ -908,7 +1746,8 @@ class MainWindow(QMainWindow):
             "Minimal uses dry transient/body/tail synthesis; extended adds resonant detail; "
             "samples uses the profiled legacy drum synthesis."
         )
-        profile_form.addRow("Synth drum architecture", self.percussion_synthesis)
+        profile_form.addRow("Synth drum architecture",
+                            self.percussion_synthesis)
         self.melody_scale = QComboBox()
         self.melody_scale.addItems(list(SCALE_STEPS))
         self.melody_scale.setCurrentText("chromatic")
@@ -957,29 +1796,56 @@ class MainWindow(QMainWindow):
         self.break_path_label.setObjectName("muted")
         self.break_path_label.setWordWrap(True)
         source_layout.addWidget(self.break_path_label)
+        self.m44_chemistry_enabled = QCheckBox(
+            "AUTO-DEVELOP WITH M44 CHEMISTRY AFTER GENERATION"
+        )
+        self.m44_chemistry_enabled.setChecked(True)
+        self.m44_chemistry_enabled.setToolTip(
+            "After rendering, build deterministic polymetric-weave, rhythmic-rupture and source-break genealogy proposals. "
+            "They appear in Phrase Workbench and Variations as unreviewed candidates; the source track is never auto-mutated."
+        )
+        source_layout.addWidget(self.m44_chemistry_enabled)
         browse = QPushButton("LOAD BREAK SAMPLE…")
         browse.clicked.connect(self._choose_break_sample)
         source_layout.addWidget(browse)
         rhythm_layout.addWidget(source_group)
 
+        # The main surface exposes only the few decisions users need to start.
+        # Specialist controls remain live in the same widget tree and are
+        # revealed through one explicit advanced-controls switch.
+        self.generator_advanced_groups = [
+            axes_group, automation_group, percussion_source_group,
+            hybrid_group, profiles, groove, self.composition_intent_editor,
+            source_group,
+        ]
+        for advanced_group in self.generator_advanced_groups:
+            advanced_group.setVisible(False)
+        self.generator_advanced_toggle = QPushButton("ADVANCED CONTROLS  +")
+        self.generator_advanced_toggle.setObjectName("disclosureButton")
+        self.generator_advanced_toggle.setCheckable(True)
+        self.generator_advanced_toggle.toggled.connect(
+            self._toggle_generator_advanced
+        )
+        controls_layout.addWidget(self.generator_advanced_toggle)
         controls_layout.addStretch(1)
         panel_layout.addWidget(controls_page, 1)
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        scroll.setMinimumWidth(285)
+        scroll.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setMinimumWidth(320)
         scroll.setWidget(panel)
 
         # The primary action lives outside the scrollable control stack so it
         # remains visible even when the user explores every advanced module.
         left_panel = QWidget()
-        left_panel.setMinimumWidth(285)
-        left_panel.setMaximumWidth(450)
+        left_panel.setMinimumWidth(320)
+        left_panel.setMaximumWidth(520)
         left_layout = QVBoxLayout(left_panel)
         left_layout.setContentsMargins(0, 0, 0, 0)
         left_layout.setSpacing(9)
-        control_caption = QLabel("COMPOSITION WORKFLOW")
+        control_caption = QLabel("TRACK PARAMETERS")
         control_caption.setObjectName("sectionTitle")
         left_layout.addWidget(control_caption)
         left_layout.addWidget(scroll, 1)
@@ -995,15 +1861,63 @@ class MainWindow(QMainWindow):
         self.render_summary.setObjectName("muted")
         self.render_summary.setWordWrap(True)
         right_layout.addWidget(self.render_summary)
+        self.randomise_scope_hint = QLabel(
+            "BALANCED · a considered change across groove, form and timbre."
+        )
+        self.randomise_scope_hint.setObjectName("muted")
+        self.randomise_scope_hint.setWordWrap(True)
+        right_layout.addWidget(self.randomise_scope_hint)
+        self.randomisation_feedback = QLabel(
+            "No variation prepared yet. Choose a scope and explore to see exactly what changes and what remains locked."
+        )
+        self.randomisation_feedback.setObjectName("muted")
+        self.randomisation_feedback.setWordWrap(True)
+        self.randomisation_feedback.setVisible(True)
+        right_layout.addWidget(self.randomisation_feedback)
+
+        development_status_row = QHBoxLayout()
+        self.generator_development_status = QLabel("M45 development ready on demand")
+        self.generator_development_status.setObjectName("muted")
+        development_status_row.addWidget(self.generator_development_status, 1)
+        right_layout.addLayout(development_status_row)
+
+        development_actions = QHBoxLayout()
+        self.generator_development_start = QPushButton("DEVELOP CURRENT TRACK")
+        self.generator_development_start.setEnabled(False)
+        self.generator_development_start.clicked.connect(
+            self._develop_current_project
+        )
+        development_actions.addWidget(self.generator_development_start)
+        self.generator_development_review_button = QPushButton("REVIEW M45")
+        self.generator_development_review_button.setEnabled(False)
+        self.generator_development_review_button.clicked.connect(
+            self._review_generator_development
+        )
+        development_actions.addWidget(self.generator_development_review_button)
+        self.generator_development_accept = QPushButton(
+            "ACCEPT & OPEN ARRANGEMENT  →"
+        )
+        self.generator_development_accept.setEnabled(False)
+        self.generator_development_accept.clicked.connect(
+            self._accept_generator_development
+        )
+        development_actions.addWidget(self.generator_development_accept)
+        right_layout.addLayout(development_actions)
         workflow_row = QHBoxLayout()
         workflow_row.addWidget(QLabel("CONTINUE IN"))
+        self.open_arrangement_button = QPushButton("ARRANGEMENT")
         self.open_mixer_button = QPushButton("STEM MIXER")
         self.open_fx_button = QPushButton("FX LAB")
         self.open_library_button = QPushButton("LIBRARY")
+        self.open_arrangement_button.clicked.connect(
+            lambda: self._set_workspace(9)
+        )
         self.open_mixer_button.clicked.connect(lambda: self._set_workspace(2))
         self.open_fx_button.clicked.connect(lambda: self._set_workspace(3))
-        self.open_library_button.clicked.connect(lambda: self._set_workspace(4))
+        self.open_library_button.clicked.connect(
+            lambda: self._set_workspace(4))
         for action in (
+            self.open_arrangement_button,
             self.open_mixer_button,
             self.open_fx_button,
             self.open_library_button,
@@ -1017,18 +1931,18 @@ class MainWindow(QMainWindow):
         splitter.addWidget(right)
         splitter.setStretchFactor(0, 0)
         splitter.setStretchFactor(1, 1)
-        splitter.setSizes([370, 900])
+        splitter.setSizes([430, 900])
 
         action_bar = QFrame()
         action_bar.setObjectName("generatorActionBar")
         action_layout = QHBoxLayout(action_bar)
         action_layout.setContentsMargins(16, 11, 16, 11)
         action_copy = QVBoxLayout()
-        action_title = QLabel("GENERATE A TRACK")
+        action_title = QLabel("CREATE")
         action_title.setObjectName("sectionTitle")
         action_copy.addWidget(action_title)
         action_flow = QLabel(
-            "FORM  →  DRUM PARTS  →  SAMPLE LIBRARY  →  SYNTHESIS  →  RENDER"
+            "IDEA  /  GENERATE  /  DEVELOP  /  ARRANGE"
         )
         action_flow.setObjectName("muted")
         action_copy.addWidget(action_flow)
@@ -1041,7 +1955,8 @@ class MainWindow(QMainWindow):
         self.cancel_background_button = QPushButton("CANCEL")
         self.cancel_background_button.setEnabled(False)
         self.cancel_background_button.setVisible(False)
-        self.cancel_background_button.clicked.connect(self._cancel_background_job)
+        self.cancel_background_button.clicked.connect(
+            self._cancel_background_job)
         action_layout.addWidget(self.cancel_background_button)
         self.generate_button = QPushButton("GENERATE TRACK  →")
         self.generate_button.setObjectName("primaryAction")
@@ -1053,21 +1968,50 @@ class MainWindow(QMainWindow):
         )
         self.generate_button.clicked.connect(self._generate)
         action_layout.addWidget(self.generate_button)
-        self.randomise_button = QPushButton("FULL RANDOMISE")
+        self.randomise_button = QPushButton("EXPLORE VARIATION")
         self.randomise_button.setMinimumHeight(54)
+        self.randomise_scope = QComboBox()
+        self.randomise_scope.addItem("BALANCED", "balanced")
+        self.randomise_scope.addItem("RHYTHM", "rhythm")
+        self.randomise_scope.addItem("TEXTURE", "texture")
+        self.randomise_scope.addItem("STRUCTURE", "structure")
+        self.randomise_scope.addItem("WILD", "wild")
+        self.randomise_scope.setToolTip(
+            "Choose which connected musical dimensions the variation explores."
+        )
+        self.randomise_scope.currentIndexChanged.connect(
+            self._update_randomisation_scope_hint
+        )
+        action_layout.addWidget(self.randomise_scope)
+        self.generator_preview_button = QPushButton("AUDITION SHORT SKETCH  →")
+        self.generator_preview_button.setToolTip(
+            "Render and audition a short sketch of the current randomised settings without replacing the active project."
+        )
+        self.generator_preview_button.setEnabled(False)
+        self.generator_preview_button.clicked.connect(
+            self._preview_randomised_variation
+        )
+        action_layout.addWidget(self.generator_preview_button)
         self.randomise_button.setToolTip(
-            "Randomise every generator setting except BPM and duration. "
-            "The generated values are written into the visible controls."
+            "Explore a coherent variation while preserving tempo, duration, enabled layers and selected sample assets."
         )
         self.randomise_button.clicked.connect(self._randomise_all_parameters)
         action_layout.addWidget(self.randomise_button)
+        self.develop_after_generation = QCheckBox("AUTO-DEVELOP")
+        self.develop_after_generation.setToolTip(
+            "After rendering, run a bounded M45 phrase-development pass on a detached copy. "
+            "The new version is not applied until you accept it."
+        )
+        self.develop_after_generation.setChecked(False)
+        action_layout.addWidget(self.develop_after_generation)
         layout.addWidget(action_bar)
         layout.addWidget(splitter, 1)
         return page
 
     def _build_tray_icon(self) -> None:
         # The repository now has one authoritative application icon.
-        icon_path = Path(__file__).resolve().parent / "resources" / "icons" / "Icon.ico"
+        icon_path = Path(__file__).resolve().parent / \
+            "resources" / "icons" / "Icon.ico"
         icon = QIcon(str(icon_path)) if icon_path.is_file() else QIcon()
         if not icon.isNull():
             self.setWindowIcon(icon)
@@ -1103,6 +2047,7 @@ class MainWindow(QMainWindow):
         """Stop all GUI timers and audio, then wait for active offline rendering."""
         self._timer.stop()
         self._preview_refresh_timer.stop()
+        self._cancel_generator_preview()
         self.player.stop()
         if self._tray_icon is not None:
             self._tray_icon.hide()
@@ -1114,6 +2059,8 @@ class MainWindow(QMainWindow):
             self._fx_worker,
             self._fx_variation_worker,
             self._m32_worker,
+            self._generator_development_worker,
+            self._generator_preview_worker,
         )
         for worker in workers:
             if worker is not None:
@@ -1128,6 +2075,8 @@ class MainWindow(QMainWindow):
         self._fx_worker = None
         self._fx_variation_worker = None
         self._m32_worker = None
+        self._generator_development_worker = None
+        self._generator_preview_worker = None
         self._clear_fx_variation_cache()
 
     def _quit_from_tray(self) -> None:
@@ -1217,7 +2166,8 @@ class MainWindow(QMainWindow):
         self.break_transform_checks: dict[str, QCheckBox] = {}
         for index, name in enumerate(BREAK_TRANSFORMS):
             check = QCheckBox(name.replace("_", " "))
-            check.setToolTip(f"Apply {name.replace('_', ' ')} to the imported break")
+            check.setToolTip(
+                f"Apply {name.replace('_', ' ')} to the imported break")
             self.break_transform_checks[name] = check
             transform_layout.addWidget(check, index // 2, index % 2)
         control_layout.addWidget(transform_group)
@@ -1272,7 +2222,8 @@ class MainWindow(QMainWindow):
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
-        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        scroll.setHorizontalScrollBarPolicy(
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         scroll.setMinimumWidth(250)
         scroll.setWidget(controls)
 
@@ -1364,16 +2315,20 @@ class MainWindow(QMainWindow):
         self.fx_workspace_tabs = QTabWidget()
         self.fx_routing_editor = FXRoutingEditor()
         self.fx_routing_editor.changed.connect(self._refresh_routing)
-        self.fx_routing_editor.auditionRequested.connect(self._audition_fx_component)
+        self.fx_routing_editor.auditionRequested.connect(
+            self._audition_fx_component)
         self.fx_routing_editor.mixerStateRequested.connect(
             self._apply_routing_mixer_state
         )
-        self.fx_routing_editor.preRenderRequested.connect(self._pre_render_channel_fx)
-        self.fx_routing_editor.variationsRequested.connect(self._generate_fx_variations)
+        self.fx_routing_editor.preRenderRequested.connect(
+            self._pre_render_channel_fx)
+        self.fx_routing_editor.variationsRequested.connect(
+            self._generate_fx_variations)
         self.fx_routing_editor.variationAuditionRequested.connect(
             self._audition_fx_variation
         )
-        self.fx_routing_editor.variationApplyRequested.connect(self._apply_fx_variation)
+        self.fx_routing_editor.variationApplyRequested.connect(
+            self._apply_fx_variation)
         routing_scroll = QScrollArea()
         routing_scroll.setWidgetResizable(True)
         routing_scroll.setHorizontalScrollBarPolicy(
@@ -1417,7 +2372,8 @@ class MainWindow(QMainWindow):
             selector = self.sample_selectors[role]
             selected = selector.findData(source_path)
             if selected < 0:
-                selector.addItem(f"{Path(source_path).name} · LIBRARY", source_path)
+                selector.addItem(
+                    f"{Path(source_path).name} · LIBRARY", source_path)
                 selected = selector.count() - 1
             selector.setCurrentIndex(selected)
         elif role == "break":
@@ -1428,9 +2384,20 @@ class MainWindow(QMainWindow):
                 return
             self._break_path = source_path
             self._break_audio = audio
+            self._break_path_is_custom = True
             self.break_path_label.setText(Path(source_path).name)
             self.break_source_label.setText(source_path)
             self._analyze_break()
+        elif role == "sound_object":
+            self.sound_object_page.createRequested.emit(
+                source_path, Path(source_path).stem
+            )
+            self._set_workspace(8)
+            self.statusBar().showMessage(
+                f"Library source imported into Sound Object Workshop · {Path(source_path).name}",
+                10000,
+            )
+            return
         else:
             self._show_error(f"Unsupported Generator source role: {role}")
             return
@@ -1459,6 +2426,58 @@ class MainWindow(QMainWindow):
             selected = selector.count() - 1
         selector.setCurrentIndex(selected)
 
+    def _update_melody_profile_options(self, _palette: str | None = None) -> None:
+        """Keep the visible melody-profile choices valid for the active palette."""
+        catalogue = melody_profile_catalogue_for_palette(
+            self.synth_palette.currentText()
+        )
+        options = ["auto", *catalogue.keys()]
+        current = self.melody_profile.currentText()
+        self.melody_profile.blockSignals(True)
+        self.melody_profile.clear()
+        self.melody_profile.addItems(options)
+        self.melody_profile.setCurrentText(
+            current if current in options else "auto"
+        )
+        self.melody_profile.blockSignals(False)
+
+    def _load_default_break_sample(self, seed: int | str = 20261123) -> None:
+        """Load a reproducible source break from the full bundled break corpus."""
+        choices = discover_bundled_breaks()
+        if not choices:
+            self.statusBar().showMessage(
+                "No bundled samples/Breaks sources found; load a break in Source Material.",
+                8000,
+            )
+            return
+        selected = choices[
+            derive_seed(seed, "reawarp/default-break-corpus") % len(choices)
+        ]
+        if (
+            self._break_path == str(selected.path)
+            and self._break_audio is not None
+        ):
+            return
+        try:
+            audio = read_sample(selected.path, 48_000)
+        except Exception as exc:
+            self.statusBar().showMessage(
+                f"Could not load bundled break {selected.path.name}: {exc}", 10000
+            )
+            return
+        self._break_path = str(selected.path)
+        self._break_audio = audio
+        self._break_path_is_custom = False
+        self.break_path_label.setText(
+            f"{selected.path.name} · {selected.family} / {selected.variant or '—'}"
+        )
+        self.break_source_label.setText(str(selected.path))
+        self._analyze_break()
+
+    def _select_default_break_for_seed(self, seed: int | str) -> None:
+        if not self._break_path_is_custom:
+            self._load_default_break_sample(seed)
+
     def _choose_break_sample(self) -> None:
         path, _ = QFileDialog.getOpenFileName(
             self,
@@ -1475,13 +2494,15 @@ class MainWindow(QMainWindow):
             return
         self._break_path = path
         self._break_audio = audio
+        self._break_path_is_custom = True
         self.break_path_label.setText(Path(path).name)
         self.break_source_label.setText(path)
         self._analyze_break()
 
     def _analyze_break(self) -> None:
         if self._break_audio is None:
-            self.break_analysis_summary.setText("Choose a break sample to analyze it.")
+            self.break_analysis_summary.setText(
+                "Choose a break sample to analyze it.")
             return
         slices = auto_slice(
             self._break_audio, 48_000, max_slices=self.slice_count.value()
@@ -1493,11 +2514,15 @@ class MainWindow(QMainWindow):
             f"{len(self._break_audio) / 48_000:.2f} s · original file untouched"
         )
 
-    def _read_config(self) -> GenerationConfig:
+    def _read_config(
+        self, *, preserve_break_source: bool = False
+    ) -> GenerationConfig:
         seed_text = self.seed.text().strip() or "20261123"
         seed: int | str = (
             int(seed_text) if seed_text.lstrip("-+").isdigit() else seed_text
         )
+        if not preserve_break_source:
+            self._select_default_break_for_seed(seed)
         transforms = tuple(
             name
             for name, checkbox in self.break_transform_checks.items()
@@ -1516,7 +2541,8 @@ class MainWindow(QMainWindow):
                 from reawarp.library.store import SampleLibrary
 
                 with SampleLibrary() as library:
-                    indexed_assets = library.search(asset_type="sample", limit=500)
+                    indexed_assets = library.search(
+                        asset_type="sample", limit=500)
             except Exception as exc:
                 self.statusBar().showMessage(
                     f"Indexed Library bank unavailable; using bundled samples only: {exc}",
@@ -1559,7 +2585,8 @@ class MainWindow(QMainWindow):
             selected_path = selector.currentData()
             if not selected_path:
                 continue
-            selected_resolved = str(Path(str(selected_path)).expanduser().resolve())
+            selected_resolved = str(
+                Path(str(selected_path)).expanduser().resolve())
             sample_paths[role] = selected_resolved
             selected_indexed = indexed_by_path.get(selected_resolved)
             matching = next(
@@ -1662,8 +2689,20 @@ class MainWindow(QMainWindow):
 
         if self._break_path:
             sample_paths["break"] = self._break_path
+            try:
+                relative_break_path = Path(self._break_path).expanduser().resolve().relative_to(
+                    SAMPLE_ROOT.resolve()
+                ).as_posix()
+                break_provider = "bundled_sample_corpus"
+            except ValueError:
+                relative_break_path = Path(self._break_path).name
+                break_provider = (
+                    "library_sample" if not self._break_path_is_custom
+                    else "user_selected_sample"
+                )
             sample_metadata["break"] = {
-                "provider": "break_lab",
+                "provider": break_provider,
+                "relative_path": relative_break_path,
                 "source_name": Path(self._break_path).name,
             }
         return GenerationConfig(
@@ -1678,7 +2717,8 @@ class MainWindow(QMainWindow):
             drum_part_cycle_bars=int(self.drum_part_cycle_bars.currentData()),
             synth_palette=self.synth_palette.currentText(),
             percussion_synthesis=self.percussion_synthesis.currentText(),
-            percussion_source_mode=str(self.percussion_source_mode.currentData()),
+            percussion_source_mode=str(
+                self.percussion_source_mode.currentData()),
             percussion_hybrid_architecture=str(
                 self.percussion_hybrid_architecture.currentData()
             ),
@@ -1714,6 +2754,7 @@ class MainWindow(QMainWindow):
             snare_profile=self.snare_profile.currentText(),
             hat_profile=self.hat_profile.currentText(),
             melody_profile=self.melody_profile.currentText(),
+            enable_m44_chemistry=self.m44_chemistry_enabled.isChecked(),
             break_style=self.break_style.currentText(),
             break_density=self.break_density.value(),
             break_variation=self.break_variation.value(),
@@ -1732,24 +2773,116 @@ class MainWindow(QMainWindow):
         )
 
     def _randomise_all_parameters(self) -> None:
-        """Randomise every exposed generator setting while preserving tempo and length."""
+        """Prepare a reproducible, scope-specific variation and show its musical delta."""
         from reawarp.randomization import random_generation_config
 
-        bpm = float(self.bpm.value())
-        duration = float(self.duration.value())
+        self._cancel_generator_preview()
+        self.player.stop()
         try:
-            base = self._read_config()
+            base = self._read_config(preserve_break_source=True)
             seed = secrets.randbelow(2**31 - 1) + 1
-            config = random_generation_config(base, seed=seed)
-            config = replace(config, bpm=bpm, duration=duration)
+            scope = str(self.randomise_scope.currentData())
+            config = random_generation_config(base, seed=seed, scope=scope)
+            # Reassert the hard invariants at the UI boundary as an additional
+            # guard against future randomizer fields leaking into the project.
+            config = replace(
+                config,
+                bpm=base.bpm,
+                duration=base.duration,
+                sample_rate=base.sample_rate,
+                sample_paths=base.sample_paths,
+                sample_metadata=base.sample_metadata,
+                sample_banks=base.sample_banks,
+                include_melody=base.include_melody,
+                include_texture=base.include_texture,
+                include_ambience=base.include_ambience,
+                drum_sample_automation=base.drum_sample_automation,
+                enable_m44_chemistry=base.enable_m44_chemistry,
+            )
             self._apply_config_to_controls(config)
         except Exception as exc:
             self._show_error(f"Could not randomise generator settings: {exc}")
             return
+
         self.seed.setText(str(seed))
+        self._generator_randomised_config = config
+        self._generator_randomisation_pending = True
+        self.generator_preview_button.setEnabled(True)
+        self.generator_preview_button.setText("AUDITION SHORT SKETCH  →")
+
+        groups = {
+            "rhythm": (
+                "pattern_family", "pattern_relationship", "arrangement_density",
+                "rhythmic_syncopation", "drum_change_intensity", "break_density",
+                "break_variation", "break_transforms",
+            ),
+            "texture": (
+                "synth_palette", "melody_profile", "percussion_source_mode",
+                "percussion_sample_mix", "tonal_brightness", "spatial_intent",
+                "break_pitch_semitones", "break_time_stretch",
+            ),
+            "structure": (
+                "structure", "composition_flow", "composition_energy",
+                "arrangement_instability", "melodic_activity", "complexity",
+                "melody_scale", "melody_register_semitones",
+            ),
+        }
+        if scope == "balanced":
+            fields = groups["rhythm"][:4] + groups["structure"][:4] + groups["texture"][:4]
+        elif scope == "wild":
+            fields = groups["rhythm"][:4] + groups["structure"][:4] + groups["texture"][:4]
+        else:
+            fields = groups[scope]
+        labels = {
+            "pattern_family": "Pattern",
+            "pattern_relationship": "Drum relationship",
+            "arrangement_density": "Rhythmic density",
+            "rhythmic_syncopation": "Syncopation",
+            "drum_change_intensity": "Drum evolution",
+            "break_density": "Break density",
+            "break_variation": "Break variation",
+            "break_transforms": "Break gestures",
+            "synth_palette": "Lead synthesis",
+            "melody_profile": "Melody voice",
+            "percussion_source_mode": "Percussion source",
+            "percussion_sample_mix": "Sample blend",
+            "tonal_brightness": "Brightness",
+            "spatial_intent": "Spatial intent",
+            "break_pitch_semitones": "Break pitch",
+            "break_time_stretch": "Break stretch",
+            "structure": "Formal trajectory",
+            "composition_flow": "Structure flow",
+            "composition_energy": "Energy",
+            "arrangement_instability": "Instability",
+            "melodic_activity": "Melodic activity",
+            "complexity": "Complexity",
+            "melody_scale": "Pitch field",
+            "melody_register_semitones": "Register",
+        }
+        changes = []
+        for field_name in fields:
+            before = getattr(base, field_name)
+            after = getattr(config, field_name)
+            if before != after:
+                changes.append(
+                    f"{labels[field_name]}: {self._randomisation_value(before)} → "
+                    f"{self._randomisation_value(after)}"
+                )
+        selected_assets = sum(
+            1 for value in base.sample_paths.values() if str(value).strip()
+        )
+        feedback = (
+            f"{scope.upper()} READY  ·  seed {seed}\n"
+            + ("\n".join(changes[:7]) if changes else "The selected seed produced no visible delta in this set of controls.")
+            + f"\nLOCKED  ·  {base.bpm:g} BPM  ·  {base.duration:g} s  ·  "
+            f"{base.sample_rate:,} Hz  ·  {selected_assets} selected sample source(s)  ·  "
+            "enabled layers and sample-switching policy unchanged."
+        )
+        self.randomisation_feedback.setText(feedback)
+        self.randomisation_feedback.setToolTip("\n".join(changes))
         self.statusBar().showMessage(
-            f"Full generator randomisation prepared · {bpm:g} BPM · {duration:g}s · "
-            f"seed {seed}. Settings remain editable; press GENERATE TRACK to render.",
+            f"{scope.upper()} variation prepared · {len(changes)} visible parameter changes · "
+            "audition the short sketch or generate the full track.",
             12000,
         )
 
@@ -1762,10 +2895,12 @@ class MainWindow(QMainWindow):
         self.composition_flow.setCurrentText(config.composition_flow)
         self.pattern_family.setCurrentText(config.pattern_family)
         self.pattern_relationship.setCurrentText(config.pattern_relationship)
-        self.pattern_follow_structure.setChecked(config.pattern_follow_structure)
+        self.pattern_follow_structure.setChecked(
+            config.pattern_follow_structure)
         self.drum_change_intensity.setValue(config.drum_change_intensity)
         self.drum_part_cycle_bars.setCurrentIndex(
-            max(0, self.drum_part_cycle_bars.findData(config.drum_part_cycle_bars))
+            max(0, self.drum_part_cycle_bars.findData(
+                config.drum_part_cycle_bars))
         )
         self.composition_energy.setValue(config.composition_energy)
         self.composition_variation.setValue(config.composition_variation)
@@ -1774,7 +2909,8 @@ class MainWindow(QMainWindow):
         self.rhythmic_syncopation.setValue(config.rhythmic_syncopation)
         self.arrangement_instability.setValue(config.arrangement_instability)
         self.melodic_activity.setValue(config.melodic_activity)
-        self.melody_register_semitones.setValue(config.melody_register_semitones)
+        self.melody_register_semitones.setValue(
+            config.melody_register_semitones)
         self.tonal_brightness.setValue(config.tonal_brightness)
         self.spatial_intent.setValue(config.spatial_intent)
         self.melody_enabled.setChecked(config.include_melody)
@@ -1782,13 +2918,15 @@ class MainWindow(QMainWindow):
         self.ambience_enabled.setChecked(config.include_ambience)
         self.ambience_level.setValue(config.ambience_level)
         self.drum_sample_automation.setCurrentIndex(
-            max(0, self.drum_sample_automation.findData(config.drum_sample_automation))
+            max(0, self.drum_sample_automation.findData(
+                config.drum_sample_automation))
         )
         self.auto_drum_sample_switching.setChecked(
             config.drum_sample_automation != "fixed"
         )
         self.percussion_source_mode.setCurrentIndex(
-            max(0, self.percussion_source_mode.findData(config.percussion_source_mode))
+            max(0, self.percussion_source_mode.findData(
+                config.percussion_source_mode))
         )
         self.percussion_hybrid_architecture.setCurrentIndex(
             max(
@@ -1803,8 +2941,10 @@ class MainWindow(QMainWindow):
         self.kick_profile.setCurrentText(config.kick_profile)
         self.snare_profile.setCurrentText(config.snare_profile)
         self.hat_profile.setCurrentText(config.hat_profile)
-        self.melody_profile.setCurrentText(config.melody_profile)
         self.synth_palette.setCurrentText(config.synth_palette)
+        self._update_melody_profile_options()
+        self.melody_profile.setCurrentText(config.melody_profile)
+        self.m44_chemistry_enabled.setChecked(config.enable_m44_chemistry)
         self.percussion_synthesis.setCurrentText(config.percussion_synthesis)
         self.melody_scale.setCurrentText(config.melody_scale)
         self.melody_root.setCurrentIndex(config.melody_root)
@@ -1829,7 +2969,9 @@ class MainWindow(QMainWindow):
 
     def _generate(self) -> None:
         try:
-            config = self._read_config()
+            config = self._read_config(
+                preserve_break_source=self._generator_randomisation_pending
+            )
             brief = None
             bounded_exploration = False
             if self.composition_intent_editor.has_user_content():
@@ -1840,6 +2982,30 @@ class MainWindow(QMainWindow):
         except Exception as exc:
             self._show_error(f"Could not compile composition intent: {exc}")
             return
+        self.player.stop()
+        if self._m44_auto_worker is not None:
+            self._m44_auto_worker.cancel()
+            self._m44_auto_worker = None
+        self._m44_auto_epoch += 1
+        self._m44_auto_generation_pending = bool(config.enable_m44_chemistry)
+        self._generator_development_pending = bool(
+            self.develop_after_generation.isChecked()
+        )
+        self._generator_randomisation_pending = False
+        self._generator_randomised_config = None
+        self._cancel_generator_preview()
+        self.generator_preview_button.setEnabled(False)
+        self.generator_development_review_button.setEnabled(False)
+        self.generator_development_accept.setEnabled(False)
+        self.generator_development_start.setEnabled(False)
+        self._generator_development_reviewed = False
+        self._generator_development_source_project = None
+        self.generator_development_status.setText(
+            "M45 development will start after the source render completes"
+            if self._generator_development_pending
+            else "M45 development is optional"
+        )
+        self._generator_development_result = None
         self._clear_variation_session()
         self._run_render(
             lambda cancel_event: ReawarpEngine().generate(
@@ -1851,6 +3017,133 @@ class MainWindow(QMainWindow):
             "Resolving intent and generating full composition…",
         )
 
+    def _start_m44_auto_development(self) -> None:
+        """Prepare automatic M44 proposals off the GUI thread after Generate Track."""
+        if self.project is None or self._m44_auto_worker is not None:
+            return
+        base_project = clone_project(self.project, readonly=True)
+        base_fingerprint = project_fingerprint(base_project)
+        self._m44_auto_epoch += 1
+        epoch = self._m44_auto_epoch
+
+        def operation(cancel_event):
+            payload = build_generate_track_chemistry_candidates(
+                base_project,
+                self._m44_rhythm_service,
+                self._m44_break_service,
+                cancel_event=cancel_event,
+            )
+            if cancel_event.is_set():
+                raise RuntimeError("Generate Track M44 development cancelled")
+            return {"epoch": epoch, "base_fingerprint": base_fingerprint,
+                    "payload": payload}
+
+        worker = CancellableRenderWorker(operation)
+        self._m44_auto_worker = worker
+        worker.signals.finished.connect(self._m44_auto_development_finished)
+        worker.signals.error.connect(
+            lambda message, requested=epoch:
+                self._m44_auto_development_failed((requested, message))
+        )
+        QThreadPool.globalInstance().start(worker)
+        self.statusBar().showMessage(
+            "Generate Track complete · preparing M44 phase-weave, rupture and break-genealogy candidates…",
+            12000,
+        )
+
+    def _m44_auto_development_finished(self, result: object) -> None:
+        if not isinstance(result, dict):
+            return
+        if result.get("epoch") != self._m44_auto_epoch:
+            return
+        self._m44_auto_worker = None
+        if self.project is None or project_fingerprint(self.project) != result.get(
+            "base_fingerprint"
+        ):
+            self.statusBar().showMessage(
+                "M44 proposals discarded because the source project changed during preparation.",
+                10000,
+            )
+            return
+
+        payload = result.get("payload", {})
+        phrase_batches = payload.get("phrase_batches", [])
+        phrase_candidates = [
+            candidate
+            for batch in phrase_batches
+            for candidate in batch.candidates
+        ]
+        if phrase_candidates:
+            self._phrase_candidates = {
+                item.candidate_id: item for item in phrase_candidates
+            }
+            self.phrase_workbench.set_score(
+                self.project.to_score(),
+                selected_phrase_id=payload.get("selected_phrase_id"),
+            )
+            self.phrase_workbench.set_candidates(
+                phrase_candidates,
+                selected_id=phrase_candidates[0].candidate_id,
+            )
+            self.arrangement_page.set_candidates(phrase_candidates)
+            algorithms = ", ".join(
+                sorted({item.operation for item in phrase_candidates})
+            )
+            self.phrase_workbench.set_error(
+                f"Generate Track M44 proposals ready · {algorithms} · "
+                "source anchors and unrelated phrases preserved · "
+                "awaiting human audition and selection."
+            )
+
+        variation_batch = payload.get("variation_batch")
+        if variation_batch is not None and variation_batch.candidates:
+            if self._variation_origin_project is None:
+                self._variation_origin_project = clone_project(
+                    self.project, readonly=True
+                )
+                self._variation_base_project = self._variation_origin_project
+                self._variation_branch_base = None
+            for candidate in variation_batch.candidates:
+                self._variation_candidates[
+                    candidate.record.candidate_id
+                ] = candidate
+            selected_id = variation_batch.candidates[-1].record.candidate_id
+            self._variation_active_candidate_id = selected_id
+            self.variation_page.set_stems(list(self.project.stems))
+            self.variation_page.set_candidates(
+                [item.record for item in self._variation_candidates.values()],
+                selected_id=selected_id,
+            )
+
+        warnings = list(payload.get("warnings", []))
+        summary = (
+            f"M44 ready · {len(phrase_candidates)} rhythmic phrase candidate(s) · "
+            f"{len(variation_batch.candidates) if variation_batch is not None else 0} "
+            "break genealogy variation(s) · all proposals remain unreviewed."
+        )
+        if warnings:
+            summary += " " + " ".join(warnings)
+        self.statusBar().showMessage(summary, 16000)
+        if warnings and not phrase_candidates and variation_batch is None:
+            self.phrase_workbench.set_error(summary)
+
+    def _m44_auto_development_failed(self, payload: tuple[int, str]) -> None:
+        epoch, message = payload
+        if epoch != self._m44_auto_epoch:
+            return
+        self._m44_auto_worker = None
+        if str(message).startswith("CANCELLED:"):
+            return
+        first_line = str(message).splitlines()[0] if str(
+            message) else "Unknown M44 error"
+        self.statusBar().showMessage(
+            f"Track rendered, but automatic M44 candidate preparation failed: {first_line}",
+            16000,
+        )
+        self.phrase_workbench.set_error(
+            f"Automatic M44 development failed: {first_line}"
+        )
+
     def _intent_apply_to_project(self) -> None:
         """Attach the current authored brief to a loaded project without rerendering it."""
         if self.project is None:
@@ -1859,7 +3152,8 @@ class MainWindow(QMainWindow):
             )
             return
         try:
-            brief = self.composition_intent_editor.build_brief(self.project.config)
+            brief = self.composition_intent_editor.build_brief(
+                self.project.config)
             if not self.composition_intent_editor.has_user_content():
                 raise ValueError(
                     "Enter an artistic question, material, anchor, ending or mutation permission first."
@@ -1885,7 +3179,8 @@ class MainWindow(QMainWindow):
                 "M27 brief saved in project provenance · no audio was rerendered.", 8000
             )
         except Exception as exc:
-            self.composition_intent_editor.set_status(f"Cannot apply brief: {exc}")
+            self.composition_intent_editor.set_status(
+                f"Cannot apply brief: {exc}")
 
     def _restore_m27_generator_context(self, project: ReawarpProject) -> None:
         """Restore visible generator values and the saved brief after project load/render."""
@@ -1901,6 +3196,23 @@ class MainWindow(QMainWindow):
                 index = selector.count() - 1
             selector.setCurrentIndex(index)
         self._break_path = project.config.sample_paths.get("break")
+        break_record = project.config.sample_metadata.get("break", {})
+        self._break_path_is_custom = bool(
+            self._break_path
+            and not (
+                isinstance(break_record, dict)
+                and break_record.get("provider") == "bundled_sample_corpus"
+            )
+        )
+        if self._break_path:
+            try:
+                self._break_audio = read_sample(self._break_path, 48_000)
+                self.break_path_label.setText(Path(self._break_path).name)
+                self.break_source_label.setText(self._break_path)
+                self._analyze_break()
+            except Exception:
+                self._break_audio = None
+                self.break_path_label.setText("Saved break source unavailable")
         saved = project.metadata.get("m27_composition_brief")
         if isinstance(saved, dict):
             from reawarp.composition.brief import CompositionBrief
@@ -1909,7 +3221,8 @@ class MainWindow(QMainWindow):
             self.composition_intent_editor.set_brief(
                 brief,
                 exploration_enabled=bool(
-                    project.metadata.get("m27_bounded_exploration_enabled", False)
+                    project.metadata.get(
+                        "m27_bounded_exploration_enabled", False)
                 ),
             )
             self.composition_intent_editor.set_status(
@@ -1945,7 +3258,8 @@ class MainWindow(QMainWindow):
         cancel_event: object | None = None,
     ) -> ReawarpProject:
         """Render a controlled Score and retain the specialist whole-field layers."""
-        render_event_voices = tuple(score.metadata.get("m33_render_event_voices", ()))
+        render_event_voices = tuple(
+            score.metadata.get("m33_render_event_voices", ()))
         if "m33_render_event_voices" in score.metadata:
             render_metadata = dict(score.metadata)
             render_metadata.pop("m33_render_event_voices", None)
@@ -1976,7 +3290,8 @@ class MainWindow(QMainWindow):
         stems = {}
         for name, audio in project.stems.items():
             source = np.asarray(audio, dtype=np.float32)
-            padded = np.zeros((rendered.frame_count, source.shape[1]), dtype=np.float32)
+            padded = np.zeros(
+                (rendered.frame_count, source.shape[1]), dtype=np.float32)
             count = min(len(source), rendered.frame_count)
             padded[:count] = source[:count]
             stems[name] = padded
@@ -2030,7 +3345,8 @@ class MainWindow(QMainWindow):
         if ARRANGEMENT_METADATA_KEY in controlled_score.metadata:
             from reawarp.composition.arrangement import refresh_arrangement_fingerprint
 
-            controlled_score = refresh_arrangement_fingerprint(controlled_score)
+            controlled_score = refresh_arrangement_fingerprint(
+                controlled_score)
         project_metadata = dict(project.metadata)
         project_metadata["m18_score_automation"] = automation_summary
         return ReawarpProject(
@@ -2047,6 +3363,7 @@ class MainWindow(QMainWindow):
         self.phrase_workbench.set_score(score)
         self.attention_map_page.set_score(score)
         self.arrangement_page.set_score(score)
+        self.rhythm_rupture_page.set_project_score(score)
         self._update_project_context()
 
     def _m33_commit_score(self, updated, message: str, *, render: bool = True) -> None:
@@ -2096,7 +3413,8 @@ class MainWindow(QMainWindow):
 
     def _m33_apply_edit(self, action, message: str, *, render: bool = True) -> None:
         if self.project is None:
-            self.arrangement_page.set_status("Generate or load a project first.")
+            self.arrangement_page.set_status(
+                "Generate or load a project first.")
             return
         if (
             self._worker is not None
@@ -2111,9 +3429,223 @@ class MainWindow(QMainWindow):
         try:
             updated = action(self.project.to_score())
         except Exception as exc:
-            self.arrangement_page.set_status(f"Arrangement edit rejected: {exc}")
+            self.arrangement_page.set_status(
+                f"Arrangement edit rejected: {exc}")
             return
         self._m33_commit_score(updated, message, render=render)
+
+    def create_m44_phrase_candidate_batch(
+        self,
+        spec: RhythmMutationSpec,
+        *,
+        source_score=None,
+        cancel_event=None,
+    ):
+        """Create an M44 mutation and publish it through the normal M28 candidate UI."""
+        score = source_score
+        if score is None:
+            if self.project is None:
+                raise RuntimeError(
+                    "load or generate a project before creating an M44 rhythm candidate")
+            score = self.project.to_score()
+        mutation = self._m44_rhythm_service.propose(
+            score, spec, cancel_event=cancel_event
+        )
+        batch = rhythm_candidate_to_phrase_batch(score, mutation)
+        for candidate in batch.candidates:
+            self._phrase_candidates[candidate.candidate_id] = candidate
+        self.phrase_workbench.set_score(
+            score, selected_phrase_id=batch.phrase_id)
+        candidates = list(self._phrase_candidates.values())
+        self.phrase_workbench.set_candidates(
+            candidates, selected_id=batch.candidates[0].candidate_id
+        )
+        self.arrangement_page.set_candidates(candidates)
+        self.phrase_workbench.set_error(
+            f"M44 {mutation.algorithm_id}@{mutation.algorithm_version} candidate ready · "
+            f"{mutation.candidate_id} · awaiting human selection."
+        )
+        return batch
+
+    def create_m44_break_variation_batch(
+        self,
+        stem_name: str,
+        spec: BreakMutationSpec,
+        *,
+        region_start_frame: int = 0,
+        label: str = "Chemistry break reassembly",
+        cancel_event=None,
+    ):
+        """Create a source-bound M44 break render and publish it into M23 Variations."""
+        if self.project is None:
+            raise RuntimeError(
+                "load or generate a project before creating an M44 break candidate")
+        base_project = self.project
+        stem = str(stem_name).strip()
+        if stem not in base_project.stems:
+            raise ValueError(f"unknown break variation stem: {stem!r}")
+        region_frames = max(end for _start, end in spec.source_windows)
+        if (
+            isinstance(region_start_frame, bool)
+            or not isinstance(region_start_frame, int)
+            or region_start_frame < 0
+            or region_start_frame + region_frames > len(base_project.stems[stem])
+        ):
+            raise ValueError(
+                "M44 source region extends beyond the selected project stem")
+        source_region = np.asarray(
+            base_project.stems[stem][region_start_frame:
+                                     region_start_frame + region_frames],
+            dtype=np.float32,
+        ).copy()
+        mutation = self._m44_break_service.reassemble(
+            source_region,
+            base_project.sample_rate,
+            spec,
+            cancel_event=cancel_event,
+        )
+        base_fingerprint = project_fingerprint(base_project)
+        if (
+            self._variation_origin_project is not None
+            and project_fingerprint(self._variation_origin_project) != base_fingerprint
+        ):
+            raise RuntimeError(
+                "finish or clear the existing M23 variation session before adding a candidate from a different base project"
+            )
+        batch = break_candidate_to_variation_batch(
+            base_project,
+            stem,
+            mutation,
+            region_start_frame=region_start_frame,
+            label=label,
+        )
+        if self._variation_origin_project is None:
+            self._variation_origin_project = clone_project(base_project)
+            self._variation_base_project = clone_project(base_project)
+            self._variation_branch_base = None
+        for candidate in batch.candidates:
+            self._variation_candidates[candidate.record.candidate_id] = candidate
+        selected_id = batch.candidates[-1].record.candidate_id
+        self._variation_active_candidate_id = selected_id
+        self.variation_page.set_stems(list(base_project.stems))
+        self.variation_page.set_candidates(
+            [item.record for item in self._variation_candidates.values()],
+            selected_id=selected_id,
+        )
+        self.statusBar().showMessage(
+            f"M44 break candidate ready · {mutation.candidate_id} · "
+            "source region preserved · awaiting human M23 selection.",
+            10000,
+        )
+        return batch
+
+    def _chemistry_material_commit_requested(
+        self, payload: dict[str, Any]
+    ) -> None:
+        """Route an explicit CHEM gesture commit into canonical M28/M33 state."""
+        if self.project is None:
+            self.rhythm_rupture_page.set_commit_status(
+                "Generate or load a composition before committing a gesture."
+            )
+            return
+        if (
+            self._worker is not None
+            or self._export_worker is not None
+            or self._m33_print_worker is not None
+            or self._pending_export_destination is not None
+            or getattr(self.break_listening_lab, "_worker", None) is not None
+        ):
+            self.rhythm_rupture_page.set_commit_status(
+                "Wait for the current render, export, print or listening operation to finish."
+            )
+            return
+        score = self.project.to_score()
+        phrase_id = str(payload.get("phrase_id", "")).strip()
+        message = (
+            f"Committing {payload.get('label', 'experimental rhythm gesture')} "
+            f"into phrase {phrase_id} and rendering the production Score…"
+        )
+        arguments = {
+            "source_start_beats": payload["source_start_beats"],
+            "source_end_beats": payload["source_end_beats"],
+            "algorithm_id": str(payload["algorithm_id"]),
+            "algorithm_version": int(payload["algorithm_version"]),
+            "seed": payload["seed"],
+            "recipe": dict(payload["recipe"]),
+            "mode": str(payload.get("mode", "replace")),
+            "source_snapshot_events": tuple(
+                payload.get("source_snapshot_events", ())
+            ),
+        }
+        try:
+            if ARRANGEMENT_METADATA_KEY in score.metadata:
+                updated = apply_experimental_material_to_arrangement(
+                    score, phrase_id, tuple(payload["events"]), **arguments
+                )
+            else:
+                updated = apply_experimental_material_to_phrase(
+                    score, phrase_id, tuple(payload["events"]), **arguments
+                )
+        except Exception as exc:
+            self.rhythm_rupture_page.set_commit_status(
+                f"PRODUCTION COMMIT REJECTED · {exc}"
+            )
+            return
+        self._m33_commit_score(updated, message, render=True)
+        self.rhythm_rupture_page.set_commit_status(
+            f"Committed to {phrase_id} · seed {payload.get('seed')} · "
+            "production render queued; recipe and event lineage are stored in the Score."
+        )
+
+    def _chemistry_material_review_requested(
+        self, payload: dict[str, Any]
+    ) -> None:
+        """Persist a human archive decision without changing Score audio."""
+        if self.project is None:
+            self.rhythm_rupture_page.set_archive_status(
+                "Load a project before recording an archive decision."
+            )
+            return
+        if (
+            self._worker is not None
+            or self._export_worker is not None
+            or self._m33_print_worker is not None
+            or self._pending_export_destination is not None
+            or getattr(self.break_listening_lab, "_worker", None) is not None
+        ):
+            self.rhythm_rupture_page.set_archive_status(
+                "Wait for the current render, export, print or listening operation to finish."
+            )
+            return
+        score = self.project.to_score()
+        try:
+            if ARRANGEMENT_METADATA_KEY in score.metadata:
+                updated = record_experimental_material_review_in_arrangement(
+                    score,
+                    str(payload["material_id"]),
+                    str(payload["decision"]),
+                    str(payload.get("notes", "")),
+                )
+            else:
+                updated = record_experimental_material_review(
+                    score,
+                    str(payload["material_id"]),
+                    str(payload["decision"]),
+                    str(payload.get("notes", "")),
+                )
+        except Exception as exc:
+            self.rhythm_rupture_page.set_archive_status(
+                f"REVIEW NOT SAVED · {exc}"
+            )
+            return
+        self._m33_commit_score(
+            updated,
+            f"Saved {payload['decision']} review for gesture {payload['material_id']}.",
+            render=False,
+        )
+        self.rhythm_rupture_page.set_archive_status(
+            "Human review decision saved to the project. Audio and source material were not changed."
+        )
 
     def _m33_create_requested(self) -> None:
         self._m33_apply_edit(
@@ -2166,7 +3698,8 @@ class MainWindow(QMainWindow):
             )
             return
         self._m33_apply_edit(
-            lambda score: replace_clip_with_candidate(score, clip_id, candidate),
+            lambda score: replace_clip_with_candidate(
+                score, clip_id, candidate),
             f"Replacing {clip_id} with candidate {candidate_id}…",
         )
 
@@ -2239,7 +3772,8 @@ class MainWindow(QMainWindow):
 
     def _m33_print_requested(self, clip_id: str) -> None:
         if self.project is None:
-            self.arrangement_page.set_status("Generate or load a project first.")
+            self.arrangement_page.set_status(
+                "Generate or load a project first.")
             return
         if (
             self._worker is not None
@@ -2262,7 +3796,8 @@ class MainWindow(QMainWindow):
                 0, int(np.floor(start_seconds * self.project.sample_rate))
             )
             frame_end = max(
-                frame_start + 1, int(np.ceil(end_seconds * self.project.sample_rate))
+                frame_start +
+                1, int(np.ceil(end_seconds * self.project.sample_rate))
             )
         except Exception as exc:
             self.arrangement_page.set_status(f"Could not prepare print: {exc}")
@@ -2297,7 +3832,8 @@ class MainWindow(QMainWindow):
             )
             if cancel_event.is_set():
                 raise RuntimeError("arrangement print cancelled")
-            rendered_mix = np.asarray(rendered.render_master(), dtype=np.float32)
+            rendered_mix = np.asarray(
+                rendered.render_master(), dtype=np.float32)
             if rendered_mix.ndim == 1:
                 rendered_mix = np.repeat(rendered_mix[:, None], 2, axis=1)
             if rendered_mix.shape[1] == 1:
@@ -2333,7 +3869,8 @@ class MainWindow(QMainWindow):
         pending = self._m33_print_pending
         self._m33_print_pending = None
         if not isinstance(result, dict) or pending is None:
-            self.arrangement_page.set_status("Print worker returned an invalid result.")
+            self.arrangement_page.set_status(
+                "Print worker returned an invalid result.")
             if self._worker is None and self._export_worker is None:
                 self.cancel_background_button.setEnabled(False)
                 self.cancel_background_button.setVisible(False)
@@ -2393,7 +3930,8 @@ class MainWindow(QMainWindow):
 
     def _phrase_save_requested(self, payload: dict[str, Any]) -> None:
         if self.project is None:
-            self.phrase_workbench.set_error("Generate or load a composition first.")
+            self.phrase_workbench.set_error(
+                "Generate or load a composition first.")
             return
         phrase_id = str(payload.get("phrase_id", "")).strip()
         if not phrase_id:
@@ -2457,7 +3995,8 @@ class MainWindow(QMainWindow):
                         )
                     )
                     family_ids.add(motif_id)
-            phrases = [item for item in plan.phrases if item.phrase_id != phrase_id]
+            phrases = [
+                item for item in plan.phrases if item.phrase_id != phrase_id]
             phrases.append(phrase)
             updated = PhrasePlan(
                 phrases=tuple(phrases),
@@ -2490,7 +4029,8 @@ class MainWindow(QMainWindow):
             )
             return
         plan = self._phrase_plan_for_score(score)
-        phrases = tuple(item for item in plan.phrases if item.phrase_id != phrase_id)
+        phrases = tuple(
+            item for item in plan.phrases if item.phrase_id != phrase_id)
         if len(phrases) == len(plan.phrases):
             return
         used_families = {motif for item in phrases for motif in item.motif_ids}
@@ -2522,13 +4062,15 @@ class MainWindow(QMainWindow):
             count = int(payload.get("count", 4))
             seed = payload.get("root_seed", "0")
             ladder = str(payload.get("variation_ladder", "moderate"))
-            policy = str(payload.get("development_policy", "one_principal_change"))
+            policy = str(payload.get(
+                "development_policy", "one_principal_change"))
             # Validate phrase existence before scheduling work.
             plan = PhrasePlan.from_score(score)
             if phrase_id not in {item.phrase_id for item in plan.phrases}:
                 raise ValueError(f"unknown phrase ID: {phrase_id}")
         except Exception as exc:
-            self.phrase_workbench.set_error(f"Invalid candidate request: {exc}")
+            self.phrase_workbench.set_error(
+                f"Invalid candidate request: {exc}")
             return
         self._phrase_batch_epoch += 1
         epoch = self._phrase_batch_epoch
@@ -2608,7 +4150,8 @@ class MainWindow(QMainWindow):
         epoch, batch = result
         if epoch != self._phrase_batch_epoch:
             return
-        self._phrase_candidates = {item.candidate_id: item for item in batch.candidates}
+        self._phrase_candidates = {
+            item.candidate_id: item for item in batch.candidates}
         self.phrase_workbench.set_candidates(list(batch.candidates))
         self.arrangement_page.set_candidates(list(batch.candidates))
         self.phrase_workbench.set_error(
@@ -2625,7 +4168,8 @@ class MainWindow(QMainWindow):
         self._phrase_batch_worker = None
         self.phrase_workbench.set_batch_busy(False)
         if str(message).startswith("CANCELLED:"):
-            self.phrase_workbench.set_error("Phrase candidate generation cancelled.")
+            self.phrase_workbench.set_error(
+                "Phrase candidate generation cancelled.")
         else:
             self.phrase_workbench.set_error(
                 f"Phrase candidate generation failed: {message}"
@@ -2649,7 +4193,8 @@ class MainWindow(QMainWindow):
                 selection_note=selection_note,
             )
         except Exception as exc:
-            self.phrase_workbench.set_error(f"Could not freeze candidate: {exc}")
+            self.phrase_workbench.set_error(
+                f"Could not freeze candidate: {exc}")
             return
         if self._worker is not None or self._export_worker is not None:
             self.phrase_workbench.set_error(
@@ -2679,7 +4224,8 @@ class MainWindow(QMainWindow):
         try:
             restored = restore_phrase_base(self.project.to_score(), phrase_id)
         except Exception as exc:
-            self.phrase_workbench.set_error(f"Could not restore phrase source: {exc}")
+            self.phrase_workbench.set_error(
+                f"Could not restore phrase source: {exc}")
             return
         if self._worker is not None or self._export_worker is not None:
             self.phrase_workbench.set_error(
@@ -2715,7 +4261,8 @@ class MainWindow(QMainWindow):
         candidate_id = self.phrase_workbench.selected_candidate_id
         candidate = self._phrase_candidates.get(candidate_id or "")
         if target == "candidate" and candidate is None:
-            self.phrase_workbench.set_error("Select a candidate before auditioning it.")
+            self.phrase_workbench.set_error(
+                "Select a candidate before auditioning it.")
             return
         project = self.project
         score = (
@@ -2758,7 +4305,8 @@ class MainWindow(QMainWindow):
                 )
                 selected_events = contexts["before_successor"]
             else:
-                raise ValueError(f"unsupported phrase audition context: {context}")
+                raise ValueError(
+                    f"unsupported phrase audition context: {context}")
             if cancel_event.is_set():
                 raise RuntimeError("phrase audition cancelled")
 
@@ -2777,7 +4325,8 @@ class MainWindow(QMainWindow):
                     f"{target.upper()} · {context.replace('_', ' ').upper()} · outside rendered project",
                 )
             if not selected_events:
-                audio = np.zeros((frame_count - start_frame, 2), dtype=np.float32)
+                audio = np.zeros(
+                    (frame_count - start_frame, 2), dtype=np.float32)
             else:
                 # Render just the requested phrase/context event set. Remove
                 # event-linked planning snapshots whose references intentionally
@@ -2799,7 +4348,8 @@ class MainWindow(QMainWindow):
                     frame_count=frame_count,
                     cancel_event=cancel_event,
                 )
-                audio = rendered.render_master()[start_frame:frame_count].copy()
+                audio = rendered.render_master(
+                )[start_frame:frame_count].copy()
             if cancel_event.is_set():
                 raise RuntimeError("phrase audition cancelled")
             message = (
@@ -2829,16 +4379,19 @@ class MainWindow(QMainWindow):
         if epoch != self._phrase_audition_epoch:
             return
         self.phrase_workbench.set_audition_busy(False)
-        self.phrase_workbench.set_audition_audio(audio, sample_rate, message=message)
+        self.phrase_workbench.set_audition_audio(
+            audio, sample_rate, message=message)
         if isinstance(audio, np.ndarray) and audio.size:
             try:
                 self.player.stop()
                 self.player.start(
                     audio, sample_rate, device=self.output_device.currentData()
                 )
-                self.statusBar().showMessage(f"Phrase audition · {message}", 8000)
+                self.statusBar().showMessage(
+                    f"Phrase audition · {message}", 8000)
             except Exception as exc:
-                self.phrase_workbench.set_error(f"Audio output unavailable: {exc}")
+                self.phrase_workbench.set_error(
+                    f"Audio output unavailable: {exc}")
 
     def _phrase_audition_failed(self, payload: object) -> None:
         if not isinstance(payload, tuple) or len(payload) != 2:
@@ -2849,7 +4402,8 @@ class MainWindow(QMainWindow):
         self._phrase_audition_worker = None
         detail = str(message)
         if detail.startswith("CANCELLED:"):
-            self.phrase_workbench.set_audition_busy(False, "Phrase audition cancelled.")
+            self.phrase_workbench.set_audition_busy(
+                False, "Phrase audition cancelled.")
         else:
             self.phrase_workbench.set_audition_busy(
                 False, f"Phrase audition failed: {detail}"
@@ -2912,9 +4466,11 @@ class MainWindow(QMainWindow):
                     "candidate source events no longer match the current phrase"
                 )
             if context not in {"solo", "after_predecessor", "before_successor"}:
-                raise ValueError(f"unsupported phrase comparison context: {context}")
+                raise ValueError(
+                    f"unsupported phrase comparison context: {context}")
         except (ValueError, StopIteration) as exc:
-            self.phrase_workbench.set_error(f"Cannot compare this candidate: {exc}")
+            self.phrase_workbench.set_error(
+                f"Cannot compare this candidate: {exc}")
             return
 
         if context == "solo":
@@ -2986,12 +4542,14 @@ class MainWindow(QMainWindow):
                     dtype=np.float32,
                 ).copy()
 
-            base_context = phrase_context_events(base_score, phrase_id)[context]
+            base_context = phrase_context_events(
+                base_score, phrase_id)[context]
             candidate_context = phrase_context_events(candidate_score, phrase_id)[
                 context
             ]
             reference_audio = render_context(base_score, base_context)
-            candidate_audio = render_context(candidate_score, candidate_context)
+            candidate_audio = render_context(
+                candidate_score, candidate_context)
             if cancel_event.is_set():
                 raise RuntimeError("phrase comparison cancelled")
             comparison = matched_ab(
@@ -3134,7 +4692,8 @@ class MainWindow(QMainWindow):
                 "m29_attention_map": metadata["m29_attention_map"],
             }
         except Exception as exc:
-            self.attention_map_page.set_error(f"Could not save attention map: {exc}")
+            self.attention_map_page.set_error(
+                f"Could not save attention map: {exc}")
             return
         self.attention_map_page.set_score(updated)
         if hasattr(self, "arrangement_page"):
@@ -3306,7 +4865,8 @@ class MainWindow(QMainWindow):
                 device=self.output_device.currentData(),
             )
         except Exception as exc:
-            self.attention_map_page.set_error(f"Translation check failed: {exc}")
+            self.attention_map_page.set_error(
+                f"Translation check failed: {exc}")
 
     def _clear_variation_session(self) -> None:
         self._variation_session_epoch += 1
@@ -3355,7 +4915,8 @@ class MainWindow(QMainWindow):
                 saved["branch_base"], readonly=True
             )
         session = project.metadata.get("m23_variations", {})
-        self._variation_active_candidate_id = session.get("active_candidate_id")
+        self._variation_active_candidate_id = session.get(
+            "active_candidate_id")
         for key, candidate_project in saved.items():
             if key in {"base", "branch_base"}:
                 continue
@@ -3378,7 +4939,8 @@ class MainWindow(QMainWindow):
             from reawarp.listening import validate_listening_session
 
             try:
-                self._m32_session = validate_listening_session(stored_listening)
+                self._m32_session = validate_listening_session(
+                    stored_listening)
                 self.variation_page.set_m32_report_notes(
                     self._m32_session["human_notes"]
                 )
@@ -3463,7 +5025,8 @@ class MainWindow(QMainWindow):
                 f"patch SHA-256 {digest[:16]}…"
             )
         except Exception as exc:
-            self.sound_object_page.set_status(f"Cannot save sound object: {exc}")
+            self.sound_object_page.set_status(
+                f"Cannot save sound object: {exc}")
 
     def _sound_object_audition_requested(self, patch, layer_id: str) -> None:
         self._sound_object_worker_start(
@@ -3493,7 +5056,8 @@ class MainWindow(QMainWindow):
         from reawarp.library.store import SampleLibrary
         from reawarp.synthesis.workshop import print_sound_object_to_asset
 
-        self.sound_object_page.set_status("Rendering and indexing a new print…")
+        self.sound_object_page.set_status(
+            "Rendering and indexing a new print…")
 
         def operation(cancel_event):
             with SampleLibrary() as library:
@@ -3521,7 +5085,8 @@ class MainWindow(QMainWindow):
         try:
             self.player.start(audio, sample_rate)
         except Exception as exc:
-            self.sound_object_page.set_status(f"Audio output unavailable: {exc}")
+            self.sound_object_page.set_status(
+                f"Audio output unavailable: {exc}")
 
     def _sound_object_cancel_requested(self) -> None:
         if self._sound_object_worker is not None:
@@ -3560,7 +5125,8 @@ class MainWindow(QMainWindow):
             name: np.asarray(audio, dtype=np.float32).copy()
             for name, audio in base.stems.items()
         }
-        variants = copy.deepcopy(base.metadata.get("sound_object_variants", []))
+        variants = copy.deepcopy(
+            base.metadata.get("sound_object_variants", []))
         with SampleLibrary() as library:
             for patch_id in request.targets:
                 if cancel_event.is_set():
@@ -3615,9 +5181,11 @@ class MainWindow(QMainWindow):
                         )
                         rng = np.random.default_rng(source_seed)
                         frames = required_frames
-                        time = np.arange(frames, dtype=np.float64) / patch.sample_rate
+                        time = np.arange(
+                            frames, dtype=np.float64) / patch.sample_rate
                         model = str(source.source_model or "").casefold()
-                        frequency = float(patch.pitch_model.get("frequency_hz", 220.0))
+                        frequency = float(
+                            patch.pitch_model.get("frequency_hz", 220.0))
                         noise = rng.normal(0.0, 1.0, frames)
                         if "impulse" in model or "noise" in model:
                             decay = 18.0 if "impulse" in model else 5.0
@@ -3639,7 +5207,8 @@ class MainWindow(QMainWindow):
                             audio = noise * np.exp(-time * 1.5)
                         audio = np.asarray(audio, dtype=np.float32)
                     if len(audio) < required_frames:
-                        audio = np.pad(audio, (0, required_frames - len(audio)))
+                        audio = np.pad(
+                            audio, (0, required_frames - len(audio)))
                     source_audio[source.source_id] = np.asarray(
                         audio[:required_frames], dtype=np.float32
                     )
@@ -3672,7 +5241,8 @@ class MainWindow(QMainWindow):
                     updated_layers.append(
                         replace(
                             layer,
-                            gain=float(np.clip(layer.gain * gain_scale, 0.0, 4.0)),
+                            gain=float(
+                                np.clip(layer.gain * gain_scale, 0.0, 4.0)),
                             envelope=envelope,
                         )
                     )
@@ -3680,7 +5250,8 @@ class MainWindow(QMainWindow):
                 for partial in spectrum.get("partials", []):
                     partial["gain"] = float(
                         np.clip(
-                            float(partial.get("gain", 1.0)) * rng.uniform(0.84, 1.16),
+                            float(partial.get("gain", 1.0)) *
+                            rng.uniform(0.84, 1.16),
                             0.0,
                             4.0,
                         )
@@ -3804,7 +5375,8 @@ class MainWindow(QMainWindow):
             self._show_error(f"Invalid variation request: {exc}")
             return
         if self._variation_origin_project is None:
-            self._variation_origin_project = clone_project(self.project, readonly=True)
+            self._variation_origin_project = clone_project(
+                self.project, readonly=True)
             self._variation_base_project = self._variation_origin_project
         base = self._variation_branch_base or self._variation_base_project
         if base is None:
@@ -3832,7 +5404,8 @@ class MainWindow(QMainWindow):
         self._variation_batch_worker = worker
         worker.signals.finished.connect(self._variation_batch_finished)
         worker.signals.error.connect(
-            lambda message, epoch=epoch: self._variation_batch_failed((epoch, message))
+            lambda message, epoch=epoch: self._variation_batch_failed(
+                (epoch, message))
         )
         QThreadPool.globalInstance().start(worker)
         self.statusBar().showMessage(
@@ -3907,7 +5480,8 @@ class MainWindow(QMainWindow):
             self._variation_base_project = self._variation_origin_project
             self._variation_branch_base = None
             self._variation_parent_candidate_id = None
-            self._render_finished(clone_project(self._variation_origin_project))
+            self._render_finished(clone_project(
+                self._variation_origin_project))
             return
         candidate = self._variation_candidates.get(candidate_id)
         if candidate is None:
@@ -3966,7 +5540,8 @@ class MainWindow(QMainWindow):
             )
         if reference_project is None:
             return
-        stage = str(self.variation_page.compare_stage.currentData() or "dry_master")
+        stage = str(self.variation_page.compare_stage.currentData()
+                    or "dry_master")
         stem = self._variation_candidate_stem(candidate)
         if stage == "dry_master":
             left, right = project_audio(reference_project), project_audio(
@@ -3974,7 +5549,8 @@ class MainWindow(QMainWindow):
             )
             try:
                 self._show_variation_comparison(
-                    matched_ab(left, right, sample_rate=reference_project.sample_rate)
+                    matched_ab(
+                        left, right, sample_rate=reference_project.sample_rate)
                 )
             except Exception as exc:
                 self.statusBar().showMessage(
@@ -3992,7 +5568,8 @@ class MainWindow(QMainWindow):
             )
             try:
                 self._show_variation_comparison(
-                    matched_ab(left, right, sample_rate=reference_project.sample_rate)
+                    matched_ab(
+                        left, right, sample_rate=reference_project.sample_rate)
                 )
             except Exception as exc:
                 self.statusBar().showMessage(
@@ -4019,14 +5596,16 @@ class MainWindow(QMainWindow):
         reference_compare_project = reference_project
         if stem is not None and stem not in reference_project.stems:
             reference_stems = dict(reference_project.stems)
-            reference_stems[stem] = np.zeros_like(candidate.project.stems[stem])
+            reference_stems[stem] = np.zeros_like(
+                candidate.project.stems[stem])
             reference_score = reference_project.to_score()
             reference_score_metadata = dict(reference_score.metadata)
             reference_score_metadata["render_stems"] = list(reference_stems)
             reference_compare_project = replace(
                 reference_project,
                 stems=reference_stems,
-                score=replace(reference_score, metadata=reference_score_metadata),
+                score=replace(reference_score,
+                              metadata=reference_score_metadata),
             )
         projects = (reference_compare_project, candidate.project)
 
@@ -4154,9 +5733,11 @@ class MainWindow(QMainWindow):
             raise ValueError(f"unsupported comparison stage: {stage}")
 
         try:
-            left, right = extract(result["rendered"][0]), extract(result["rendered"][1])
+            left, right = extract(result["rendered"][0]), extract(
+                result["rendered"][1])
             self._show_variation_comparison(
-                matched_ab(left, right, sample_rate=reference_project.sample_rate)
+                matched_ab(
+                    left, right, sample_rate=reference_project.sample_rate)
             )
         except Exception as exc:
             self.statusBar().showMessage(
@@ -4172,7 +5753,8 @@ class MainWindow(QMainWindow):
         self._variation_compare_worker = None
         if str(message).startswith("CANCELLED:"):
             return
-        self.statusBar().showMessage(f"Variation comparison failed: {message}", 10000)
+        self.statusBar().showMessage(
+            f"Variation comparison failed: {message}", 10000)
 
     def _variation_listening_set(self, preset: str) -> None:
         candidate_id = self.variation_page.selected_candidate_id
@@ -4193,7 +5775,8 @@ class MainWindow(QMainWindow):
             str(label): np.asarray(audio, dtype=np.float32).copy()
             for label, audio in buffers.items()
         }
-        self.variation_page.set_listening_items(self._variation_listening_buffers)
+        self.variation_page.set_listening_items(
+            self._variation_listening_buffers)
         if buffers:
             self.statusBar().showMessage(
                 f"Listening set · {preset.replace('_', ' ').upper()} · {len(buffers)} excerpt(s)",
@@ -4238,7 +5821,8 @@ class MainWindow(QMainWindow):
                 audio, project.sample_rate, device=self.output_device.currentData()
             )
         except Exception as exc:
-            self.statusBar().showMessage(f"Could not audition comparison: {exc}", 8000)
+            self.statusBar().showMessage(
+                f"Could not audition comparison: {exc}", 8000)
 
     def _m32_active_project(self):
         candidate_id = self.variation_page.selected_candidate_id
@@ -4273,7 +5857,8 @@ class MainWindow(QMainWindow):
         if existing is None or existing.get("project_fingerprint") != fingerprint:
             candidate_ids = tuple(self._variation_candidates)
             if candidate_id:
-                candidate_ids = tuple(dict.fromkeys((*candidate_ids, candidate_id)))
+                candidate_ids = tuple(dict.fromkeys(
+                    (*candidate_ids, candidate_id)))
             existing = new_listening_session(
                 base,
                 candidate_ids=candidate_ids,
@@ -4324,7 +5909,8 @@ class MainWindow(QMainWindow):
             phrase_choices = [
                 (item.phrase_id, f"{item.phrase_id} · {item.function.upper()}")
                 for item in sorted(
-                    plan.phrases, key=lambda item: (item.start_beats, item.end_beats)
+                    plan.phrases, key=lambda item: (
+                        item.start_beats, item.end_beats)
                 )
             ]
         except (ValueError, TypeError):
@@ -4358,7 +5944,8 @@ class MainWindow(QMainWindow):
                 candidate_id=candidate_id,
                 analysis_enabled=analysis_enabled,
                 cancel_event=cancel_event,
-                identity_label=str(payload.get("identity_label", "")).strip() or None,
+                identity_label=str(payload.get(
+                    "identity_label", "")).strip() or None,
             )
             if cancel_event.is_set():
                 raise RuntimeError("critical listening audition cancelled")
@@ -4396,7 +5983,8 @@ class MainWindow(QMainWindow):
             audition = result["result"]
             self._m32_current_result = audition
             self._variation_listening_buffers[audition.label] = result["playback"]
-            self.variation_page.set_listening_items(self._variation_listening_buffers)
+            self.variation_page.set_listening_items(
+                self._variation_listening_buffers)
             self.variation_page.set_listening_audio(
                 result["playback"], project_snapshot.sample_rate
             )
@@ -4481,7 +6069,8 @@ class MainWindow(QMainWindow):
                 self.variation_page.set_m32_status(
                     f"Critical listening audition failed: {message}"
                 )
-                self.statusBar().showMessage(f"M32 audition failed: {message}", 9000)
+                self.statusBar().showMessage(
+                    f"M32 audition failed: {message}", 9000)
 
         worker.signals.finished.connect(finished)
         worker.signals.error.connect(failed)
@@ -4516,7 +6105,8 @@ class MainWindow(QMainWindow):
                 in {"role_subtraction", "invariance_removal_probe"}
                 else "audition_transforms"
             )
-            session = record_session_event(self._m32_session, collection, record)
+            session = record_session_event(
+                self._m32_session, collection, record)
             self._m32_persist_session(session)
             self.variation_page.set_m32_status(
                 "Pass kept in the reversible listening history. The production project is unchanged."
@@ -4540,9 +6130,11 @@ class MainWindow(QMainWindow):
                 restored = project.render_master()
             playback, level_record = apply_playback_level(
                 restored,
-                level_dbfs=float(self.variation_page.m32_playback_level.currentData()),
+                level_dbfs=float(
+                    self.variation_page.m32_playback_level.currentData()),
             )
-            self.variation_page.set_listening_audio(playback, project.sample_rate)
+            self.variation_page.set_listening_audio(
+                playback, project.sample_rate)
             self._variation_ab_buffers["listening"] = playback
             session = record_session_event(
                 self._m32_session,
@@ -4667,6 +6259,7 @@ class MainWindow(QMainWindow):
 
     def _set_busy(self, busy: bool, message: str = "") -> None:
         self.generate_button.setEnabled(not busy)
+        self.randomise_button.setEnabled(not busy)
         self.progress.setVisible(busy)
         self.cancel_background_button.setVisible(
             busy or self._export_worker is not None
@@ -4676,7 +6269,8 @@ class MainWindow(QMainWindow):
         )
         for row in self._mix_rows.values():
             row.regen.setEnabled(not busy and row.can_regenerate)
-        self.header_state.setText("RENDERING…" if busy else "OFFLINE RENDER ENGINE")
+        self.header_state.setText(
+            "RENDERING…" if busy else "OFFLINE RENDER ENGINE")
         if message:
             self.statusBar().showMessage(message)
 
@@ -4686,7 +6280,8 @@ class MainWindow(QMainWindow):
             self._set_busy(False)
             self._show_error("Render worker returned an unexpected result.")
             return
-        previous_names = tuple(self.project.stems) if self.project is not None else ()
+        previous_names = tuple(
+            self.project.stems) if self.project is not None else ()
         previous_routing = self.fx_routing_editor.routing() if previous_names else None
         previous_automation = (
             self.fx_automation_editor.automation() if previous_names else None
@@ -4716,6 +6311,7 @@ class MainWindow(QMainWindow):
         self.score_automation_editor.set_score(result.to_score())
         self.phrase_workbench.set_score(result.to_score())
         self.attention_map_page.set_score(result.to_score())
+        self.rhythm_rupture_page.set_project_score(result.to_score())
         self.arrangement_page.set_score(result.to_score())
         if not self._m33_preserve_candidates:
             self._phrase_candidates.clear()
@@ -4750,7 +6346,8 @@ class MainWindow(QMainWindow):
             from reawarp.listening import validate_listening_session
 
             try:
-                self._m32_session = validate_listening_session(stored_listening)
+                self._m32_session = validate_listening_session(
+                    stored_listening)
                 self.variation_page.set_m32_report_notes(
                     self._m32_session["human_notes"]
                 )
@@ -4774,7 +6371,8 @@ class MainWindow(QMainWindow):
         self.fx_routing_editor.set_stems(
             list(result.stems), result.sample_rate, result.config.bpm
         )
-        self.fx_automation_editor.set_project(list(result.stems), result.config.bpm)
+        self.fx_automation_editor.set_project(
+            list(result.stems), result.config.bpm)
         if isinstance(project_routing, dict):
             self.fx_routing_editor.set_routing(project_routing)
         elif previous_routing is not None and previous_names == tuple(result.stems):
@@ -4791,9 +6389,13 @@ class MainWindow(QMainWindow):
         self.preview_source.blockSignals(False)
         self.preview_source.setCurrentIndex(0)
         self.export_button.setEnabled(True)
+        self.open_arrangement_button.setEnabled(True)
         self.open_mixer_button.setEnabled(True)
         self.open_fx_button.setEnabled(True)
         self.open_library_button.setEnabled(True)
+        self.generator_development_start.setEnabled(
+            self._generator_development_worker is None
+        )
         self._refresh_preview()
         phrase_report = result.metadata.get("phrase_directives", [])
         phrase_line = " → ".join(
@@ -4893,9 +6495,22 @@ class MainWindow(QMainWindow):
             8000,
         )
         self._set_busy(False)
+        if self._generator_development_pending:
+            self._generator_development_pending = False
+            QTimer.singleShot(
+                0, lambda project=result: self._start_generator_development(project)
+            )
+        if self._m44_auto_generation_pending and result.config.enable_m44_chemistry:
+            self._m44_auto_generation_pending = False
+            QTimer.singleShot(0, self._start_m44_auto_development)
 
     def _render_failed(self, message: str) -> None:
         self._worker = None
+        self._m44_auto_generation_pending = False
+        self._generator_development_pending = False
+        self._generator_development_review_button.setEnabled(False)
+        self.generator_development_accept.setEnabled(False)
+        self.generator_development_start.setEnabled(self.project is not None)
         self._m33_preserve_candidates = False
         self._set_busy(False)
         if str(message).startswith("CANCELLED:"):
@@ -4904,9 +6519,11 @@ class MainWindow(QMainWindow):
         # Workers print the complete traceback; keep the dialog concise so the
         # error can be copied from the terminal instead of a giant modal.
         first_line = (
-            str(message).splitlines()[0] if str(message) else "Unknown render error"
+            str(message).splitlines()[0] if str(
+                message) else "Unknown render error"
         )
-        self._show_error(first_line + "\n\nFull traceback was printed in the terminal.")
+        self._show_error(
+            first_line + "\n\nFull traceback was printed in the terminal.")
 
     def _show_error(self, message: str) -> None:
         self.statusBar().showMessage(message, 10000)
@@ -5053,9 +6670,11 @@ class MainWindow(QMainWindow):
         signature = self._routing_signature()
         project = self.project
         score = project.to_score()
-        legacy_automation = copy.deepcopy(self.fx_automation_editor.automation())
+        legacy_automation = copy.deepcopy(
+            self.fx_automation_editor.automation())
         stem_names = tuple(project.stems)
-        attention_gestures = tuple(score.metadata.get("m29_attention_gestures", ()))
+        attention_gestures = tuple(
+            score.metadata.get("m29_attention_gestures", ()))
         controls = None
         if (
             score.automation
@@ -5253,7 +6872,8 @@ class MainWindow(QMainWindow):
         if record is None:
             return
         try:
-            self.fx_routing_editor.set_routing(copy.deepcopy(record["routing"]))
+            self.fx_routing_editor.set_routing(
+                copy.deepcopy(record["routing"]))
         except Exception as exc:
             self._show_error(f"Could not apply FX variation route: {exc}")
             return
@@ -5316,7 +6936,8 @@ class MainWindow(QMainWindow):
         score = self.project.to_score()
         legacy_automation = self.fx_automation_editor.automation()
         stem_names = tuple(self.project.stems)
-        attention_gestures = tuple(score.metadata.get("m29_attention_gestures", ()))
+        attention_gestures = tuple(
+            score.metadata.get("m29_attention_gestures", ()))
         controls = None
         if (
             score.automation
@@ -5529,7 +7150,8 @@ class MainWindow(QMainWindow):
             audio = self._fx_audition_audio.get("insert", {}).get(stem)
         elif stage.startswith("send."):
             bus = stage.split(".", 1)[1]
-            audio = self._fx_audition_audio.get("sends", {}).get(stem, {}).get(bus)
+            audio = self._fx_audition_audio.get(
+                "sends", {}).get(stem, {}).get(bus)
         if audio is None or not len(audio):
             self.statusBar().showMessage(
                 "This route has no rendered contribution to audition.", 5000
@@ -5566,11 +7188,13 @@ class MainWindow(QMainWindow):
         if not self._ensure_routing_render():
             audio = self.project.stems[name]
         else:
-            audio = self._fx_processed_stems.get(name, self.project.stems[name])
+            audio = self._fx_processed_stems.get(
+                name, self.project.stems[name])
         row = self._mix_rows.get(name)
         if row is None:
             return audio
-        solo_active = any(item.solo.isChecked() for item in self._mix_rows.values())
+        solo_active = any(item.solo.isChecked()
+                          for item in self._mix_rows.values())
         if row.mute.isChecked() or (solo_active and not row.solo.isChecked()):
             return np.zeros_like(audio)
         result = audio.copy() * (row.gain.value() / 100.0)
@@ -5603,10 +7227,13 @@ class MainWindow(QMainWindow):
             return None
         if not self._ensure_routing_render():
             return None
-        mixed = {name: self._processed_stem(name) for name in self.project.stems}
+        mixed = {name: self._processed_stem(name)
+                 for name in self.project.stems}
         routing = self.fx_routing_editor.routing()
-        active_sends = self._fx_routing_metadata.get("active_send_stems_by_bus", {})
-        solo_active = any(row.solo.isChecked() for row in self._mix_rows.values())
+        active_sends = self._fx_routing_metadata.get(
+            "active_send_stems_by_bus", {})
+        solo_active = any(row.solo.isChecked()
+                          for row in self._mix_rows.values())
         audible = {
             name
             for name, row in self._mix_rows.items()
@@ -5623,7 +7250,8 @@ class MainWindow(QMainWindow):
             master_wet=float(routing["master_wet"]),
         )
         meters = self._fx_routing_metadata.setdefault("meters", {})
-        meters["master"] = measure_signal(master, sample_rate=self.project.sample_rate)
+        meters["master"] = measure_signal(
+            master, sample_rate=self.project.sample_rate)
         self.fx_routing_editor.set_meter_report(meters)
         return master
 
@@ -5635,11 +7263,13 @@ class MainWindow(QMainWindow):
         # that audio playable rather than making the transport appear broken.
         if self._fx_routing_metadata.get("fallback") == "dry_source_stems":
             if selection == "master":
-                dry = {name: self._processed_stem(name) for name in self.project.stems}
+                dry = {name: self._processed_stem(
+                    name) for name in self.project.stems}
                 return render_master_with_returns(
                     dry,
                     {},
-                    master_wet=float(self.fx_routing_editor.routing()["master_wet"]),
+                    master_wet=float(
+                        self.fx_routing_editor.routing()["master_wet"]),
                 )
             if selection in self.project.stems:
                 return self._processed_stem(selection)
@@ -5703,6 +7333,9 @@ class MainWindow(QMainWindow):
                 self.player.pause()
                 self.play_button.setText("RESUME")
             return
+        if self.project is None and self._performance_result is not None:
+            self._performance_audition_requested()
+            return
         audio = self._current_preview_audio()
         if audio is None or self.project is None:
             self.statusBar().showMessage(
@@ -5710,6 +7343,7 @@ class MainWindow(QMainWindow):
             )
             return
         try:
+            self._performance_audition_sample_rate = None
             self.player.start(
                 audio, self.project.sample_rate, device=self.output_device.currentData()
             )
@@ -5719,8 +7353,13 @@ class MainWindow(QMainWindow):
 
     def _playback_finished(self) -> None:
         self.play_button.setText("PLAY")
+        if self._performance_audition_sample_rate is not None:
+            self.performance_page.audition_button.setText("AUDITION OUTPUT")
         if self.player.duration_frames > 0:
-            sample_rate = self.project.sample_rate if self.project else 48_000
+            sample_rate = (
+                self._performance_audition_sample_rate
+                or (self.project.sample_rate if self.project else 48_000)
+            )
             duration = self.player.duration_frames / float(sample_rate)
             self.transport_position.setText(
                 f"{duration // 60:02.0f}:{duration % 60:04.1f} / "
@@ -5728,13 +7367,26 @@ class MainWindow(QMainWindow):
             )
 
     def _playback_stopped(self) -> None:
+        self._performance_audition_sample_rate = None
+        if hasattr(self, "performance_page"):
+            self.performance_page.audition_button.setText("AUDITION OUTPUT")
         self.play_button.setText("PLAY")
+        self.play_button.setEnabled(
+            self.project is not None
+            or (
+                self._performance_result is not None
+                and self._performance_result.state.status in {"completed", "cancelled"}
+            )
+        )
         self.transport_position.setText("00:00.0 / 00:00.0")
 
     def _update_transport(self) -> None:
         if not self.player.is_playing or self.player.duration_frames <= 0:
             return
-        sample_rate = self.project.sample_rate if self.project else 48_000
+        sample_rate = (
+            self._performance_audition_sample_rate
+            or (self.project.sample_rate if self.project else 48_000)
+        )
         position = self.player.position_frames / float(sample_rate)
         duration = self.player.duration_frames / float(sample_rate)
         self.transport_position.setText(
@@ -5777,7 +7429,8 @@ class MainWindow(QMainWindow):
         destination = Path(export_parent) / f"{slug}_Reawarp_Export"
         suffix = 2
         while destination.exists():
-            destination = Path(export_parent) / f"{slug}_Reawarp_Export_{suffix:02d}"
+            destination = Path(export_parent) / \
+                f"{slug}_Reawarp_Export_{suffix:02d}"
             suffix += 1
 
         self._pending_export_destination = destination

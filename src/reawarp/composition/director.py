@@ -232,11 +232,13 @@ def build_composition_plan(
     if pattern_family not in PATTERN_FAMILIES:
         raise ValueError(f"unknown pattern family: {pattern_family}")
     if pattern_relationship not in PATTERN_RELATIONSHIPS:
-        raise ValueError(f"unknown pattern relationship: {pattern_relationship}")
+        raise ValueError(
+            f"unknown pattern relationship: {pattern_relationship}")
     if not 0 <= energy <= 1 or not 0 <= variation <= 1:
         raise ValueError("energy and variation must be between zero and one")
 
-    rng = np.random.default_rng(np.random.SeedSequence([_seed_value(seed), 0x52454157]))
+    rng = np.random.default_rng(
+        np.random.SeedSequence([_seed_value(seed), 0x52454157]))
     template = STRUCTURES[structure]
     source_structure: str | None = None
     if flow == "mix" and structure not in {"hybrid"}:
@@ -260,7 +262,8 @@ def build_composition_plan(
         middle = list(template[1:-1])
         if len(middle) > 1:
             order = rng.permutation(len(middle))
-            template = (template[0], *(middle[int(i)] for i in order), template[-1])
+            template = (template[0], *(middle[int(i)]
+                        for i in order), template[-1])
     weights = np.asarray([item[1] for item in template], dtype=np.float64)
     if variation:
         noise = rng.normal(0.0, 0.18 * variation, len(weights))
@@ -276,7 +279,8 @@ def build_composition_plan(
             selected = 1 if structure in {"evolving", "additive"} else 0
             template = (template[selected],)
         else:
-            indices = np.linspace(0, len(template) - 1, total_bars).round().astype(int)
+            indices = np.linspace(0, len(template) - 1,
+                                  total_bars).round().astype(int)
             template = tuple(template[int(index)] for index in indices)
         weights = np.asarray([item[1] for item in template], dtype=np.float64)
         weights /= weights.sum()
@@ -286,7 +290,8 @@ def build_composition_plan(
         candidates = np.flatnonzero(bars > 1)
         if candidates.size == 0:
             break
-        index = int(candidates[np.argmin(target_bars[candidates] - bars[candidates])])
+        index = int(candidates[np.argmin(
+            target_bars[candidates] - bars[candidates])])
         bars[index] -= 1
     while int(bars.sum()) < total_bars:
         bars[int(np.argmax(target_bars - bars))] += 1
@@ -298,21 +303,24 @@ def build_composition_plan(
     ):
         section_energy = float(
             np.clip(
-                0.68 * target + 0.32 * energy + rng.normal(0.0, 0.025 * variation), 0, 1
+                0.68 * target + 0.32 * energy +
+                rng.normal(0.0, 0.025 * variation), 0, 1
             )
         )
         density = float(np.clip(0.08 + 0.68 * section_energy, 0.04, 0.78))
         brightness = float(np.clip(0.16 + 0.69 * section_energy, 0.08, 0.92))
         instability = float(
             np.clip(
-                0.08 + 0.56 * section_energy + rng.uniform(-0.08, 0.08) * variation,
+                0.08 + 0.56 * section_energy +
+                rng.uniform(-0.08, 0.08) * variation,
                 0,
                 0.78,
             )
         )
         space = float(
             np.clip(
-                1.0 - 0.76 * density + rng.uniform(-0.06, 0.06) * variation, 0.12, 1
+                1.0 - 0.76 * density +
+                rng.uniform(-0.06, 0.06) * variation, 0.12, 1
             )
         )
 
@@ -320,7 +328,8 @@ def build_composition_plan(
         is_outro = any(
             token in upper for token in ("OUTRO", "RESIDUAL", "CODA", "RELEASE")
         )
-        is_silence = any(token in upper for token in ("NULL", "VOID", "SILENCE"))
+        is_silence = any(token in upper for token in (
+            "NULL", "VOID", "SILENCE"))
         is_drop = "DROP" in upper
         is_sparse = (
             is_silence

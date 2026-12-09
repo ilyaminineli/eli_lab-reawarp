@@ -11,7 +11,11 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Iterable
 
-from reawarp.library.features import SUPPORTED_AUDIO_SUFFIXES, analyze_audio_file
+from reawarp.library.features import (
+    SUPPORTED_AUDIO_SUFFIXES,
+    analysis_provenance_for,
+    analyze_audio_file,
+)
 
 
 def default_database_path() -> Path:
@@ -98,7 +102,8 @@ def _similarity_distance(left: dict[str, Any], right: dict[str, Any]) -> float:
     components.append(
         (
             abs(
-                number(left, "zero_crossing_rate") - number(right, "zero_crossing_rate")
+                number(left, "zero_crossing_rate") -
+                number(right, "zero_crossing_rate")
             )
             / 0.25,
             0.5,
@@ -124,7 +129,8 @@ def _similarity_distance(left: dict[str, Any], right: dict[str, Any]) -> float:
     components.append((tempo_distance, 0.9))
     components.append(
         (
-            abs(number(left, "onset_interval_cv") - number(right, "onset_interval_cv"))
+            abs(number(left, "onset_interval_cv") -
+                number(right, "onset_interval_cv"))
             / 2.5,
             0.65,
         )
@@ -162,6 +168,8 @@ class LibraryAsset:
     metadata: dict[str, Any]
     indexed_at: str
     similarity: float | None = None
+    analysis_provenance: dict[str, Any] | None = None
+    retrieval_evidence: dict[str, Any] | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -171,7 +179,8 @@ class SampleLibrary:
     """Index audio assets in SQLite and search them by text or audio similarity."""
 
     def __init__(self, database: str | Path | None = None) -> None:
-        selected = str(database if database is not None else default_database_path())
+        selected = str(
+            database if database is not None else default_database_path())
         if selected != ":memory:":
             expanded = Path(selected).expanduser()
             expanded.parent.mkdir(parents=True, exist_ok=True)
@@ -320,7 +329,8 @@ class SampleLibrary:
     @staticmethod
     def _normalize_tags(tags: Iterable[str]) -> tuple[str, ...]:
         return tuple(
-            sorted({str(tag).strip().casefold() for tag in tags if str(tag).strip()})
+            sorted({str(tag).strip().casefold()
+                   for tag in tags if str(tag).strip()})
         )
 
     def index_file(
@@ -344,7 +354,51 @@ class SampleLibrary:
             "SELECT * FROM assets WHERE asset_id = ?", (asset_id,)
         ).fetchone()
 
-        if prior is not None and prior["sha256"] == digest:
+        # Feature caches are valid only for the exact source and extractor
+        # configuration. Older rows have no provenance and are re-analysed once.
+        cached_metadata = (
+            json.loads(prior["metadata_json"])
+            if prior is not None
+            else {}
+        )
+        cached_provenance = cached_metadata.get("analysis_provenance")
+        cached_backends = (
+            tuple(cached_provenance.get("analysis_backends", ("numpy",)))
+            if isinstance(cached_provenance, dict)
+            else ("numpy",)
+        )
+        expected_provenance = analysis_provenance_for(
+            digest,
+            cached_backends,
+            source_sample_rate=(
+                int(prior["source_sample_rate"])
+                if prior is not None
+                else None
+            ),
+        )
+        cache_identity_keys = (
+            "schema_version",
+            "extractor",
+            "extractor_version",
+            "source_sha256",
+            "analysis_sample_rate",
+            "analysis_config",
+            "analysis_config_sha256",
+            "analysis_backends",
+            "backend_versions",
+            "available_backends",
+            "analysis_io_backends",
+        )
+        cache_matches = (
+            prior is not None
+            and prior["sha256"] == digest
+            and isinstance(cached_provenance, dict)
+            and all(
+                cached_provenance.get(key) == expected_provenance.get(key)
+                for key in cache_identity_keys
+            )
+        )
+        if cache_matches:
             source_rate = int(prior["source_sample_rate"])
             channels = int(prior["channels"])
             analysis_rate = int(prior["analysis_sample_rate"])
@@ -368,6 +422,15 @@ class SampleLibrary:
             {
                 "file_size_bytes": int(stat.st_size),
                 "modified_time_ns": int(stat.st_mtime_ns),
+                "analysis_provenance": (
+                    cached_provenance
+                    if cache_matches
+                    else analysis_provenance_for(
+                        digest,
+                        tuple(features.get("analysis_backends", ["numpy"])),
+                        source_sample_rate=source_rate,
+                    )
+                ),
             }
         )
         indexed_at = datetime.now(timezone.utc).isoformat()
@@ -427,7 +490,9 @@ class SampleLibrary:
         row: sqlite3.Row,
         *,
         similarity: float | None = None,
+        retrieval_evidence: dict[str, Any] | None = None,
     ) -> LibraryAsset:
+        metadata = json.loads(row["metadata_json"])
         return LibraryAsset(
             asset_id=str(row["asset_id"]),
             path=str(row["path"]),
@@ -441,9 +506,11 @@ class SampleLibrary:
             channels=int(row["channels"]),
             analysis_sample_rate=int(row["analysis_sample_rate"]),
             features=json.loads(row["feature_json"]),
-            metadata=json.loads(row["metadata_json"]),
+            metadata=metadata,
             indexed_at=str(row["indexed_at"]),
             similarity=similarity,
+            analysis_provenance=metadata.get("analysis_provenance"),
+            retrieval_evidence=retrieval_evidence,
         )
 
     def index_project(self, directory: str | Path) -> dict[str, Any]:
@@ -474,12 +541,15 @@ class SampleLibrary:
         )
         project_id = hashlib.sha256(
             (
-                str(project_file.parent).casefold() + "\0" + _sha256_file(project_file)
+                str(project_file.parent).casefold() +
+                "\0" + _sha256_file(project_file)
             ).encode("utf-8")
         ).hexdigest()[:24]
-        root_seed = str(config.get("seed")) if config.get("seed") is not None else None
+        root_seed = str(config.get("seed")) if config.get(
+            "seed") is not None else None
         variation_stem = (
-            str(variation.get("stem")) if variation and variation.get("stem") else None
+            str(variation.get("stem")) if variation and variation.get(
+                "stem") else None
         )
         variation_index = int(variation.get("index", 0)) if variation else None
         if candidate:
@@ -499,7 +569,8 @@ class SampleLibrary:
             (family_id, project_id),
         ).fetchone()
         parent_id = (
-            str(parent["project_id"]) if parent is not None and variation else None
+            str(parent["project_id"]
+                ) if parent is not None and variation else None
         )
         indexed_at = datetime.now(timezone.utc).isoformat()
 
@@ -674,7 +745,8 @@ class SampleLibrary:
                 projects_indexed += 1
                 assets_indexed += int(result["assets_indexed"])
             except Exception as exc:
-                errors.append({"path": str(project_file.parent), "error": str(exc)})
+                errors.append(
+                    {"path": str(project_file.parent), "error": str(exc)})
 
         files = sorted(
             path
@@ -699,6 +771,127 @@ class SampleLibrary:
             "errors": errors,
         }
 
+    def index_sample_corpus(self, directory: str | Path | None = None) -> dict[str, Any]:
+        """Index every playable audio file shipped below samples/, retaining pack identity.
+
+        Unlike the project-folder indexer, this entry point enriches IRO files
+        from their manifests and recognises break-family files as well as drum
+        one-shots. Unclassified audio is still indexed as a sample; it is never
+        silently discarded merely because it is not a kick/snare/hat.
+        """
+        from reawarp.samples.catalog import SAMPLE_ROOT, classify_sample_role
+        from reawarp.samples.iro import load_iro_assets
+
+        root = (
+            Path(directory).expanduser().resolve()
+            if directory is not None
+            else SAMPLE_ROOT.expanduser().resolve()
+        )
+        if not root.is_dir():
+            raise NotADirectoryError(root)
+
+        manifest_by_path: dict[str, Any] = {}
+        manifest_errors: list[dict[str, str]] = []
+        try:
+            for item in load_iro_assets():
+                try:
+                    manifest_by_path[str(
+                        item.path.expanduser().resolve())] = item
+                except Exception as exc:
+                    manifest_errors.append({
+                        "path": str(getattr(item, "relative_path", item.asset_id)),
+                        "error": str(exc),
+                    })
+        except Exception as exc:
+            # Audio indexing must remain useful even when one optional manifest
+            # is malformed. The raw corpus is still scanned below.
+            manifest_errors.append({"path": "samples/Iro", "error": str(exc)})
+
+        files = sorted(
+            path for path in root.rglob("*")
+            if path.is_file() and path.suffix.casefold() in SUPPORTED_AUDIO_SUFFIXES
+        )
+        indexed = 0
+        by_role: dict[str, int] = {}
+        errors: list[dict[str, str]] = list(manifest_errors)
+        for source in files:
+            relative = source.relative_to(root).as_posix()
+            iro = manifest_by_path.get(str(source.resolve()))
+            inferred_role = classify_sample_role(source)
+            manifest_role = str(getattr(iro, "role", "") or "").casefold()
+            normalized_iro_role = {
+                "sub_kick": "kick",
+                "bass_drum": "kick",
+                "closed_hat": "hat",
+                "open_hat": "hat",
+                "hi_hat": "hat",
+                "hihat": "hat",
+            }.get(manifest_role, manifest_role)
+            role = (
+                inferred_role
+                if inferred_role in {"kick", "snare", "hat", "break"}
+                else (
+                    normalized_iro_role
+                    if normalized_iro_role in {"kick", "snare", "hat", "break"}
+                    else (normalized_iro_role or None)
+                )
+            )
+            pack = str(getattr(iro, "pack", "") or "")
+            family = str(getattr(iro, "family", "") or "")
+            articulation = str(getattr(iro, "articulation", "") or "")
+            tags = ["bundled", "samples-corpus"]
+            if role:
+                tags.append(role)
+            if pack:
+                tags.append(f"pack-{pack}")
+            if family:
+                tags.append(f"family-{family}")
+            metadata = {
+                "corpus_root": str(root),
+                "relative_path": relative,
+                "corpus_role": role or "unclassified",
+                "pack": pack or None,
+                "family": family or None,
+                "articulation": articulation or None,
+                "iro_asset_id": getattr(iro, "asset_id", None),
+                "iro_seed": getattr(iro, "seed", None),
+                "iro_midi_note": getattr(iro, "midi_note", None),
+                "iro_source_feature_index": getattr(
+                    iro, "source_feature_index", None
+                ),
+                "iro_manifest_metadata": dict(
+                    getattr(iro, "metadata", {}) or {}
+                ),
+            }
+            try:
+                self.index_file(
+                    source,
+                    asset_type="sample",
+                    role=role,
+                    tags=tags,
+                    metadata=metadata,
+                )
+                indexed += 1
+                role_key = role or "unclassified"
+                by_role[role_key] = by_role.get(role_key, 0) + 1
+            except Exception as exc:
+                errors.append({"path": relative, "error": str(exc)})
+
+        manifest_missing = [
+            str(getattr(item, "relative_path", item.asset_id))
+            for item in manifest_by_path.values()
+            if not Path(item.path).is_file()
+        ]
+        return {
+            "root": str(root),
+            "discovered": len(files),
+            "indexed": indexed,
+            "by_role": dict(sorted(by_role.items())),
+            "manifest_assets": len(manifest_by_path),
+            "manifest_missing": manifest_missing,
+            "errors": errors,
+        }
+
     def search(
         self,
         *,
@@ -719,7 +912,8 @@ class SampleLibrary:
                     "SELECT * FROM assets WHERE path = ?",
                     (str(Path(similar_to).expanduser().resolve()),),
                 ).fetchone()
-                reference = self._asset_from_row(row) if row is not None else None
+                reference = self._asset_from_row(
+                    row) if row is not None else None
             if reference is None:
                 raise KeyError(f"similarity reference not found: {similar_to}")
 
@@ -748,18 +942,80 @@ class SampleLibrary:
                 if needle not in searchable:
                     continue
             if reference is not None:
-                distance = _similarity_distance(reference.features, item.features)
-                item = LibraryAsset(
-                    **{
-                        **item.to_dict(),
-                        "similarity": float(1.0 / (1.0 + distance)),
-                    }
+                distance = _similarity_distance(
+                    reference.features, item.features)
+                similarity = float(1.0 / (1.0 + distance))
+                left = reference.features
+                right = item.features
+                evidence_dimensions = {
+                    "duration_seconds": abs(
+                        float(left.get("duration_seconds", reference.duration_seconds))
+                        - float(right.get("duration_seconds", item.duration_seconds))
+                    ),
+                    "spectral_centroid_hz": abs(
+                        float(left.get("spectral_centroid_hz", 0.0))
+                        - float(right.get("spectral_centroid_hz", 0.0))
+                    ),
+                    "spectral_flatness": abs(
+                        float(left.get("spectral_flatness", 0.0))
+                        - float(right.get("spectral_flatness", 0.0))
+                    ),
+                    "spectral_rolloff85_hz": abs(
+                        float(left.get("spectral_rolloff85_hz", 0.0))
+                        - float(right.get("spectral_rolloff85_hz", 0.0))
+                    ),
+                    "rms_dbfs": abs(
+                        float(left.get("rms_dbfs", 0.0))
+                        - float(right.get("rms_dbfs", 0.0))
+                    ),
+                    "zero_crossing_rate": abs(
+                        float(left.get("zero_crossing_rate", 0.0))
+                        - float(right.get("zero_crossing_rate", 0.0))
+                    ),
+                    "onset_density_per_second": abs(
+                        float(left.get("onset_density_per_second", 0.0))
+                        - float(right.get("onset_density_per_second", 0.0))
+                    ),
+                    "onset_interval_cv": abs(
+                        float(left.get("onset_interval_cv", 0.0))
+                        - float(right.get("onset_interval_cv", 0.0))
+                    ),
+                    "rhythm_histogram_l1": sum(
+                        abs(float(a) - float(b))
+                        for a, b in zip(
+                            left.get("rhythm_histogram") or [0.0] * 16,
+                            right.get("rhythm_histogram") or [0.0] * 16,
+                            strict=False,
+                        )
+                    ),
+                    "tempo_bpm": (
+                        None
+                        if left.get("tempo_bpm") is None
+                        or right.get("tempo_bpm") is None
+                        else abs(
+                            float(left["tempo_bpm"]) - float(right["tempo_bpm"])
+                        )
+                    ),
+                }
+                item = self._asset_from_row(
+                    row,
+                    similarity=similarity,
+                    retrieval_evidence={
+                        "method": "weighted_descriptor_distance",
+                        "reference_asset_id": reference.asset_id,
+                        "distance": float(distance),
+                        "dimensions": evidence_dimensions,
+                        "interpretation": (
+                            "descriptor proximity only; not an artistic quality score"
+                        ),
+                    },
                 )
             results.append(item)
 
         if reference is not None:
             results.sort(
-                key=lambda item: (-(item.similarity or 0.0), item.file_name.casefold())
+                key=lambda item: (-(item.similarity or 0.0),
+                                  item.file_name.casefold())
             )
         else:
             results.sort(
@@ -791,7 +1047,8 @@ class SampleLibrary:
         )
         self._connection.commit()
         row = self._connection.execute(
-            "SELECT collection_id FROM collections WHERE name = ?", (normalized_name,)
+            "SELECT collection_id FROM collections WHERE name = ?", (
+                normalized_name,)
         ).fetchone()
         assert row is not None
         return str(row["collection_id"])
@@ -809,7 +1066,8 @@ class SampleLibrary:
 
     def add_to_collection(self, name: str, asset_ids: Iterable[str]) -> int:
         collection = self._connection.execute(
-            "SELECT collection_id FROM collections WHERE name = ?", (str(name),)
+            "SELECT collection_id FROM collections WHERE name = ?", (str(
+                name),)
         ).fetchone()
         if collection is None:
             raise KeyError(f"collection not found: {name}")
@@ -844,7 +1102,8 @@ class SampleLibrary:
 
     def remove_from_collection(self, name: str, asset_ids: Iterable[str]) -> int:
         collection = self._connection.execute(
-            "SELECT collection_id FROM collections WHERE name = ?", (str(name),)
+            "SELECT collection_id FROM collections WHERE name = ?", (str(
+                name),)
         ).fetchone()
         if collection is None:
             raise KeyError(f"collection not found: {name}")
@@ -860,7 +1119,8 @@ class SampleLibrary:
 
     def collection_assets(self, name: str) -> list[LibraryAsset]:
         collection = self._connection.execute(
-            "SELECT collection_id FROM collections WHERE name = ?", (str(name),)
+            "SELECT collection_id FROM collections WHERE name = ?", (str(
+                name),)
         ).fetchone()
         if collection is None:
             raise KeyError(f"collection not found: {name}")
@@ -993,7 +1253,8 @@ class SampleLibrary:
                     version_id, patch_id, revision, content_sha256, patch_json, created_at
                 ) VALUES (?, ?, ?, ?, ?, ?)
                 """,
-                (version_id, value.patch_id, revision, digest, canonical, indexed_at),
+                (version_id, value.patch_id, revision,
+                 digest, canonical, indexed_at),
             )
         self._connection.commit()
         return digest
@@ -1133,7 +1394,8 @@ class SampleLibrary:
             len(value) != 64 or any(ch not in "0123456789abcdef" for ch in value)
             for value in hashes
         ):
-            raise ValueError("variant source_hashes must contain SHA-256 digests")
+            raise ValueError(
+                "variant source_hashes must contain SHA-256 digests")
         records = []
         for item in transformations:
             record = (

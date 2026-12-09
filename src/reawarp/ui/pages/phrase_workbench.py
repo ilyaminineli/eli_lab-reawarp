@@ -92,7 +92,8 @@ class PhraseWorkbenchPage(QWidget):
         span_row = QHBoxLayout()
         self.start_beats = QLineEdit("0")
         self.start_beats.setPlaceholderText("e.g. 0 or 3/2")
-        self.start_beats.setToolTip("Exact rational start beat; for example 13/4.")
+        self.start_beats.setToolTip(
+            "Exact rational start beat; for example 13/4.")
         self.end_beats = QLineEdit("8")
         self.end_beats.setPlaceholderText("e.g. 11/2")
         self.end_beats.setToolTip("Exact rational end beat, exclusive.")
@@ -107,7 +108,8 @@ class PhraseWorkbenchPage(QWidget):
         define_form.addRow("Rational beat span / state", span_row)
 
         self.custom_function = QLineEdit()
-        self.custom_function.setPlaceholderText("Custom function name (optional)")
+        self.custom_function.setPlaceholderText(
+            "Custom function name (optional)")
         define_form.addRow("Custom function", self.custom_function)
         self.motif_ids = QLineEdit()
         self.motif_ids.setPlaceholderText("motif-A, motif-B")
@@ -186,7 +188,8 @@ class PhraseWorkbenchPage(QWidget):
         candidate_left_layout.setContentsMargins(0, 0, 0, 0)
         candidate_left_layout.addWidget(QLabel("CANDIDATES"))
         self.candidate_list = QListWidget()
-        self.candidate_list.currentItemChanged.connect(self._candidate_selected)
+        self.candidate_list.currentItemChanged.connect(
+            self._candidate_selected)
         candidate_left_layout.addWidget(self.candidate_list, 1)
         candidate_actions = QHBoxLayout()
         self.freeze_button = QPushButton("FREEZE SELECTED")
@@ -225,7 +228,8 @@ class PhraseWorkbenchPage(QWidget):
         candidate_splitter.setSizes([280, 460])
         right_layout.addWidget(candidate_splitter, 1)
 
-        audition_group = QGroupBox("CONTEXTUAL AUDITION / CANDIDATE COMPARISON")
+        audition_group = QGroupBox(
+            "CONTEXTUAL AUDITION / CANDIDATE COMPARISON")
         audition_layout = QVBoxLayout(audition_group)
         audition_controls = QHBoxLayout()
         self.audition_target = QComboBox()
@@ -324,7 +328,8 @@ class PhraseWorkbenchPage(QWidget):
         self._score = score
         try:
             self._plan = (
-                PhrasePlan.from_score(score) if score is not None else PhrasePlan(())
+                PhrasePlan.from_score(
+                    score) if score is not None else PhrasePlan(())
             )
         except ValueError:
             self._plan = PhrasePlan(())
@@ -370,7 +375,8 @@ class PhraseWorkbenchPage(QWidget):
         _previous: QListWidgetItem | None,
     ) -> None:
         selected_phrase_id = (
-            str(item.data(Qt.ItemDataRole.UserRole)) if item is not None else None
+            str(item.data(Qt.ItemDataRole.UserRole)
+                ) if item is not None else None
         )
         if selected_phrase_id != self._selected_phrase_id:
             self.clear_comparison()
@@ -485,7 +491,8 @@ class PhraseWorkbenchPage(QWidget):
     def set_candidates(
         self, candidates: list[Any], selected_id: str | None = None
     ) -> None:
-        self._candidates = {str(item.candidate_id): item for item in candidates}
+        self._candidates = {str(item.candidate_id)
+                                : item for item in candidates}
         self.candidate_list.blockSignals(True)
         self.candidate_list.clear()
         for candidate in candidates:
@@ -522,7 +529,8 @@ class PhraseWorkbenchPage(QWidget):
         candidate = self._candidates.get(candidate_id)
         if candidate is None:
             return
-        change = ", ".join(candidate.transformation.changed_dimensions) or "none"
+        change = ", ".join(
+            candidate.transformation.changed_dimensions) or "none"
         preserved = ", ".join(candidate.transformation.preserved_dimensions)
         self.candidate_title.setText(
             f"CANDIDATE {candidate.index:02d} · {candidate.operation.upper()}"
@@ -545,7 +553,8 @@ class PhraseWorkbenchPage(QWidget):
     def _branch(self) -> None:
         if not self._selected_phrase_id:
             return
-        self.branchRequested.emit(self._selected_phrase_id, self.seed.text().strip())
+        self.branchRequested.emit(
+            self._selected_phrase_id, self.seed.text().strip())
 
     def _restore(self) -> None:
         if self._selected_phrase_id:
@@ -553,7 +562,8 @@ class PhraseWorkbenchPage(QWidget):
 
     def _request_audition(self) -> None:
         if self._score is None or not self._selected_phrase_id:
-            self.audition_status.setText("Select a phrase and load a project first.")
+            self.audition_status.setText(
+                "Select a phrase and load a project first.")
             return
         target = str(self.audition_target.currentData())
         if target == "candidate" and self._selected_candidate() is None:
@@ -561,12 +571,14 @@ class PhraseWorkbenchPage(QWidget):
                 "Select a candidate before candidate audition."
             )
             return
-        self.auditionRequested.emit(target, str(self.audition_context.currentData()))
+        self.auditionRequested.emit(target, str(
+            self.audition_context.currentData()))
 
     def _request_comparison(self) -> None:
         candidate = self._selected_candidate()
         if self._score is None or not self._selected_phrase_id:
-            self.compare_status.setText("Select a phrase and load a project first.")
+            self.compare_status.setText(
+                "Select a phrase and load a project first.")
             return
         if candidate is None:
             self.compare_status.setText(
@@ -674,12 +686,14 @@ class PhraseWorkbenchPage(QWidget):
             if self._score is not None
             else {}
         )
-        frozen = bool(self._selected_phrase_id and self._selected_phrase_id in freezes)
+        frozen = bool(
+            self._selected_phrase_id and self._selected_phrase_id in freezes)
         self.save_phrase_button.setEnabled(has_score and not frozen)
         self.delete_phrase_button.setEnabled(has_phrase and not frozen)
         idle = not self._busy and not self._batch_busy
         self.generate_button.setEnabled(has_phrase and not frozen and idle)
-        self.freeze_button.setEnabled(candidate is not None and not frozen and idle)
+        self.freeze_button.setEnabled(
+            candidate is not None and not frozen and idle)
         self.branch_button.setEnabled(frozen and idle)
         self.restore_button.setEnabled(frozen and idle)
         self.render_audition_button.setEnabled(has_phrase and not self._busy)
@@ -690,9 +704,12 @@ class PhraseWorkbenchPage(QWidget):
             and not self._batch_busy
         )
         comparison_ready = bool(self._comparison_buffers)
-        self.play_reference_button.setEnabled(comparison_ready and not self._busy)
-        self.play_candidate_button.setEnabled(comparison_ready and not self._busy)
-        self.play_difference_button.setEnabled(comparison_ready and not self._busy)
+        self.play_reference_button.setEnabled(
+            comparison_ready and not self._busy)
+        self.play_candidate_button.setEnabled(
+            comparison_ready and not self._busy)
+        self.play_difference_button.setEnabled(
+            comparison_ready and not self._busy)
 
     @property
     def selected_phrase_id(self) -> str | None:

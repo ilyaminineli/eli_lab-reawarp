@@ -190,7 +190,8 @@ def score_to_midi(
         sample_rate = int(score.metadata.get("sample_rate", 48_000) or 48_000)
         gesture_controls = build_score_control_bus(score, sample_rate)
     export_rows: list[
-        tuple[MusicalEvent, MusicalEvent, int, Fraction, int | None, float | None]
+        tuple[MusicalEvent, MusicalEvent, int,
+              Fraction, int | None, float | None]
     ] = []
     omitted_gesture_events: list[dict[str, Any]] = []
     pan_cc_events: list[dict[str, Any]] = []
@@ -221,13 +222,15 @@ def score_to_midi(
                 )
             )
             midi_duration = max(
-                Fraction(1, 64), min(rendered_event.duration_beats, midi_duration)
+                Fraction(1, 64), min(
+                    rendered_event.duration_beats, midi_duration)
             )
         pan_cc_value = None
         midi_width = None
         if rendered_event.parameters.get("m29_attention_gesture_id"):
             frame = (
-                gesture_controls.timeline.beat_to_frame(source_event.onset_beats)
+                gesture_controls.timeline.beat_to_frame(
+                    source_event.onset_beats)
                 if gesture_controls is not None
                 else 0
             )
@@ -248,7 +251,8 @@ def score_to_midi(
                     2.0,
                     source_width
                     * float(
-                        rendered_event.parameters.get("m29_spatial_width_factor", 1.0)
+                        rendered_event.parameters.get(
+                            "m29_spatial_width_factor", 1.0)
                     ),
                 ),
             )
@@ -257,7 +261,8 @@ def score_to_midi(
                 or "m29_pan_offset" in rendered_event.parameters
             ):
                 try:
-                    source_pan = float(rendered_event.parameters.get("pan", 0.0))
+                    source_pan = float(
+                        rendered_event.parameters.get("pan", 0.0))
                 except (TypeError, ValueError):
                     source_pan = 0.0
                 if (
@@ -279,7 +284,8 @@ def score_to_midi(
                         + float(rendered_event.parameters.get("m29_pan_offset", 0.0)),
                     ),
                 )
-                pan_cc_value = max(0, min(127, int(round((midi_pan + 1.0) * 63.5))))
+                pan_cc_value = max(
+                    0, min(127, int(round((midi_pan + 1.0) * 63.5))))
                 channel = (
                     source_event.channel
                     if source_event.channel is not None
@@ -372,7 +378,8 @@ def score_to_midi(
     def make_track(name: str, items: list[tuple[int, int, int, Any]]) -> None:
         track = mido.MidiTrack()
         track.append(
-            mido.MetaMessage("track_name", name=_midi_compatible_text(name), time=0)
+            mido.MetaMessage(
+                "track_name", name=_midi_compatible_text(name), time=0)
         )
         previous_tick = 0
         for tick, _priority, _sequence, message in sorted(
@@ -521,7 +528,8 @@ def score_to_midi(
                 0,
                 -5,
                 sequence,
-                mido.MetaMessage("text", text="REAWARP_AUTOMATION:" + payload, time=0),
+                mido.MetaMessage(
+                    "text", text="REAWARP_AUTOMATION:" + payload, time=0),
             )
         )
         match = cc_pattern.match(lane.target_id)
@@ -535,7 +543,8 @@ def score_to_midi(
             tick = _to_tick(beat, ppq)
             if lane.minimum is not None and lane.maximum is not None:
                 span = lane.maximum - lane.minimum
-                normalized = (point.value - lane.minimum) / span if span else 0.0
+                normalized = (point.value - lane.minimum) / \
+                    span if span else 0.0
             else:
                 normalized = point.value
             value = max(0, min(127, int(round(normalized * 127.0))))
@@ -574,7 +583,8 @@ def score_from_midi(path: str | Path) -> Score:
         deque
     )
     custom_automation: list[AutomationLane] = []
-    note_records: list[tuple[int, str, int, int, int, int, dict[str, Any] | None]] = []
+    note_records: list[tuple[int, str, int, int,
+                             int, int, dict[str, Any] | None]] = []
     cc_points: dict[str, dict[Fraction, float]] = defaultdict(dict)
     m29_pan_cc_events: set[tuple[str, int, int, int, int]] = set()
 
@@ -603,7 +613,8 @@ def score_from_midi(path: str | Path) -> Score:
                     text = str(message.text)
                     if text.startswith("REAWARP_SCORE:"):
                         try:
-                            custom_score = json.loads(text[len("REAWARP_SCORE:") :])
+                            custom_score = json.loads(
+                                text[len("REAWARP_SCORE:"):])
                             export_record = custom_score.get(
                                 "m29_midi_render_export", {}
                             )
@@ -628,7 +639,7 @@ def score_from_midi(path: str | Path) -> Score:
                             pass
                     elif text.startswith("REAWARP_EVENT:"):
                         try:
-                            payload = json.loads(text[len("REAWARP_EVENT:") :])
+                            payload = json.loads(text[len("REAWARP_EVENT:"):])
                             key = (
                                 int(payload["midi_channel"]),
                                 int(payload["midi_note"]),
@@ -639,8 +650,10 @@ def score_from_midi(path: str | Path) -> Score:
                             pass
                     elif text.startswith("REAWARP_AUTOMATION:"):
                         try:
-                            payload = json.loads(text[len("REAWARP_AUTOMATION:") :])
-                            custom_automation.append(AutomationLane.from_dict(payload))
+                            payload = json.loads(
+                                text[len("REAWARP_AUTOMATION:"):])
+                            custom_automation.append(
+                                AutomationLane.from_dict(payload))
                         except (KeyError, TypeError, ValueError, json.JSONDecodeError):
                             pass
                 continue
@@ -655,14 +668,16 @@ def score_from_midi(path: str | Path) -> Score:
                 ) in m29_pan_cc_events:
                     continue
                 target = f"midi.cc.{int(message.channel)}.{int(message.control)}"
-                cc_points[target][Fraction(tick, ppq)] = float(message.value) / 127.0
+                cc_points[target][Fraction(tick, ppq)] = float(
+                    message.value) / 127.0
                 continue
 
             if message.type == "note_on" and message.velocity > 0:
                 key = (int(message.channel), int(message.note))
                 payload_queue = custom_events.get((key[0], key[1], tick))
                 payload = payload_queue.popleft() if payload_queue else None
-                active_notes[key].append((tick, int(message.velocity), payload))
+                active_notes[key].append(
+                    (tick, int(message.velocity), payload))
                 continue
 
             if message.type in {"note_off", "note_on"} and (
@@ -747,19 +762,22 @@ def score_from_midi(path: str | Path) -> Score:
         end_tick,
         details,
     ) in enumerate(
-        sorted(note_records, key=lambda item: (item[4], item[0], item[2], item[3]))
+        sorted(note_records, key=lambda item: (
+            item[4], item[0], item[2], item[3]))
     ):
         velocity = int(details["velocity"])
         payload = details["payload"]
         if payload is not None:
             original = dict(payload)
             m29_rendered = bool(original.get("m29_midi_gesture_id"))
-            event_id = str(original.get("event_id", f"midi-event-{record_index:06d}"))
+            event_id = str(original.get(
+                "event_id", f"midi-event-{record_index:06d}"))
             if event_id in used_ids:
                 event_id = f"{event_id}-{record_index}"
             used_ids.add(event_id)
             onset = (
-                as_fraction(str(original.get("onset_beats", Fraction(start_tick, ppq))))
+                as_fraction(
+                    str(original.get("onset_beats", Fraction(start_tick, ppq))))
                 if m29_rendered
                 else Fraction(start_tick, ppq)
             )
@@ -767,7 +785,8 @@ def score_from_midi(path: str | Path) -> Score:
                 as_fraction(
                     str(
                         original.get(
-                            "duration_beats", Fraction(end_tick - start_tick, ppq)
+                            "duration_beats", Fraction(
+                                end_tick - start_tick, ppq)
                         )
                     )
                 )
@@ -872,7 +891,8 @@ def score_from_midi(path: str | Path) -> Score:
         "source_type": int(midi_file.type),
         "source_ppq": ppq,
     }
-    title = str(custom_score.get("title", source.stem)) if custom_score else source.stem
+    title = str(custom_score.get("title", source.stem)
+                ) if custom_score else source.stem
     return Score(
         title=title,
         ppq=ppq,

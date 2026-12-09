@@ -58,7 +58,8 @@ class MusicalEvent:
         if self.pitch is not None and not math.isfinite(float(self.pitch)):
             raise ValueError("pitch must be finite")
         if self.frequency_hz is not None and (
-            not math.isfinite(float(self.frequency_hz)) or self.frequency_hz <= 0
+            not math.isfinite(float(self.frequency_hz)
+                              ) or self.frequency_hz <= 0
         ):
             raise ValueError("frequency_hz must be positive and finite")
         if self.kind == "note" and self.pitch is None and self.frequency_hz is None:
@@ -84,7 +85,8 @@ class MusicalEvent:
             None if self.frequency_hz is None else float(self.frequency_hz),
         )
         object.__setattr__(self, "velocity", float(self.velocity))
-        object.__setattr__(self, "parameters", _json_copy(dict(self.parameters)))
+        object.__setattr__(self, "parameters",
+                           _json_copy(dict(self.parameters)))
         object.__setattr__(self, "tags", tuple(str(tag) for tag in self.tags))
         if self.channel is not None:
             object.__setattr__(self, "channel", int(self.channel))
@@ -190,7 +192,8 @@ class AutomationLane:
         if not self.target_id.strip():
             raise ValueError("automation target_id cannot be empty")
         if self.time_basis not in {"beats", "seconds", "frames"}:
-            raise ValueError("automation time_basis must be beats, seconds, or frames")
+            raise ValueError(
+                "automation time_basis must be beats, seconds, or frames")
         if self.interpolation not in {
             "step",
             "linear",
@@ -213,7 +216,8 @@ class AutomationLane:
             not math.isfinite(float(self.smoothing_seconds))
             or self.smoothing_seconds < 0
         ):
-            raise ValueError("smoothing_seconds must be finite and non-negative")
+            raise ValueError(
+                "smoothing_seconds must be finite and non-negative")
         if not math.isfinite(float(self.hysteresis)) or self.hysteresis < 0:
             raise ValueError("hysteresis must be finite and non-negative")
         if (
@@ -223,13 +227,16 @@ class AutomationLane:
         ):
             raise ValueError("automation minimum cannot exceed maximum")
         if self.scope not in {"global", "section", "role", "event"}:
-            raise ValueError("automation scope must be global, section, role, or event")
+            raise ValueError(
+                "automation scope must be global, section, role, or event")
         if self.scope == "global" and self.scope_id is not None:
             raise ValueError("global automation lanes cannot have a scope_id")
         if self.scope != "global" and not str(self.scope_id or "").strip():
-            raise ValueError(f"{self.scope} automation lanes require a scope_id")
+            raise ValueError(
+                f"{self.scope} automation lanes require a scope_id")
         if self.value_mode not in {"absolute", "relative"}:
-            raise ValueError("automation value_mode must be absolute or relative")
+            raise ValueError(
+                "automation value_mode must be absolute or relative")
         object.__setattr__(self, "points", points)
 
     def evaluate(
@@ -241,12 +248,14 @@ class AutomationLane:
         """Evaluate the lane, optionally overriding its pre-first-point value."""
         position = as_fraction(at)
         if position < 0:
-            raise ValueError("automation evaluation position cannot be negative")
+            raise ValueError(
+                "automation evaluation position cannot be negative")
         if self.loop_length is not None:
             position %= self.loop_length
         if position < self.points[0].at:
             value = (
-                self.points[0].value if before_first is None else float(before_first)
+                self.points[0].value if before_first is None else float(
+                    before_first)
             )
         elif position == self.points[0].at:
             value = self.points[0].value
@@ -355,10 +364,13 @@ class AutomationLane:
                 else as_fraction(str(data["loop_length"]))
             ),
             smoothing_seconds=float(data.get("smoothing_seconds", 0.0)),
-            minimum=None if data.get("minimum") is None else float(data["minimum"]),
-            maximum=None if data.get("maximum") is None else float(data["maximum"]),
+            minimum=None if data.get(
+                "minimum") is None else float(data["minimum"]),
+            maximum=None if data.get(
+                "maximum") is None else float(data["maximum"]),
             hysteresis=float(data.get("hysteresis", 0.0)),
             scope=str(data.get("scope", "global")),
-            scope_id=None if data.get("scope_id") is None else str(data["scope_id"]),
+            scope_id=None if data.get(
+                "scope_id") is None else str(data["scope_id"]),
             value_mode=str(data.get("value_mode", "absolute")),
         )
