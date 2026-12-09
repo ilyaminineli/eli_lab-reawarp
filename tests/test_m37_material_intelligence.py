@@ -483,6 +483,34 @@ def test_analysis_records_decoder_and_resampler_provenance(tmp_path):
     assert features.analysis_io["output_frames"] == features.frames
 
 
+def test_decoder_version_change_invalidates_descriptor_cache(tmp_path, monkeypatch):
+    source = _write_wave(tmp_path / "decoder-version.wav")
+    calls = []
+
+    def analyse(path):
+        calls.append(Path(path))
+        return _fake_analysis(path)
+
+    monkeypatch.setattr(store_module, "analyze_audio_file", analyse)
+    with SampleLibrary(":memory:") as library:
+        first = library.index_file(source)
+        original_identity = feature_module.sample_io_backend_identity
+
+        def changed_identity(source_rate, target_rate):
+            identity = original_identity(source_rate, target_rate)
+            identity["decoder_version"] = "changed-test-version"
+            return identity
+
+        monkeypatch.setattr(
+            feature_module, "sample_io_backend_identity", changed_identity
+        )
+        refreshed = library.index_file(source)
+        assert len(calls) == 2
+        assert refreshed.analysis_provenance["analysis_io_backends"][
+            "decoder_version"
+        ] == "changed-test-version"
+
+
 def test_resample_provenance_records_selected_backend(tmp_path):
     from reawarp.samples.io import read_sample_with_info
 
