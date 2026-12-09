@@ -489,6 +489,24 @@ class LibraryPage(QWidget):
                 )
             if deltas:
                 lines.append("REFERENCE DIFFERENCES · " + " · ".join(deltas))
+        features = getattr(asset, "features", {})
+        analysis_io = (
+            features.get("analysis_io", {})
+            if isinstance(features, dict)
+            else {}
+        )
+        if isinstance(analysis_io, dict) and analysis_io:
+            decoder = str(analysis_io.get("decoder", "unknown"))
+            decoder_version = analysis_io.get("decoder_version")
+            resampler = str(analysis_io.get("resampler", "unknown"))
+            resampler_version = analysis_io.get("resampler_version")
+            lines.append(
+                "SOURCE IO · "
+                f"{decoder}{(' ' + str(decoder_version)) if decoder_version else ''} · "
+                f"{resampler}{(' ' + str(resampler_version)) if resampler_version else ''} · "
+                f"{analysis_io.get('source_sample_rate', '?')} → "
+                f"{analysis_io.get('target_sample_rate', '?')} Hz"
+            )
         provenance = getattr(asset, "analysis_provenance", None)
         if isinstance(provenance, dict):
             backends = provenance.get("analysis_backends", [])
