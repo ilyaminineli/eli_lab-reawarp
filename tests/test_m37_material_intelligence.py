@@ -419,6 +419,16 @@ def test_library_evidence_formatter_explains_descriptor_proximity():
             "analysis_backends": ["numpy"],
             "backend_versions": {"numpy": "2.0"},
         },
+        features={
+            "analysis_io": {
+                "decoder": "soundfile",
+                "decoder_version": "0.12.1",
+                "resampler": "scipy.signal.resample_poly",
+                "resampler_version": "1.11.4",
+                "source_sample_rate": 44_100,
+                "target_sample_rate": 22_050,
+            }
+        },
     )
     text = LibraryPage._asset_evidence_text(asset)
     assert "DESCRIPTOR PROXIMITY" in text
@@ -426,6 +436,9 @@ def test_library_evidence_formatter_explains_descriptor_proximity():
     assert "centroid: Δ 230.000 Hz" in text
     assert "tempo: Δ 4.000 BPM" in text
     assert "config aaaaaaaaaaaa" in text
+    assert "SOURCE IO" in text
+    assert "soundfile 0.12.1" in text
+    assert "scipy.signal.resample_poly 1.11.4" in text
 
 
 def test_optional_backend_installation_invalidates_numpy_only_cache(
