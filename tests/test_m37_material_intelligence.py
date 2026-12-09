@@ -185,6 +185,17 @@ def test_analysis_configuration_is_complete_and_fingerprint_stable():
         "extractor_id",
         "extractor_version",
         "analysis_sample_rate",
+        "audio_reader_preference",
+        "audio_decode_dtype",
+        "audio_channel_mix",
+        "audio_non_finite_policy",
+        "audio_clip_policy",
+        "audio_resampler_preference",
+        "audio_target_length_policy",
+        "scipy_resample_window",
+        "scipy_resample_padtype",
+        "scipy_edge_policy",
+        "numpy_interpolation_policy",
         "spectral_frame_length",
         "spectral_hop_length",
         "spectral_max_frames",
@@ -444,3 +455,42 @@ def test_optional_backend_installation_invalidates_numpy_only_cache(
 
         assert len(calls) == 2
         assert refreshed.analysis_provenance["available_backends"]["librosa"] == "0.10.test"
+
+
+def test_analysis_records_decoder_and_resampler_provenance(tmp_path):
+    source = _write_wave(tmp_path / "io-provenance.wav")
+    info, features = feature_module.analyze_audio_file(source)
+    assert info["source_sample_rate"] == 22_050
+    assert features.analysis_io["source_sample_rate"] == 22_050
+    assert features.analysis_io["target_sample_rate"] == 22_050
+    assert features.analysis_io["decoder"] in {"soundfile", "wave_pcm"}
+    assert features.analysis_io["resampler"] == "none"
+    assert features.analysis_io["channel_mix"] == "arithmetic_mean_across_channels"
+    assert features.analysis_io["decode_dtype"] == "float32"
+    assert features.analysis_io["output_frames"] == features.frames
+
+
+def test_resample_provenance_records_selected_backend(tmp_path):
+    from reawarp.samples.io import read_sample_with_info
+
+    source = tmp_path / "resample.wav"
+    sample_rate = 44_100
+    frames = np.arange(sample_rate // 4, dtype=np.float64)
+    signal = 0.2 * np.sin(2.0 * np.pi * 330.0 * frames / sample_rate)
+    pcm = np.asarray(np.clip(signal * 32767.0, -32768, 32767), dtype="<i2")
+    with wave.open(str(source), "wb") as output:
+        output.setnchannels(1)
+        output.setsampwidth(2)
+        output.setframerate(sample_rate)
+        output.writeframes(pcm.tobytes())
+
+    audio, provenance = read_sample_with_info(source, 22_050)
+    assert len(audio) == round((sample_rate // 4) * 22_050 / sample_rate)
+    assert provenance["source_sample_rate"] == 44_100
+    assert provenance["target_sample_rate"] == 22_050
+    assert provenance["resampler"] in {
+        "scipy.signal.resample_poly",
+        "numpy.interp",
+    }
+    assert provenance["resampler_version"] is not None
+    assert provenance["output_frames"] == len(audio)
