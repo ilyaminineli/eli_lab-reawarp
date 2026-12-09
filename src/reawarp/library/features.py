@@ -98,7 +98,7 @@ class AudioAnalysisConfig:
     librosa_onset_fft_size: int = 2_048
     librosa_onset_hop_length: int = 512
     librosa_onset_lag: int = 1
-    librosa_onset_max_size: int = 1
+    librosa_onset_max_size: int = 3
     librosa_onset_detrend: bool = False
     librosa_onset_center: bool = True
     librosa_onset_reference: str = "local_max_filter"
@@ -165,6 +165,10 @@ class AudioAnalysisConfig:
             raise ValueError("unsupported librosa onset reference")
         if self.librosa_onset_aggregate != "numpy.mean":
             raise ValueError("unsupported librosa onset aggregation")
+        if self.librosa_onset_top_db != 80.0:
+            raise ValueError(
+                "librosa 0.10 compatibility currently requires the default 80 dB onset floor"
+            )
         fixed_policies = {
             "audio_reader_preference": "soundfile_then_wave_pcm",
             "audio_decode_dtype": "float32",
@@ -553,7 +557,6 @@ def analyze_audio_file(
                 detrend=config.librosa_onset_detrend,
                 center=config.librosa_onset_center,
                 aggregate={"numpy.mean": np.mean}[config.librosa_onset_aggregate],
-                top_db=config.librosa_onset_top_db,
                 n_mels=config.librosa_mel_n_mels,
                 fmin=config.librosa_mel_fmin_hz,
                 fmax=config.librosa_mel_fmax_hz,
