@@ -26,37 +26,51 @@ from reawarp.library.store import SampleLibrary
 from reawarp.samples.catalog import SAMPLE_ROOT
 
 
-def _working_set_bytes() -> int | None:
-    """Return the current Windows process working set without a new dependency."""
+def _process_memory_metrics() -> dict[str, int] | None:
+    """Return current Windows working-set and private-byte counters."""
     if os.name != "nt":
         return None
-    try:
-        import ctypes
-        from ctypes import wintypes
+    import ctypes
+    from ctypes import wintypes
 
-        class ProcessMemoryCounters(ctypes.Structure):
-            _fields_ = [
-                ("cb", wintypes.DWORD),
-                ("PageFaultCount", wintypes.DWORD),
-                ("PeakWorkingSetSize", ctypes.c_size_t),
-                ("WorkingSetSize", ctypes.c_size_t),
-                ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
-                ("QuotaPagedPoolUsage", ctypes.c_size_t),
-                ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
-                ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
-                ("PagefileUsage", ctypes.c_size_t),
-                ("PeakPagefileUsage", ctypes.c_size_t),
-            ]
+    class ProcessMemoryCountersEx(ctypes.Structure):
+        _fields_ = [
+            ("cb", wintypes.DWORD),
+            ("PageFaultCount", wintypes.DWORD),
+            ("PeakWorkingSetSize", ctypes.c_size_t),
+            ("WorkingSetSize", ctypes.c_size_t),
+            ("QuotaPeakPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+            ("PagefileUsage", ctypes.c_size_t),
+            ("PeakPagefileUsage", ctypes.c_size_t),
+            ("PrivateUsage", ctypes.c_size_t),
+        ]
 
-        counters = ProcessMemoryCounters()
-        counters.cb = ctypes.sizeof(counters)
-        process = ctypes.windll.kernel32.GetCurrentProcess()
-        ok = ctypes.windll.psapi.GetProcessMemoryInfo(
-            process, ctypes.byref(counters), counters.cb
-        )
-        return int(counters.WorkingSetSize) if ok else None
-    except (AttributeError, OSError, TypeError):
-        return None
+    kernel32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    psapi = ctypes.WinDLL("psapi", use_last_error=True)
+    kernel32.GetCurrentProcess.argtypes = []
+    kernel32.GetCurrentProcess.restype = wintypes.HANDLE
+    psapi.GetProcessMemoryInfo.argtypes = [
+        wintypes.HANDLE,
+        ctypes.POINTER(ProcessMemoryCountersEx),
+        wintypes.DWORD,
+    ]
+    psapi.GetProcessMemoryInfo.restype = wintypes.BOOL
+
+    counters = ProcessMemoryCountersEx()
+    counters.cb = ctypes.sizeof(counters)
+    process = kernel32.GetCurrentProcess()
+    if not psapi.GetProcessMemoryInfo(
+        process, ctypes.byref(counters), counters.cb
+    ):
+        error = ctypes.get_last_error()
+        raise ctypes.WinError(error)
+    return {
+        "working_set_bytes": int(counters.WorkingSetSize),
+        "private_bytes": int(counters.PrivateUsage),
+    }
 
 
 def _percentile(values: list[float], fraction: float) -> float:
@@ -83,14 +97,14 @@ def run_benchmark(
     if search_limit < 1:
         raise ValueError("search_limit must be positive")
 
-    before_working_set = _working_set_bytes()
+    before_memory = _process_memory_metrics()
     with tempfile.TemporaryDirectory(prefix="reawarp-m37-library-") as temporary:
         database = Path(temporary) / "library.sqlite3"
         with SampleLibrary(database) as library:
             started = time.perf_counter()
             indexing = library.index_sample_corpus(root)
             indexing_seconds = time.perf_counter() - started
-            after_index_working_set = _working_set_bytes()
+            after_index_memory = _process_memory_metrics()
 
             references = library.search(role=reference_role, limit=1)
             if not references:
@@ -132,7 +146,7 @@ def run_benchmark(
                 )
                 if item.exists()
             )
-            after_search_working_set = _working_set_bytes()
+            after_search_memory = _process_memory_metrics()
 
     output.parent.mkdir(parents=True, exist_ok=True)
     report: dict[str, Any] = {
@@ -180,11 +194,26 @@ def run_benchmark(
             "maximum_seconds": float(max(timings)),
         },
         "memory": {
-            "working_set_before_bytes": before_working_set,
-            "working_set_after_indexing_bytes": after_index_working_set,
-            "working_set_after_search_bytes": after_search_working_set,
+            "working_set_before_bytes": (
+                before_memory.get("working_set_bytes") if before_memory else None
+            ),
+            "working_set_after_indexing_bytes": (
+                after_index_memory.get("working_set_bytes") if after_index_memory else None
+            ),
+            "working_set_after_search_bytes": (
+                after_search_memory.get("working_set_bytes") if after_search_memory else None
+            ),
+            "private_bytes_before": (
+                before_memory.get("private_bytes") if before_memory else None
+            ),
+            "private_bytes_after_indexing": (
+                after_index_memory.get("private_bytes") if after_index_memory else None
+            ),
+            "private_bytes_after_search": (
+                after_search_memory.get("private_bytes") if after_search_memory else None
+            ),
             "measurement": (
-                "Windows process working set via GetProcessMemoryInfo; "
+                "Windows PROCESS_MEMORY_COUNTERS_EX via psapi.GetProcessMemoryInfo; "
                 "null on non-Windows platforms"
             ),
         },
