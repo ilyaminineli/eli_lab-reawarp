@@ -438,6 +438,8 @@ def test_library_evidence_formatter_explains_descriptor_proximity():
     assert "tempo: Δ 4.000 BPM" in text
     assert "config aaaaaaaaaaaa" in text
     assert "SOURCE IO" in text
+    assert "\n" in text
+    assert "\\n" not in text
     assert "soundfile 0.12.1" in text
     assert "scipy.signal.resample_poly 1.11.4" in text
 
