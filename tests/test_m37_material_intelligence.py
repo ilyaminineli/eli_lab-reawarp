@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 import wave
 from pathlib import Path
 from types import SimpleNamespace
@@ -535,3 +536,95 @@ def test_resample_provenance_records_selected_backend(tmp_path):
     }
     assert provenance["resampler_version"] is not None
     assert provenance["output_frames"] == len(audio)
+
+
+def test_optional_librosa_backend_uses_010_compatible_onset_signature(
+    tmp_path, monkeypatch
+):
+    source = _write_wave(tmp_path / "librosa-compatible.wav")
+    calls = {}
+
+    def hpss(audio, **kwargs):
+        calls["hpss"] = kwargs
+        return audio.copy(), (audio * 0.5).astype(np.float32)
+
+    # Match the public librosa 0.10 onset_strength signature: top_db is not
+    # an explicit parameter and any extra kwargs are forwarded to the feature
+    # function (melspectrogram), which would reject an unknown top_db keyword.
+    def onset_strength(
+        *,
+        y=None,
+        sr=22_050,
+        S=None,
+        lag=1,
+        max_size=1,
+        ref=None,
+        detrend=False,
+        center=True,
+        feature=None,
+        aggregate=None,
+        **kwargs,
+    ):
+        calls["onset_strength"] = {
+            "sr": sr,
+            "lag": lag,
+            "max_size": max_size,
+            "ref": ref,
+            "detrend": detrend,
+            "center": center,
+            "aggregate": aggregate,
+            "feature_kwargs": kwargs,
+        }
+        return np.ones(32, dtype=np.float32)
+
+    def onset_detect(
+        *,
+        y=None,
+        sr=22_050,
+        onset_envelope=None,
+        hop_length=512,
+        backtrack=False,
+        energy=None,
+        units="frames",
+        normalize=True,
+        sparse=True,
+        **kwargs,
+    ):
+        calls["onset_detect"] = {
+            "sr": sr,
+            "hop_length": hop_length,
+            "backtrack": backtrack,
+            "units": units,
+            "normalize": normalize,
+            "sparse": sparse,
+            "peak_pick": kwargs,
+        }
+        return np.asarray([2, 8], dtype=int)
+
+    fake_librosa = SimpleNamespace(
+        effects=SimpleNamespace(hpss=hpss),
+        onset=SimpleNamespace(
+            onset_strength=onset_strength,
+            onset_detect=onset_detect,
+        ),
+    )
+    monkeypatch.setitem(sys.modules, "librosa", fake_librosa)
+
+    _, features = feature_module.analyze_audio_file(source)
+    assert "librosa_hpss_onset" in features.analysis_backends
+    assert features.harmonic_rms is not None
+    assert features.percussive_rms is not None
+    assert features.librosa_onset_density is not None
+
+    hpss_kwargs = calls["hpss"]
+    assert hpss_kwargs["n_fft"] == 2_048
+    assert hpss_kwargs["hop_length"] == 512
+    onset_kwargs = calls["onset_strength"]
+    assert onset_kwargs["max_size"] == 3
+    assert onset_kwargs["ref"] is None
+    assert onset_kwargs["feature_kwargs"]["n_mels"] == 128
+    assert "top_db" not in onset_kwargs["feature_kwargs"]
+    detect_kwargs = calls["onset_detect"]
+    assert detect_kwargs["units"] == "frames"
+    assert detect_kwargs["peak_pick"]["pre_avg"] == 4
+    assert detect_kwargs["peak_pick"]["post_avg"] == 5
