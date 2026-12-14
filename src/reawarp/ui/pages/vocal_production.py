@@ -40,11 +40,14 @@ class VocalProductionPage(QWidget):
     developRequested = Signal(dict)
     acceptRevisionRequested = Signal(str, str)
     renderRequested = Signal()
+    auditionRequested = Signal()
+    stopAuditionRequested = Signal()
 
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self._session: VocalProductionSession | None = None
         self._busy = False
+        self._render_available = False
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -244,6 +247,14 @@ class VocalProductionPage(QWidget):
         self.render_button = QPushButton("RENDER / EXPORT REAWARP PROJECT…")
         self.render_button.clicked.connect(self.renderRequested.emit)
         render_layout.addWidget(self.render_button)
+        audition_row = QHBoxLayout()
+        self.audition_button = QPushButton("AUDITION LAST RENDER")
+        self.audition_button.clicked.connect(self.auditionRequested.emit)
+        self.stop_audition_button = QPushButton("STOP")
+        self.stop_audition_button.clicked.connect(self.stopAuditionRequested.emit)
+        audition_row.addWidget(self.audition_button)
+        audition_row.addWidget(self.stop_audition_button)
+        render_layout.addLayout(audition_row)
         self.render_status = QLabel("No render created.")
         self.render_status.setObjectName("muted")
         self.render_status.setWordWrap(True)
@@ -302,6 +313,7 @@ class VocalProductionPage(QWidget):
         self.confirm_revision.setChecked(False)
         self.revision_reason.clear()
         self.render_status.setText("No render created.")
+        self._render_available = False
 
         if session is None:
             self.source_title.setText("No HIRO source loaded")
@@ -414,6 +426,7 @@ class VocalProductionPage(QWidget):
         self._update_actions()
 
     def set_rendered(self, directory: str | Path) -> None:
+        self._render_available = True
         self.render_status.setText(f"EXPORTED  ·  {Path(directory).expanduser()}")
         self.status.setText("Render completed. The locked HIRO source and session remain unchanged.")
         self._update_actions()
@@ -480,6 +493,8 @@ class VocalProductionPage(QWidget):
         self.save_session_button.setEnabled(enabled and has_session)
         self.develop_button.setEnabled(enabled and has_session)
         self.render_button.setEnabled(enabled and has_accompaniment)
+        self.audition_button.setEnabled(enabled and self._render_available)
+        self.stop_audition_button.setEnabled(enabled and self._render_available)
         self.select_revision_button.setEnabled(enabled and has_session)
         self.accept_revision_button.setEnabled(
             enabled
