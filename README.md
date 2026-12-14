@@ -266,3 +266,11 @@ score.export_midi("output/hiro-vocal-score.mid")
 ```
 
 The adapter preserves exact beat timing, fractional MIDI pitches, Japanese lyric/phoneme annotations, vocal articulation, tempo/meter and section roles. Vocal events are symbolic and are not rendered through an instrument fallback; supply an explicit `voice_renderers={"vocal": ...}` callback to render an external voicebank print. See [HIRO vocal score interchange](docs/HIRO_SCORE_INTERCHANGE.md).
+
+
+Command-line import is also available after installing the package:
+
+```bash
+reawarp-import-hiro hiro-vocal-score.json --output output/hiro-vocal-score.reawarp.json
+reawarp-midi-export output/hiro-vocal-score.reawarp.json --output output/hiro-vocal-score.mid
+```
