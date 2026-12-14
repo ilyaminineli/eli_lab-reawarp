@@ -471,6 +471,20 @@ class Score:
             schema_version=int(data.get("schema_version", 1)),
         )
 
+    @classmethod
+    def from_hiro_interchange(cls, document: dict[str, Any]) -> "Score":
+        """Import a versioned Japanese vocal score exported by HIRO."""
+        from reawarp.score.hiro import score_from_hiro_interchange
+
+        return score_from_hiro_interchange(document)
+
+    @classmethod
+    def from_hiro_file(cls, path: str | Path) -> "Score":
+        """Load a HIRO interchange JSON file into the canonical Reawarp Score."""
+        from reawarp.score.hiro import load_hiro_interchange
+
+        return load_hiro_interchange(path)
+
     def save(self, path: str | Path) -> Path:
         output = Path(path).expanduser()
         output.parent.mkdir(parents=True, exist_ok=True)
