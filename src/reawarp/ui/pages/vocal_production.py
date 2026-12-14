@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 from collections import Counter
+import hashlib
+import json
 from pathlib import Path
 from typing import Any
 
@@ -306,7 +308,18 @@ class VocalProductionPage(QWidget):
         *,
         source_name: str | None = None,
     ) -> None:
+        previous_fingerprint = (
+            self._session.vocal_fingerprint if self._session is not None else None
+        )
         self._session = session
+        if (
+            session is not None
+            and previous_fingerprint is not None
+            and session.vocal_fingerprint != previous_fingerprint
+        ):
+            # Never carry a rendered print from an earlier phoneme/note alignment
+            # into a revised source session.
+            self.vocal_audio_path.clear()
         self.vocal_lane.setRowCount(0)
         self.accompaniment_layers.clear()
         self.revision_path.clear()
@@ -396,7 +409,17 @@ class VocalProductionPage(QWidget):
                     "source_vocal_fingerprint", session.vocal_fingerprint
                 )
             )
+            accompaniment_payload = json.dumps(
+                accompaniment.to_dict(),
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+            ).encode("utf-8")
+            accompaniment_fingerprint = hashlib.sha256(
+                accompaniment_payload
+            ).hexdigest()
             self.accompaniment_fingerprint.setText(
+                f"ACCOMPANIMENT SHA-256  {accompaniment_fingerprint}\n"
                 f"DEVELOPED AGAINST HIRO SOURCE  {source_fingerprint}"
             )
 
