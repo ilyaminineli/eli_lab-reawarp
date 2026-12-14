@@ -460,3 +460,47 @@ def test_hiro_melody_voice_id_does_not_mask_namespaced_reawarp_melody(
     assert "reawarp_melody" in result.stems
     assert "melody" not in result.stems
     assert result.performance["rendered_event_count"] == 1
+
+
+def test_hiro_production_page_exposes_locked_lane_and_revision_confirmation(
+    source_score: Score, generation_config: GenerationConfig
+):
+    import os
+
+    os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+    from PySide6.QtWidgets import QApplication
+
+    from reawarp.ui.pages.vocal_production import VocalProductionPage
+
+    application = QApplication.instance() or QApplication([])
+    page = VocalProductionPage()
+    session = VocalProductionSession.from_vocal_score(source_score)
+    page.set_session(session, source_name="fixture.hiro.json")
+
+    source_vocals = vocal_events(source_score)
+    assert page.vocal_lane.rowCount() == len(source_vocals)
+    assert page.vocal_lane.item(0, 4).text() == "a"
+    assert page.vocal_lane.item(1, 4).text() == "っ"
+    assert not page.vocal_lane.editTriggers()
+    assert "LOCKED HIRO LANE" in page.lane_state.text()
+    assert session.vocal_fingerprint in page.fingerprint.text()
+    assert "NO SOURCE REVISION ACCEPTED" in page.revision_status.text()
+    assert not page.develop_button.isEnabled() is False
+
+    page.revision_path.setText("revised.hiro.json")
+    assert not page.accept_revision_button.isEnabled()
+    page.confirm_revision.setChecked(True)
+    assert page.accept_revision_button.isEnabled()
+
+    developed = session.with_accompaniment(
+        config=generation_config,
+        seed=7318,
+        counterline_policy="answer_gaps",
+    )
+    page.set_session(developed, source_name="fixture.hiro.json")
+    assert page.accompaniment_layers.count() > 0
+    assert page.render_button.isEnabled()
+    assert "ANSWER GAPS" in page.layer_summary.text()
+    assert not page.audition_button.isEnabled()
+    page.close()
+    application.processEvents()
