@@ -40,7 +40,7 @@ Open **CREATE → HIRO Production** in the existing Reawarp desktop application.
 4. **Accept a deliberate vocal revision** only after selecting a new HIRO interchange export and checking the explicit source-replacement confirmation. Accepting the revision records its parent fingerprint and reason, then invalidates the old accompaniment. The new session must be saved as a new file so the previous source session is not overwritten.
 5. **Render / export** the combined project. Optionally attach the matching UTAU/OpenUtau vocal WAV. The WAV must match the configured session sample rate; Reawarp does not resample or time-stretch it. Use **AUDITION LAST RENDER** to listen through Reawarp's shared audio player.
 
-The rendered project is exported to the chosen folder and does not silently replace the active Reawarp project. The symbolic vocal score, including Japanese lyric/phoneme metadata, remains in the exported Score/MIDI alongside the separate vocal audio stem when one is supplied.
+The rendered project is exported to a new uniquely named `HIRO_Reawarp_Export` subfolder inside the chosen parent folder (a numeric suffix is added when needed), so earlier exports are not overwritten. It does not silently replace the active Reawarp project. The symbolic vocal score, including Japanese lyric/phoneme metadata, remains in the exported Score/MIDI alongside the separate vocal audio stem when one is supplied.
 
 ## Workflow
 
