@@ -32,7 +32,7 @@ def test_performance_is_mounted_as_an_additional_workspace_without_replacing_exi
     _app()
     window = MainWindow()
 
-    assert window.workspace_stack.count() == 13
+    assert window.workspace_stack.count() == 14
     assert window.workspace_stack.widget(10) is window.performance_page
     assert window._workspace_info[10][0] == "AUTONOMOUS PERFORMANCE"
     assert window.performance_page.start_button.isEnabled() is True
@@ -40,6 +40,8 @@ def test_performance_is_mounted_as_an_additional_workspace_without_replacing_exi
     assert "develop_phrase@1" in window._performance_operation_registry.available_operations()
     assert window.workspace_stack.widget(11) is window.break_listening_lab
     assert window.workspace_stack.widget(12) is window.rhythm_rupture_page
+    assert window.workspace_stack.widget(13) is window.vocal_production_page
+    assert window._workspace_info[13][0] == "HIRO VOCAL PRODUCTION"
 
     window._set_workspace(10)
     assert window.workspace_stack.currentWidget() is window.performance_page
