@@ -128,6 +128,8 @@ def test_hiro_interchange_import_maps_exact_score_time_and_vocal_metadata():
     assert first.parameters["section_name"] == "Verse 1"
     assert first.parameters["section_family"] == "verse"
     assert first.parameters["section_role"] == "verse"
+    assert first.parameters["vocal_role"] == "lead_vocal"
+    assert first.parameters["vocal_language"] == "ja"
     assert geminate.onset_beats == Fraction(1, 2)
     assert geminate.duration_beats == Fraction(3, 8)
     assert geminate.articulation == "staccato"
@@ -171,6 +173,24 @@ def test_vocal_lyric_metadata_survives_reawarp_midi_round_trip(tmp_path):
     assert [event.parameters["phoneme"] for event in events] == ["a", "っ"]
     assert [event.pitch for event in events] == [60.5, 60.0]
     assert vocal_voice_ids(restored) == ("vocal",)
+
+
+def test_hiro_import_cli_writes_a_native_reawarp_score(tmp_path, monkeypatch):
+    from reawarp.cli_hiro import main
+
+    source = tmp_path / "hiro.json"
+    output = tmp_path / "reawarp.json"
+    source.write_text(json.dumps(hiro_document(), ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(
+        "sys.argv",
+        ["reawarp-import-hiro", str(source), "--output", str(output)],
+    )
+
+    main()
+    imported = Score.load(output)
+
+    assert len(vocal_events(imported)) == 2
+    assert imported.metadata["source_application"] == "hiro-ust"
 
 
 def test_vocal_events_are_not_sent_to_generic_instrument_fallback():
