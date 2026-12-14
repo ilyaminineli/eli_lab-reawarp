@@ -170,6 +170,7 @@ def score_from_hiro_interchange(document: Mapping[str, Any]) -> Score:
             }
         )
 
+    voices_by_id = {voice["voice_id"]: voice for voice in voices}
     raw_events = document.get("events")
     if not isinstance(raw_events, list):
         raise ValueError("HIRO events must be a list")
@@ -194,6 +195,8 @@ def score_from_hiro_interchange(document: Mapping[str, Any]) -> Score:
         parameters["event_domain"] = "vocal"
         parameters["source_application"] = "hiro-ust"
         parameters.setdefault("source_event_id", event_id)
+        parameters.setdefault("vocal_role", voices_by_id[voice_id]["role"])
+        parameters.setdefault("vocal_language", voices_by_id[voice_id]["language"])
 
         section_index = parameters.get("section_index")
         if section_index is not None:
