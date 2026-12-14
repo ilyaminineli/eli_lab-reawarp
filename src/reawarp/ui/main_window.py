@@ -1069,6 +1069,7 @@ class MainWindow(QMainWindow):
             "_fx_worker",
             "_fx_variation_worker",
             "_performance_worker",
+            "_vocal_worker",
         )
         return (
             any(getattr(self, name, None) is not None for name in worker_names)
