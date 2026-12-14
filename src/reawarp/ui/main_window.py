@@ -768,7 +768,7 @@ class MainWindow(QMainWindow):
             session, source_name=self._vocal_source_name
         )
         self.vocal_production_page.set_status(
-            "HIRO source imported and locked. Save a session before developing accompaniment."
+            "HIRO source imported and locked. Develop accompaniment or save a session to preserve this state."
         )
         self._update_project_context()
         self.statusBar().showMessage("HIRO source imported; vocal alignment is locked.", 8000)
@@ -828,7 +828,7 @@ class MainWindow(QMainWindow):
 
     def _hiro_develop_requested(self, options: dict[str, Any]) -> None:
         """Develop an accompaniment candidate on a worker using the locked HIRO snapshot."""
-        if self._vocal_session is None or self._vocal_worker is not None:
+        if self._vocal_session is None or self._performance_operation_in_progress():
             return
         source_session = self._vocal_session
         try:
@@ -887,6 +887,7 @@ class MainWindow(QMainWindow):
         self.vocal_production_page.set_session(
             result, source_name=self._vocal_source_name
         )
+        self.vocal_production_page.set_busy(False)
         self.vocal_production_page.set_status(
             "Accompaniment developed. The original HIRO events and phoneme alignment are unchanged."
         )
@@ -936,7 +937,7 @@ class MainWindow(QMainWindow):
         if (
             self._vocal_session is None
             or not self._vocal_session.has_accompaniment
-            or self._vocal_worker is not None
+            or self._performance_operation_in_progress()
         ):
             return
         default_parent = Path.cwd() / "output"
