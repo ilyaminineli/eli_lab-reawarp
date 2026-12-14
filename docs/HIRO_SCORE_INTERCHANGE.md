@@ -42,3 +42,15 @@ The callback receives the same `ScheduledScoreEvent` and automation control bus 
 - HIRO sections are annotations, not Reawarp orchestration plans. They remain metadata; section references are added to vocal event parameters so Reawarp's existing role/section-aware control systems can address them.
 - HIRO lyric and phoneme fields are never passed to Reawarp's melodic generator or rewritten during import.
 - Rendering is opt-in for vocals. Symbolic notes remain available for arrangement and MIDI export even without rendered audio.
+
+
+## Command-line workflow
+
+Install Reawarp in editable mode, then import the HIRO JSON and optionally export the resulting canonical Score as MIDI:
+
+```bash
+reawarp-import-hiro hiro-vocal-score.json --output output/vocal.reawarp.json
+reawarp-midi-export output/vocal.reawarp.json --output output/vocal.mid
+```
+
+The native Reawarp JSON retains all voice-event parameters and the HIRO provenance block. The MIDI file includes Reawarp event metadata so the Japanese lyric/phoneme fields remain recoverable when re-imported into Reawarp.
