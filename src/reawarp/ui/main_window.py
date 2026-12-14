@@ -196,6 +196,8 @@ from reawarp.ui.pages.attention_map import AttentionMapPage
 from reawarp.ui.pages.sound_object_editor import SoundObjectEditorPage
 from reawarp.ui.pages.arrangement_editor import ArrangementEditorPage
 from reawarp.ui.pages.composition_intent import CompositionIntentEditor
+from reawarp.ui.pages.vocal_production import VocalProductionPage
+from reawarp.vocal_production import VocalProductionSession
 from reawarp.ui.navigation import WorkspaceNavigator
 from reawarp.ui.theme import APP_STYLE
 from reawarp.ui.widgets.audio_preview import AudioPreview
@@ -220,6 +222,11 @@ class MainWindow(QMainWindow):
         self._break_audio: np.ndarray | None = None
         self._worker: CancellableRenderWorker | None = None
         self._export_worker: CancellableRenderWorker | None = None
+        self._vocal_worker: CancellableRenderWorker | None = None
+        self._vocal_session: VocalProductionSession | None = None
+        self._vocal_session_path: Path | None = None
+        self._vocal_source_name: str | None = None
+        self._vocal_rendered_project: ReawarpProject | None = None
         self._m44_rhythm_registry = RhythmEvolutionRegistry()
         self._m44_break_registry = BreakEvolutionRegistry()
         self._m44_provider_status = register_chemistry_m44_providers(
@@ -535,6 +542,32 @@ class MainWindow(QMainWindow):
             self._performance_operation_registry.available_operations(),
         )
 
+        self.vocal_production_page = VocalProductionPage(self)
+        self.vocal_production_page.importHiroRequested.connect(
+            self._hiro_import_requested
+        )
+        self.vocal_production_page.loadSessionRequested.connect(
+            self._hiro_load_session_requested
+        )
+        self.vocal_production_page.saveSessionRequested.connect(
+            self._hiro_save_session_requested
+        )
+        self.vocal_production_page.developRequested.connect(
+            self._hiro_develop_requested
+        )
+        self.vocal_production_page.acceptRevisionRequested.connect(
+            self._hiro_accept_revision_requested
+        )
+        self.vocal_production_page.renderRequested.connect(
+            self._hiro_render_requested
+        )
+        self.vocal_production_page.auditionRequested.connect(
+            self._hiro_audition_requested
+        )
+        self.vocal_production_page.stopAuditionRequested.connect(
+            self._hiro_stop_audition_requested
+        )
+
         self.workspace_stack = QStackedWidget()
         # Keep the historical attribute as a small compatibility bridge for
         # code/tests that query the number of workspace pages.
@@ -553,6 +586,7 @@ class MainWindow(QMainWindow):
             self.performance_page,
             self.break_listening_lab,
             self.rhythm_rupture_page,
+            self.vocal_production_page,
         ):
             self.workspace_stack.addWidget(workspace)
 
@@ -603,6 +637,10 @@ class MainWindow(QMainWindow):
                 "RHYTHM & RUPTURE",
                 "Explore polymetric phase weave and phrase-scale rupture with deterministic Score-native before/after audition.",
             ),
+            (
+                "HIRO VOCAL PRODUCTION",
+                "Develop Reawarp accompaniment around a locked Japanese vocal composition and its phoneme alignment.",
+            ),
         ]
         self.navigator = WorkspaceNavigator(
             [
@@ -610,6 +648,7 @@ class MainWindow(QMainWindow):
                     ("Generator", "Create a connected composition from rhythm, form and source material.", 0),
                     ("Variations", "Generate and compare alternate versions.", 5),
                     ("Arrangement", "Assemble phrases and finish the track.", 9),
+                    ("HIRO Production", "Develop accompaniment around an immutable Japanese vocal source.", 13),
                 ]),
                 ("EDIT", [
                     ("Phrase Workbench", "Develop and compare Score-native phrases.", 6),
@@ -687,15 +726,315 @@ class MainWindow(QMainWindow):
             self.performance_page.set_source_available(
                 self.project is not None)
         if self.project is None:
-            self.project_context.setText(
-                "NO COMPOSITION  ·  Generate a project to connect the production workspaces."
-            )
+            if self._vocal_session is not None:
+                self.project_context.setText(
+                    f"HIRO SESSION READY  ·  {len(self._vocal_session.vocal_score.events)} VOCAL EVENTS  ·  "
+                    f"SOURCE {self._vocal_session.vocal_fingerprint[:12]}"
+                )
+            else:
+                self.project_context.setText(
+                    "NO COMPOSITION  ·  Generate a project or import a HIRO source."
+                )
             return
         self.project_context.setText(
             f"PROJECT READY  ·  {self.project.duration:.1f} s  ·  "
             f"{len(self.project.stems)} STEMS  ·  {self.project.sample_rate:,} Hz  ·  "
             f"SEED {self.project.config.seed}"
         )
+
+
+    def _hiro_import_requested(self) -> None:
+        """Import a HIRO interchange file without modifying its vocal events."""
+        if self._vocal_worker is not None:
+            return
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            "Import HIRO vocal composition",
+            "",
+            "HIRO interchange JSON (*.json);;JSON files (*.json)",
+        )
+        if not path:
+            return
+        try:
+            session = VocalProductionSession.from_hiro_file(path)
+        except Exception as exc:
+            self.vocal_production_page.set_error(str(exc))
+            return
+        self._vocal_session = session
+        self._vocal_session_path = None
+        self._vocal_source_name = Path(path).name
+        self._vocal_rendered_project = None
+        self.vocal_production_page.set_session(
+            session, source_name=self._vocal_source_name
+        )
+        self.vocal_production_page.set_status(
+            "HIRO source imported and locked. Save a session before developing accompaniment."
+        )
+        self._update_project_context()
+        self.statusBar().showMessage("HIRO source imported; vocal alignment is locked.", 8000)
+
+    def _hiro_load_session_requested(self) -> None:
+        """Load a persisted two-layer HIRO/Reawarp production session."""
+        if self._vocal_worker is not None:
+            return
+        path, _ = QFileDialog.getOpenFileName(
+            self,
+            "Load HIRO vocal production session",
+            "",
+            "Vocal production sessions (*.vocal-session.json *.json);;JSON files (*.json)",
+        )
+        if not path:
+            return
+        try:
+            session = VocalProductionSession.load(path)
+        except Exception as exc:
+            self.vocal_production_page.set_error(str(exc))
+            return
+        self._vocal_session = session
+        self._vocal_session_path = Path(path)
+        self._vocal_source_name = Path(path).name
+        self._vocal_rendered_project = None
+        self.vocal_production_page.set_session(
+            session, source_name=self._vocal_source_name
+        )
+        self._update_project_context()
+        self.statusBar().showMessage("HIRO production session loaded.", 8000)
+
+    def _hiro_save_session_requested(self) -> None:
+        """Save the current source lock and accompaniment as a versioned session."""
+        if self._vocal_session is None or self._vocal_worker is not None:
+            return
+        suggested = (
+            str(self._vocal_session_path)
+            if self._vocal_session_path is not None
+            else str(Path.cwd() / "hiro.vocal-session.json")
+        )
+        path, _ = QFileDialog.getSaveFileName(
+            self,
+            "Save HIRO vocal production session",
+            suggested,
+            "Vocal production sessions (*.vocal-session.json);;JSON files (*.json)",
+        )
+        if not path:
+            return
+        try:
+            saved = self._vocal_session.save(path)
+        except Exception as exc:
+            self.vocal_production_page.set_error(str(exc))
+            return
+        self._vocal_session_path = saved
+        self.vocal_production_page.set_status(f"Session saved: {saved}")
+        self.statusBar().showMessage(f"HIRO session saved: {saved}", 8000)
+
+    def _hiro_develop_requested(self, options: dict[str, Any]) -> None:
+        """Develop an accompaniment candidate on a worker using the locked HIRO snapshot."""
+        if self._vocal_session is None or self._vocal_worker is not None:
+            return
+        source_session = self._vocal_session
+        try:
+            generation_config = self._read_config(preserve_break_source=True)
+        except Exception as exc:
+            self.vocal_production_page.set_error(
+                f"Could not read the current Reawarp generation setup: {exc}"
+            )
+            return
+
+        def operation(cancel_event):
+            if cancel_event.is_set():
+                raise RuntimeError("HIRO accompaniment development cancelled")
+            result = source_session.with_accompaniment(
+                config=generation_config,
+                seed=options.get("seed", 7318),
+                regenerate=options.get("regenerate"),
+                counterline_policy=str(
+                    options.get("counterline_policy", "answer_gaps")
+                ),
+            )
+            if cancel_event.is_set():
+                raise RuntimeError("HIRO accompaniment development cancelled")
+            return result
+
+        worker = CancellableRenderWorker(operation)
+        worker.signals.finished.connect(self._hiro_development_finished)
+        worker.signals.error.connect(self._hiro_operation_failed)
+        self._vocal_worker = worker
+        self.vocal_production_page.set_busy(
+            True,
+            "Reawarp is developing a detached accompaniment candidate. The HIRO source remains locked.",
+        )
+        self.statusBar().showMessage("Developing HIRO accompaniment offline…", 12000)
+        QThreadPool.globalInstance().start(worker)
+
+    def _hiro_development_finished(self, result: object) -> None:
+        self._vocal_worker = None
+        if not isinstance(result, VocalProductionSession):
+            self.vocal_production_page.set_busy(False)
+            self.vocal_production_page.set_error(
+                "Vocal production returned an unexpected session."
+            )
+            return
+        if (
+            self._vocal_session is None
+            or result.vocal_fingerprint != self._vocal_session.vocal_fingerprint
+        ):
+            self.vocal_production_page.set_busy(False)
+            self.vocal_production_page.set_status(
+                "Stale accompaniment candidate discarded because the active HIRO source changed."
+            )
+            return
+        self._vocal_session = result
+        self._vocal_rendered_project = None
+        self.vocal_production_page.set_session(
+            result, source_name=self._vocal_source_name
+        )
+        self.vocal_production_page.set_status(
+            "Accompaniment developed. The original HIRO events and phoneme alignment are unchanged."
+        )
+        if self._vocal_session_path is not None:
+            try:
+                result.save(self._vocal_session_path)
+            except Exception as exc:
+                self.vocal_production_page.set_status(
+                    f"Accompaniment developed but session auto-save failed: {exc}"
+                )
+        self._update_project_context()
+        self.statusBar().showMessage("HIRO accompaniment developed.", 8000)
+
+    def _hiro_accept_revision_requested(self, path: str, reason: str) -> None:
+        """Accept a revised HIRO source only after the page's explicit confirmation gate."""
+        if self._vocal_session is None or self._vocal_worker is not None:
+            return
+        try:
+            revised_import = VocalProductionSession.from_hiro_file(path)
+            revised_session = self._vocal_session.accept_vocal_revision(
+                revised_import.vocal_score,
+                confirm_vocal_edit=True,
+                reason=reason,
+            )
+        except Exception as exc:
+            self.vocal_production_page.set_error(str(exc))
+            return
+        self._vocal_session = revised_session
+        # A deliberate revision starts a new session lineage. Do not silently
+        # overwrite the previous saved session or its audit trail.
+        self._vocal_session_path = None
+        self._vocal_source_name = Path(path).name
+        self._vocal_rendered_project = None
+        self.vocal_production_page.set_session(
+            revised_session, source_name=self._vocal_source_name
+        )
+        self.vocal_production_page.set_status(
+            "Revision accepted. Previous accompaniment was invalidated; develop a new arrangement for this vocal fingerprint."
+        )
+        self._update_project_context()
+        self.statusBar().showMessage(
+            "HIRO revision accepted; previous accompaniment invalidated.", 10000
+        )
+
+    def _hiro_render_requested(self) -> None:
+        """Render a snapshot of the current session without replacing the active project."""
+        if (
+            self._vocal_session is None
+            or not self._vocal_session.has_accompaniment
+            or self._vocal_worker is not None
+        ):
+            return
+        default_parent = Path.cwd() / "output"
+        default_parent.mkdir(parents=True, exist_ok=True)
+        destination = QFileDialog.getExistingDirectory(
+            self,
+            "Choose a folder for the HIRO / Reawarp render",
+            str(default_parent),
+        )
+        if not destination:
+            return
+        source_session = self._vocal_session
+        source_fingerprint = source_session.vocal_fingerprint
+        vocal_audio_path = self.vocal_production_page.vocal_audio_file()
+
+        def operation(cancel_event):
+            if cancel_event.is_set():
+                raise RuntimeError("HIRO render cancelled")
+            project = source_session.render_project(
+                destination,
+                vocal_audio_path=vocal_audio_path,
+            )
+            if cancel_event.is_set():
+                raise RuntimeError("HIRO render cancelled")
+            return {
+                "project": project,
+                "destination": destination,
+                "source_fingerprint": source_fingerprint,
+            }
+
+        worker = CancellableRenderWorker(operation)
+        worker.signals.finished.connect(self._hiro_render_finished)
+        worker.signals.error.connect(self._hiro_operation_failed)
+        self._vocal_worker = worker
+        self.vocal_production_page.set_busy(
+            True,
+            "Rendering Reawarp accompaniment and preserving the HIRO symbolic vocal lane…",
+        )
+        self.statusBar().showMessage("Rendering HIRO vocal production…", 12000)
+        QThreadPool.globalInstance().start(worker)
+
+    def _hiro_render_finished(self, result: object) -> None:
+        self._vocal_worker = None
+        if not isinstance(result, dict) or not isinstance(
+            result.get("project"), ReawarpProject
+        ):
+            self.vocal_production_page.set_busy(False)
+            self.vocal_production_page.set_error(
+                "Vocal production render returned an unexpected project."
+            )
+            return
+        if (
+            self._vocal_session is None
+            or result.get("source_fingerprint") != self._vocal_session.vocal_fingerprint
+        ):
+            self.vocal_production_page.set_busy(False)
+            self.vocal_production_page.set_status(
+                "Render completed from an earlier source snapshot; it was not attached to the current session."
+            )
+            return
+        self._vocal_rendered_project = result["project"]
+        self.vocal_production_page.set_busy(False)
+        self.vocal_production_page.set_rendered(result["destination"])
+        self.statusBar().showMessage(
+            f"HIRO / Reawarp project exported to {result['destination']}", 10000
+        )
+
+    def _hiro_operation_failed(self, message: str) -> None:
+        self._vocal_worker = None
+        self.vocal_production_page.set_busy(False)
+        if str(message).startswith("CANCELLED"):
+            self.vocal_production_page.set_status(str(message))
+        else:
+            self.vocal_production_page.set_error(str(message))
+
+    def _hiro_audition_requested(self) -> None:
+        """Audition the last HIRO render through Reawarp's shared audio player."""
+        if self._vocal_rendered_project is None:
+            return
+        try:
+            audio = project_audio(self._vocal_rendered_project)
+            self.player.start(
+                audio,
+                self._vocal_rendered_project.sample_rate,
+                device=self.output_device.currentData(),
+            )
+            self.vocal_production_page.set_status(
+                "Auditioning the last HIRO / Reawarp render through the shared Reawarp audio player."
+            )
+        except Exception as exc:
+            self.vocal_production_page.set_error(
+                f"Could not audition the rendered project: {exc}"
+            )
+
+    def _hiro_stop_audition_requested(self) -> None:
+        self.player.stop()
+        self._playback_stopped()
+        self.vocal_production_page.set_status("HIRO render audition stopped.")
 
     def register_performance_policy_provider(self, provider: Any) -> None:
         """Register a chemistry-owned policy implementation before session start."""
@@ -2054,6 +2393,7 @@ class MainWindow(QMainWindow):
         workers = (
             self._worker,
             self._export_worker,
+            self._vocal_worker,
             self._variation_batch_worker,
             self._variation_compare_worker,
             self._fx_worker,
@@ -2070,6 +2410,7 @@ class MainWindow(QMainWindow):
         pool.waitForDone(-1)
         self._worker = None
         self._export_worker = None
+        self._vocal_worker = None
         self._variation_batch_worker = None
         self._variation_compare_worker = None
         self._fx_worker = None
