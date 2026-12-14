@@ -27,10 +27,10 @@ The bass anchor follows the imported meter and section boundaries. Generated amb
 
 Install the desktop and MIDI capabilities:
 
-\`\`\`bash
+```bash
 python -m pip install -e ".[audio,m4,midi]"
 reawarp-gui
-\`\`\`
+```
 
 Open **CREATE → HIRO Production** in the existing Reawarp desktop application.
 
