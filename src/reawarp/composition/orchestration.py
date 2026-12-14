@@ -452,7 +452,7 @@ def build_transition_plan(
 ) -> tuple[TransitionGesture, ...]:
     """Convert phrase grammar gestures into bounded section-end windows."""
     directives = {int(item.index): item for item in phrase_directives}
-    bar_seconds = 240.0 / float(composition_plan.bpm)
+    bar_seconds = 60.0 * float(getattr(composition_plan, "beats_per_bar", 4.0)) / float(composition_plan.bpm)
     plans = []
     for index, section in enumerate(composition_plan.sections[:-1]):
         following = composition_plan.sections[index + 1]

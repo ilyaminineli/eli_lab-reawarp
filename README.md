@@ -265,7 +265,7 @@ score.save("output/hiro-vocal-score.reawarp.json")
 score.export_midi("output/hiro-vocal-score.mid")
 ```
 
-The adapter preserves exact beat timing, fractional MIDI pitches, Japanese lyric/phoneme annotations, vocal articulation, tempo/meter and section roles. Vocal events are symbolic and are not rendered through an instrument fallback; supply an explicit `voice_renderers={"vocal": ...}` callback to render an external voicebank print. See [HIRO vocal score interchange](docs/HIRO_SCORE_INTERCHANGE.md).
+The adapter preserves exact beat timing, fractional MIDI pitches, Japanese lyric/phoneme annotations, vocal articulation, tempo/meter and section roles. Vocal events are symbolic and are not rendered through an instrument fallback; supply an explicit vocal renderer callback only when you deliberately want an external renderer to handle a vocal voice ID. See [HIRO vocal score interchange](docs/HIRO_SCORE_INTERCHANGE.md).
 
 
 Command-line import is also available after installing the package:
@@ -274,3 +274,15 @@ Command-line import is also available after installing the package:
 reawarp-import-hiro hiro-vocal-score.json --output output/hiro-vocal-score.reawarp.json
 reawarp-midi-export output/hiro-vocal-score.reawarp.json --output output/hiro-vocal-score.mid
 ```
+
+## HIRO vocal production workflow
+
+Build a Reawarp arrangement around the immutable HIRO vocal source, revise accompaniment independently, then combine the layers for rendering:
+
+```bash
+reawarp-vocal-production create hiro-vocal-score.json --session song.vocal-session.json
+reawarp-vocal-production develop song.vocal-session.json --output song.developed.vocal-session.json --seed 7318 --counterline answer_gaps
+reawarp-vocal-production render song.developed.vocal-session.json --output-dir output/song --vocal-audio rendered-vocals.wav
+```
+
+The session fingerprints the imported vocal events and their beat/tempo/meter context. Accompaniment candidates are stored separately; only an explicit `revise --confirm-vocal-edit` operation accepts a changed HIRO export and invalidates the previous arrangement. External UTAU/OpenUtau prints remain a separate, sample-aligned WAV stem; Reawarp does not synthesize voicebanks. See [HIRO vocal production](docs/HIRO_VOCAL_PRODUCTION.md) for the full workflow and fidelity boundaries.

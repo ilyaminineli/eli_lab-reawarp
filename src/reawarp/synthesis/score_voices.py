@@ -335,6 +335,46 @@ def _melody_renderer(config: GenerationConfig) -> ScoreVoiceRenderer:
     return render
 
 
+def _bass_renderer(config: GenerationConfig) -> ScoreVoiceRenderer:
+    """Render a low-register bass note with a dedicated subtractive voice."""
+    def render(
+        scheduled: ScheduledScoreEvent,
+        sample_rate: int,
+        controls: AutomationControlBus,
+    ) -> np.ndarray:
+        event = scheduled.event
+        frequency = event.frequency_hz
+        if frequency is None and event.pitch is not None:
+            frequency = 440.0 * (2.0 ** ((float(event.pitch) - 69.0) / 12.0))
+        if frequency is None or float(frequency) <= 0:
+            raise ValueError(
+                f"bass event {event.event_id!r} needs a positive frequency"
+            )
+        duration = scheduled.duration_frames / float(sample_rate)
+        rng = _event_rng(event, config.seed, "bass")
+        brightness = float(np.clip(
+            event.parameters.get("brightness", 0.24), 0.0, 1.0
+        ))
+        instability = float(np.clip(
+            event.parameters.get("instability", 0.12), 0.0, 1.0
+        ))
+        audio = render_subtractive_note(
+            float(frequency), sample_rate, rng,
+            duration=max(0.01, duration),
+            velocity=1.0,
+            profile="thin_bass",
+            brightness=brightness,
+            instability=instability,
+            attack_seconds=0.008,
+            decay_seconds=0.22,
+            release_seconds=0.08,
+        )
+        audio = _fit_frames(audio, scheduled.duration_frames)
+        return _apply_musical_controls(audio, scheduled, sample_rate, controls)
+
+    return render
+
+
 def _percussion_renderer(
     role: str,
     config: GenerationConfig,
@@ -482,6 +522,7 @@ def build_production_voice_renderers(
     renderers: dict[str, ScoreVoiceRenderer] = {}
     if config.include_melody:
         renderers["melody"] = _melody_renderer(config)
+    renderers["bass"] = _bass_renderer(config)
     for role, configured, catalogue, choices in (
         ("kick", config.kick_profile, KICK_PROFILES, AUTO_KICK_PROFILES),
         ("snare", config.snare_profile, SNARE_PROFILES, AUTO_SNARE_PROFILES),

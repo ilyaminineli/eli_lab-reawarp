@@ -22,6 +22,7 @@ from reawarp.samples.io import read_sample
 from reawarp.samples.selection import select_sample_variant
 from reawarp.score.events import MusicalEvent
 from reawarp.score.model import Score
+from reawarp.score.hiro import vocal_voice_ids
 from reawarp.score.render import ScheduledScoreEvent, ScoreVoiceRenderer
 from reawarp.score.timeline import RenderTimeline
 from reawarp.transforms.analysis import auto_slice
@@ -269,7 +270,10 @@ def _select_bank_variants(
         current_index = 0
         selection_cache: dict[tuple[int, int], int] = {}
         role_events = sorted(
-            (event for event in triggers if event.voice_id == role),
+            (
+                event for event in triggers
+                if event.parameters.get("reawarp_voice_role", event.voice_id) == role
+            ),
             key=lambda item: (item.onset_beats, item.event_id),
         )
         for event in role_events:
@@ -443,7 +447,8 @@ def prepare_score_sample_renderers(
         for role in percussion_roles
         if source_mode != "synth"
         and any(
-            event.voice_id == role and event.kind == "hit" for event in score.events
+            event.parameters.get("reawarp_voice_role", event.voice_id) == role
+            and event.kind == "hit" for event in score.events
         )
         and _bank_entries(config, role)
     ]
@@ -453,7 +458,8 @@ def prepare_score_sample_renderers(
     percussion_events = [
         event
         for event in score.events
-        if event.kind == "hit" and event.voice_id in active_roles
+        if event.kind == "hit"
+        and event.parameters.get("reawarp_voice_role", event.voice_id) in active_roles
     ]
     selected, switch_history = (
         _select_bank_variants(
@@ -520,7 +526,7 @@ def prepare_score_sample_renderers(
         }
 
     for event in score.events:
-        role = event.voice_id
+        role = str(event.parameters.get("reawarp_voice_role", event.voice_id))
         if event.kind == "trigger" and (
             "sample" in event.tags
             or event.articulation in generated_trigger_articulations
@@ -595,7 +601,7 @@ def prepare_score_sample_renderers(
         sample_triggers.append(
             MusicalEvent(
                 event_id=f"sample-trigger-{event.event_id}",
-                voice_id=role,
+                voice_id=event.voice_id,
                 onset_beats=event.onset_beats,
                 duration_beats=trigger_duration,
                 kind="trigger",
@@ -619,7 +625,8 @@ def prepare_score_sample_renderers(
         (
             event
             for event in score.events
-            if event.kind == "hit" and event.voice_id == "break"
+            if event.kind == "hit"
+            and event.parameters.get("reawarp_voice_role", event.voice_id) == "break"
         ),
         key=lambda item: (item.onset_beats, item.event_id),
     )
@@ -628,6 +635,17 @@ def prepare_score_sample_renderers(
         break_audio, slice_ranges, break_manifest = break_prepared
         manifest["break"] = break_manifest
         break_triggers = []
+        vocal_ids = set(vocal_voice_ids(score))
+        vocal_namespace = str(
+            score.metadata.get("vocal_production", {}).get(
+                "instrument_voice_namespace", "reawarp_"
+            )
+        )
+        break_trigger_voice_id = (
+            f"{vocal_namespace}sample_break"
+            if f"{vocal_namespace}sample_break" in vocal_ids
+            else "sample_break"
+        )
         for index, event in enumerate(break_events):
             if f"sample-break-{event.event_id}" in existing_generated_triggers:
                 continue
@@ -643,10 +661,10 @@ def prepare_score_sample_renderers(
             bar_length_frames = max(1, bar_end_frame - bar_start_frame)
             source_bars = max(
                 1, int(round(len(break_audio) / bar_length_frames)))
-            step = int(
-                event.parameters.get("step", round(
-                    float(event.onset_beats) * 4.0))
+            grid_step = (
+                event.onset_beats * 16 / score.meter_map.at(event.onset_beats).bar_length_beats
             )
+            step = int(event.parameters.get("step", round(float(grid_step))))
             source_slot = ((step // 16) % source_bars) * 16 + (step % 16)
             slice_index = min(
                 len(slice_ranges) - 1,
@@ -676,7 +694,7 @@ def prepare_score_sample_renderers(
             break_triggers.append(
                 MusicalEvent(
                     event_id=f"sample-break-{event.event_id}",
-                    voice_id="sample_break",
+                    voice_id=break_trigger_voice_id,
                     onset_beats=event.onset_beats,
                     duration_beats=duration_beats,
                     kind="trigger",

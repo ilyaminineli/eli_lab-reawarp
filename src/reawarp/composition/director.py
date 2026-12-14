@@ -55,6 +55,7 @@ class CompositionPlan:
     sections: tuple[SectionPlan, ...]
     pattern_family: str
     pattern_relationship: str
+    beats_per_bar: float = 4.0
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -66,6 +67,7 @@ class CompositionPlan:
             "source_structure": self.source_structure,
             "pattern_family": self.pattern_family,
             "pattern_relationship": self.pattern_relationship,
+            "beats_per_bar": self.beats_per_bar,
             "sections": [section.to_dict() for section in self.sections],
         }
 
@@ -221,10 +223,13 @@ def build_composition_plan(
     flow: str = "preset",
     pattern_family: str = "broken_funk",
     pattern_relationship: str = "interlock",
+    beats_per_bar: float = 4.0,
 ) -> CompositionPlan:
     """Allocate deterministic, bar-aligned sections over an exact render duration."""
     if duration_seconds <= 0 or bpm <= 0:
         raise ValueError("duration_seconds and bpm must be positive")
+    if not np.isfinite(float(beats_per_bar)) or not 0.25 <= float(beats_per_bar) <= 128.0:
+        raise ValueError("beats_per_bar must be finite and between 0.25 and 128")
     if structure not in STRUCTURES:
         raise ValueError(f"unknown structure: {structure}")
     if flow not in {"preset", "mix", "mutate"}:
@@ -272,7 +277,7 @@ def build_composition_plan(
     weights = np.maximum(weights, 0.07)
     weights /= weights.sum()
 
-    bar_seconds = 240.0 / float(bpm)
+    bar_seconds = 60.0 * float(beats_per_bar) / float(bpm)
     total_bars = max(1, int(round(duration_seconds / bar_seconds)))
     if total_bars < len(template):
         if total_bars == 1:
@@ -433,6 +438,7 @@ def build_composition_plan(
         sections=tuple(sections),
         pattern_family=pattern_family,
         pattern_relationship=pattern_relationship,
+        beats_per_bar=float(beats_per_bar),
     )
 
 

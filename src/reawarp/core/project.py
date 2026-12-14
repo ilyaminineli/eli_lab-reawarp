@@ -128,7 +128,7 @@ class ReawarpProject:
         project_record = {
             "schema_version": 1,
             "application": "eli_lab-reawarp",
-            "application_version": "0.12.0",
+            "application_version": "0.13.0",
             "renderer_version": str(
                 self.metadata.get(
                     "renderer_version",

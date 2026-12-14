@@ -7,14 +7,17 @@ from typing import Any, Iterable, Mapping, Sequence
 
 from reawarp.score.events import MusicalEvent
 from reawarp.score.model import Score
-from reawarp.score.time import MeterMap, TempoMap
+from reawarp.score.time import MeterMap, MeterPoint, TempoMap
 
 
-def _step_beats(step: int) -> Fraction:
-    """Express a sixteenth-note grid position as an exact quarter-note beat."""
+def _step_beats(step: int, beats_per_bar: Fraction | float = 4.0) -> Fraction:
+    """Express a 16-cell bar-grid position as an exact quarter-note beat."""
     if isinstance(step, bool) or int(step) != step or int(step) < 0:
         raise ValueError("step must be a non-negative integer")
-    return Fraction(int(step), 4)
+    bar_beats = Fraction(str(beats_per_bar))
+    if bar_beats <= 0:
+        raise ValueError("beats_per_bar must be positive")
+    return Fraction(int(step)) * bar_beats / 16
 
 
 def _event_seed(seed_streams: Mapping[str, Any], stream_name: str | None) -> int | None:
@@ -29,6 +32,7 @@ def percussion_to_score_events(
     *,
     bpm: float = 120.0,
     seed_streams: Mapping[str, Any] | None = None,
+    beats_per_bar: Fraction | float = 4.0,
 ) -> tuple[MusicalEvent, ...]:
     """Convert planner percussion grid positions; never read legacy seconds."""
     if bpm <= 0:
@@ -51,7 +55,7 @@ def percussion_to_score_events(
                 MusicalEvent(
                     event_id=f"perc-{index:07d}",
                     voice_id=role,
-                    onset_beats=_step_beats(int(source.step)),
+                    onset_beats=_step_beats(int(source.step), beats_per_bar),
                     duration_beats=max(Fraction(1, 64), duration_beats),
                     kind="hit",
                     velocity=float(source.velocity),
@@ -94,6 +98,7 @@ def melody_to_score_events(
     seed: int | None = None,
     voice_id: str = "melody",
     release_seconds: float = 0.65,
+    beats_per_bar: Fraction | float = 4.0,
 ) -> tuple[MusicalEvent, ...]:
     """Convert melody events; onset comes from the exact grid, duration is quantised to rational beats."""
     if bpm <= 0 or release_seconds < 0:
@@ -103,7 +108,7 @@ def melody_to_score_events(
     ordered = sorted(events, key=lambda item: (
         int(item.step), int(item.midi_note)))
     for index, source in enumerate(ordered):
-        onset = _step_beats(int(source.step))
+        onset = _step_beats(int(source.step), beats_per_bar)
         raw_duration = Fraction(
             str(float(source.duration) * float(bpm) / 60.0)
         ).limit_denominator(15360)
@@ -151,19 +156,24 @@ def score_from_planner_events(
     seed_streams: Mapping[str, Any] | None = None,
     metadata: Mapping[str, Any] | None = None,
     melody_release_seconds: float = 0.65,
+    meter_numerator: int = 4,
+    meter_denominator: int = 4,
 ) -> Score:
     """Assemble a score before audio rendering from planner-native grid decisions."""
     if bpm <= 0:
         raise ValueError("bpm must be positive")
     streams = dict(seed_streams or {})
+    beats_per_bar = Fraction(4 * meter_numerator, meter_denominator)
     drum_events = percussion_to_score_events(
-        percussion or {}, bpm=bpm, seed_streams=streams
+        percussion or {}, bpm=bpm, seed_streams=streams,
+        beats_per_bar=beats_per_bar,
     )
     melody_events = melody_to_score_events(
         melody,
         bpm=bpm,
         seed=_event_seed(streams, "melody_pattern"),
         release_seconds=melody_release_seconds,
+        beats_per_bar=beats_per_bar,
     )
     merged = tuple(
         sorted(
@@ -175,7 +185,9 @@ def score_from_planner_events(
     return Score(
         title="Reawarp planner score",
         tempo_map=TempoMap.constant(float(bpm)),
-        meter_map=MeterMap(),
+        meter_map=MeterMap((MeterPoint(
+            Fraction(0), meter_numerator, meter_denominator
+        ),)),
         events=merged,
         metadata={
             "score_origin": "canonical_planner_events",
@@ -194,7 +206,7 @@ def score_to_legacy_grid_events(score: Score) -> dict[str, list[dict[str, Any]]]
             "legacy projection requires a single constant tempo map")
     result: dict[str, list[dict[str, Any]]] = {}
     for event in score.events:
-        step = event.onset_beats * 4
+        step = event.onset_beats * 16 / score.meter_map.at(event.onset_beats).bar_length_beats
         if step.denominator != 1:
             raise ValueError(
                 "legacy grid projection cannot represent non-sixteenth positions"

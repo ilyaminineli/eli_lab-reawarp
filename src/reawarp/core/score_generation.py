@@ -46,7 +46,7 @@ from reawarp.score.orchestration_intent import (
     inspect_event_onset_conflicts,
 )
 from reawarp.score.planner import melody_to_score_events, percussion_to_score_events
-from reawarp.score.time import MeterMap, TempoMap
+from reawarp.score.time import MeterMap, MeterPoint, TempoMap
 from reawarp.synthesis.profiles import (
     AUTO_HAT_PROFILES,
     AUTO_KICK_PROFILES,
@@ -170,10 +170,13 @@ def _section_at_time(composition_plan, time_seconds: float):
     )
 
 
-def _phrase_at_time(phrase_directives, bpm: float, time_seconds: float):
+def _phrase_at_time(
+    phrase_directives, bpm: float, time_seconds: float, beats_per_bar: float = 4.0
+):
+    bar_seconds = 60.0 * float(beats_per_bar) / float(bpm)
     for directive in phrase_directives:
-        start = directive.start_bar * (240.0 / bpm)
-        end = directive.end_bar * (240.0 / bpm)
+        start = directive.start_bar * bar_seconds
+        end = directive.end_bar * bar_seconds
         if start <= time_seconds < end:
             return directive
     return phrase_directives[0] if time_seconds < 0 else phrase_directives[-1]
@@ -192,7 +195,8 @@ def _build_section_profiles(config, composition_plan, phrase_directives):
         anchor: str | None = None
         for section in composition_plan.sections:
             function = _phrase_at_time(
-                phrase_directives, config.bpm, section.start_seconds
+                phrase_directives, config.bpm, section.start_seconds,
+                config.beats_per_bar,
             ).function
             if function == "return" and anchor is not None:
                 selected[section.index] = anchor
@@ -236,6 +240,7 @@ def build_score_generation_plan(
         flow=config.composition_flow,
         pattern_family=config.pattern_family,
         pattern_relationship=config.pattern_relationship,
+        beats_per_bar=config.beats_per_bar,
     )
     composition_plan_seconds = perf_counter() - composition_started
     event_generation_started = perf_counter()
@@ -267,10 +272,12 @@ def build_score_generation_plan(
         phrase_directives,
         bpm=config.bpm,
         seed=config.seed,
+        step_seconds=config.sixteenth_seconds,
     )
     melody_events = (
         render_motif_events(
-            motif_plan, bpm=config.bpm, duration_seconds=config.duration
+            motif_plan, bpm=config.bpm, duration_seconds=config.duration,
+            step_seconds=config.sixteenth_seconds,
         )
         if motif_plan is not None
         else melody_variation_events
@@ -325,7 +332,8 @@ def build_score_generation_plan(
     )
     if motif_plan is not None:
         for accent in build_motif_role_accents(
-            motif_plan, bpm=config.bpm, duration_seconds=config.duration
+            motif_plan, bpm=config.bpm, duration_seconds=config.duration,
+            step_seconds=config.sixteenth_seconds,
         ):
             percussion[accent.role].append(
                 PercussionEvent(
@@ -439,6 +447,7 @@ def build_score_generation_plan(
     percussion_score = percussion_to_score_events(
         percussion,
         bpm=config.bpm,
+        beats_per_bar=config.beats_per_bar,
         seed_streams={
             role: streams.seed_for(f"{role}_pattern")
             for role in ("kick", "snare", "hat", "break")
@@ -455,12 +464,11 @@ def build_score_generation_plan(
         role = event.voice_id
         source = source_by_role[role][source_index[role]]
         source_index[role] += 1
-        onset_seconds = float(
-            Fraction(int(source.step), 4) * Fraction(60, 1) /
-            Fraction(str(config.bpm))
-        )
+        onset_seconds = float(source.step) * config.sixteenth_seconds
         section = _section_at_time(composition_plan, onset_seconds)
-        phrase = _phrase_at_time(phrase_directives, config.bpm, onset_seconds)
+        phrase = _phrase_at_time(
+            phrase_directives, config.bpm, onset_seconds, config.beats_per_bar
+        )
 
         # Reapply the renderer-side role exclusions as score-planning decisions.
         if role == "kick" and not section.kick:
@@ -516,6 +524,7 @@ def build_score_generation_plan(
         bpm=config.bpm,
         seed=streams.seed_for("melody_pattern"),
         release_seconds=0.65,
+        beats_per_bar=config.beats_per_bar,
     )
     scored_melody = []
     for event, source in zip(
@@ -524,10 +533,7 @@ def build_score_generation_plan(
             int(item.step), int(item.midi_note))),
         strict=True,
     ):
-        onset_seconds = float(
-            Fraction(int(source.step), 4) * Fraction(60, 1) /
-            Fraction(str(config.bpm))
-        )
+        onset_seconds = float(source.step) * config.sixteenth_seconds
         section = _section_at_time(composition_plan, onset_seconds)
         if not section.melody:
             continue
@@ -546,7 +552,7 @@ def build_score_generation_plan(
             {
                 "section_name": section.name,
                 "phrase_function": _phrase_at_time(
-                    phrase_directives, config.bpm, onset_seconds
+                    phrase_directives, config.bpm, onset_seconds, config.beats_per_bar
                 ).function,
                 "register_semitones": float(intent.register_semitones),
                 "brightness": float(intent.brightness),
@@ -636,7 +642,7 @@ def build_score_generation_plan(
     section_schedule = []
     for section in composition_plan.sections:
         function = _phrase_at_time(
-            phrase_directives, config.bpm, section.start_seconds
+            phrase_directives, config.bpm, section.start_seconds, config.beats_per_bar
         ).function
         section_schedule.append(
             {
@@ -737,7 +743,9 @@ def build_score_generation_plan(
         title=f"Reawarp {config.seed}",
         ppq=960,
         tempo_map=TempoMap.constant(float(config.bpm)),
-        meter_map=MeterMap(),
+        meter_map=MeterMap((MeterPoint(
+            Fraction(0), config.meter_numerator, config.meter_denominator
+        ),)),
         events=tuple(events),
         orchestration_plan=perceptual_orchestration.to_dict(),
         metadata=metadata,
@@ -823,8 +831,15 @@ def score_to_legacy_project_events(score: Score) -> list[dict[str, Any]]:
         onset_seconds = float(
             score.tempo_map.beat_to_seconds(event.onset_beats))
         step = parameters.get("step")
-        if step is None and (event.onset_beats * 4).denominator == 1:
-            step = int(event.onset_beats * 4)
+        grid_step = (
+            event.onset_beats * 16
+            / score.meter_map.at(event.onset_beats).bar_length_beats
+        )
+        if step is None and grid_step.denominator == 1:
+            step = int(grid_step)
+        legacy_voice_id = str(
+            parameters.get("reawarp_voice_role", event.voice_id)
+        )
         base = {
             "time": onset_seconds,
             "step": step,
@@ -835,7 +850,7 @@ def score_to_legacy_project_events(score: Score) -> list[dict[str, Any]]:
         if event.kind == "marker":
             record = {
                 **base,
-                "lane": str(parameters.get("legacy_lane", event.voice_id)),
+                "lane": str(parameters.get("legacy_lane", legacy_voice_id)),
                 "kind": str(parameters.get("legacy_kind", "marker")),
                 **{
                     key: value
@@ -873,6 +888,29 @@ def score_to_legacy_project_events(score: Score) -> list[dict[str, Any]]:
             )
             continue
 
+        if event.is_vocal:
+            duration = float(
+                score.tempo_map.beat_to_seconds(event.end_beats) - onset_seconds
+            )
+            records.append(
+                {
+                    **base,
+                    "lane": event.voice_id,
+                    "voice_id": event.voice_id,
+                    "event_domain": "vocal",
+                    "kind": "vocal_symbolic_note",
+                    "duration": duration,
+                    "frequency": event.frequency_hz,
+                    "midi_note": event.pitch,
+                    "articulation": event.articulation,
+                    "source_id": event.source_id,
+                    "tuning_id": event.tuning_id,
+                    "tags": list(event.tags),
+                    "vocal_parameters": parameters,
+                }
+            )
+            continue
+
         if event.kind == "note":
             gate_beats = parameters.get("gate_duration_beats")
             if gate_beats is None:
@@ -888,7 +926,7 @@ def score_to_legacy_project_events(score: Score) -> list[dict[str, Any]]:
             records.append(
                 {
                     **base,
-                    "lane": event.voice_id,
+                    "lane": legacy_voice_id,
                     "kind": f"{score.metadata.get('synth_palette', 'subtractive')}_synth_note",
                     "duration": duration,
                     "frequency": event.frequency_hz,
@@ -918,7 +956,7 @@ def score_to_legacy_project_events(score: Score) -> list[dict[str, Any]]:
         }
         record = {
             **base,
-            "lane": event.voice_id,
+            "lane": legacy_voice_id,
             "kind": str(parameters.get("source_kind", event.kind)),
             "pattern_style": parameters.get("pattern_style"),
             "motif_id": parameters.get("motif_id"),

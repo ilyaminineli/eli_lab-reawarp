@@ -87,6 +87,8 @@ class GenerationConfig:
     break_grain_size_ms: float = 80.0
     break_grain_density: float = 1.5
     break_spectral_freeze_position: float = 0.25
+    meter_numerator: int = 4
+    meter_denominator: int = 4
 
     def __post_init__(self) -> None:
         if not 60.0 <= float(self.bpm) <= 220.0:
@@ -95,6 +97,18 @@ class GenerationConfig:
             raise ValueError("duration must be between 5 and 180 seconds")
         if not 22_050 <= int(self.sample_rate) <= 192_000:
             raise ValueError("sample_rate must be between 22050 and 192000 Hz")
+        if (
+            isinstance(self.meter_numerator, bool)
+            or not isinstance(self.meter_numerator, int)
+            or not 1 <= self.meter_numerator <= 32
+        ):
+            raise ValueError("meter_numerator must be an integer between 1 and 32")
+        if (
+            isinstance(self.meter_denominator, bool)
+            or not isinstance(self.meter_denominator, int)
+            or self.meter_denominator not in {1, 2, 4, 8, 16, 32, 64}
+        ):
+            raise ValueError("meter_denominator must be a power of two between 1 and 64")
         if self.structure not in STRUCTURES:
             raise ValueError(
                 f"unknown composition structure: {self.structure}")
@@ -307,8 +321,14 @@ class GenerationConfig:
         return int(round(self.duration * self.sample_rate))
 
     @property
+    def beats_per_bar(self) -> float:
+        """Bar length in quarter-note beats for the configured meter."""
+        return 4.0 * int(self.meter_numerator) / int(self.meter_denominator)
+
+    @property
     def sixteenth_seconds(self) -> float:
-        return 60.0 / float(self.bpm) / 4.0
+        """Duration of one cell in Reawarp's 16-cell-per-bar rhythm grid."""
+        return 60.0 / float(self.bpm) * self.beats_per_bar / 16.0
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "GenerationConfig":

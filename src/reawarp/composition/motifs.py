@@ -263,6 +263,7 @@ def _extract_anchor_motif(
     phrase_directives: Sequence[Any],
     bpm: float,
     seed: int | str,
+    step_seconds: float | None = None,
 ) -> Motif | None:
     if not melody_events or bpm <= 0:
         return None
@@ -328,7 +329,9 @@ def _extract_anchor_motif(
         source_name = "SOURCE_PHRASE"
 
     phrase_steps = phrase_bars * 16
-    step_seconds = 60.0 / float(bpm) / 4.0
+    step_seconds = 60.0 / float(bpm) / 4.0 if step_seconds is None else float(step_seconds)
+    if step_seconds <= 0:
+        raise ValueError("step_seconds must be positive")
     notes = [
         MotifNote(
             step=int(event.step) - start_bar * 16,
@@ -524,10 +527,12 @@ def build_motif_plan(
     *,
     bpm: float,
     seed: int | str,
+    step_seconds: float | None = None,
 ) -> MotifPlan | None:
     """Extract one stable source phrase and transform it within every section."""
     anchor = _extract_anchor_motif(
-        melody_events, composition_plan.sections, phrase_directives, bpm, seed
+        melody_events, composition_plan.sections, phrase_directives,
+        bpm, seed, step_seconds=step_seconds
     )
     if anchor is None:
         return None
@@ -562,13 +567,16 @@ def render_motif_events(
     *,
     bpm: float,
     duration_seconds: float,
+    step_seconds: float | None = None,
 ) -> list[Any]:
     """Repeat each transformed motif inside its section on the shared 16th grid."""
     from reawarp.generators.melody import MelodyEvent, midi_to_frequency
 
     if bpm <= 0 or duration_seconds <= 0:
         raise ValueError("bpm and duration_seconds must be positive")
-    step_seconds = 60.0 / float(bpm) / 4.0
+    step_seconds = 60.0 / float(bpm) / 4.0 if step_seconds is None else float(step_seconds)
+    if step_seconds <= 0:
+        raise ValueError("step_seconds must be positive")
     result = []
     for instance in plan.instances:
         start_step = instance.start_bar * 16
@@ -618,11 +626,14 @@ def build_motif_role_accents(
     *,
     bpm: float,
     duration_seconds: float,
+    step_seconds: float | None = None,
 ) -> tuple[MotifAccent, ...]:
     """Derive quiet hat shadows and snare call/response answers from the motif."""
     if bpm <= 0:
         raise ValueError("bpm must be positive")
-    step_seconds = 60.0 / float(bpm) / 4.0
+    step_seconds = 60.0 / float(bpm) / 4.0 if step_seconds is None else float(step_seconds)
+    if step_seconds <= 0:
+        raise ValueError("step_seconds must be positive")
     accents: list[MotifAccent] = []
     seen: set[tuple[str, int]] = set()
     for instance in plan.instances:

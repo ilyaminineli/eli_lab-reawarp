@@ -105,6 +105,7 @@ from reawarp.score import (
     vocal_sections,
     vocal_voice_ids,
 )
+from reawarp.vocal_production import VocalProductionSession
 
 __all__ = [
     "AttentionSpan",
@@ -181,6 +182,7 @@ __all__ = [
     "vocal_events",
     "vocal_sections",
     "vocal_voice_ids",
+    "VocalProductionSession",
     "attach_fx_automation_to_score",
     "build_production_voice_renderers",
     "fx_automation_registry",
@@ -199,4 +201,4 @@ __all__ = [
     "normalise_sidechain_routes",
     "render_sidechain_gain_envelope",
 ]
-__version__ = "0.12.0"
+__version__ = "0.13.0"

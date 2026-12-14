@@ -77,6 +77,7 @@ class ReawarpEngine:
         sample_rate: int | None = None,
         frame_count: int | None = None,
         voice_renderers: dict[str, Any] | None = None,
+        vocal_renderers: dict[str, Any] | None = None,
         config: GenerationConfig | None = None,
         fx_automation: Mapping[str, Any] | None = None,
         cancel_event: Any | None = None,
@@ -85,6 +86,16 @@ class ReawarpEngine:
         if config is not None and voice_renderers is not None:
             raise ValueError(
                 "pass either production config or explicit voice_renderers, not both"
+            )
+        from reawarp.score.hiro import vocal_voice_ids
+
+        vocal_ids = set(vocal_voice_ids(score))
+        explicit_vocal_ids = set(vocal_renderers or {})
+        unexpected_vocal_ids = explicit_vocal_ids - vocal_ids
+        if unexpected_vocal_ids:
+            raise ValueError(
+                "vocal_renderers keys must match vocal voice IDs in the score: "
+                + ", ".join(sorted(unexpected_vocal_ids))
             )
         rate = (
             int(
@@ -153,10 +164,27 @@ class ReawarpEngine:
                     return _base(scheduled, callback_rate, controls)
 
                 production_renderers[role] = render_combined
+            # Vocal source IDs are protected. The combined score records the
+            # collision-proof namespace used for Reawarp instrument events.
+            production_metadata = score.metadata.get("vocal_production", {})
+            production_namespace = "reawarp_"
+            if isinstance(production_metadata, dict):
+                production_namespace = str(
+                    production_metadata.get("instrument_voice_namespace", "reawarp_")
+                )
+            for role, renderer in tuple(production_renderers.items()):
+                production_renderers.setdefault(f"{production_namespace}{role}", renderer)
+            for vocal_id in vocal_ids:
+                production_renderers.pop(vocal_id, None)
+            production_renderers.update(dict(vocal_renderers or {}))
             voice_renderers = production_renderers
             voice_renderer_setup_seconds = perf_counter() - renderer_setup_started
             if frame_count is None:
                 frame_count = render_config.frame_count
+        if config is None and vocal_renderers:
+            explicit_renderers = dict(voice_renderers or {})
+            explicit_renderers.update(vocal_renderers)
+            voice_renderers = explicit_renderers
         if cancel_event is not None and cancel_event.is_set():
             raise RuntimeError("score render cancelled")
         rendered_score = ScoreRenderer().render(
@@ -672,6 +700,7 @@ class ReawarpEngine:
             flow=config.composition_flow,
             pattern_family=config.pattern_family,
             pattern_relationship=config.pattern_relationship,
+            beats_per_bar=config.beats_per_bar,
         )
         from reawarp.composition.phrase import build_phrase_directives
 
@@ -680,8 +709,9 @@ class ReawarpEngine:
 
         def phrase_at_time(time_seconds: float):
             for directive in phrase_directives:
-                start = directive.start_bar * (240.0 / config.bpm)
-                end = directive.end_bar * (240.0 / config.bpm)
+                bar_seconds = 60.0 * config.beats_per_bar / config.bpm
+                start = directive.start_bar * bar_seconds
+                end = directive.end_bar * bar_seconds
                 if start <= time_seconds < end:
                     return directive
             return phrase_directives[0] if time_seconds < 0 else phrase_directives[-1]
@@ -1008,8 +1038,8 @@ class ReawarpEngine:
             else:
                 section = section_for_time(composition_plan, float(event.time))
                 directive = phrase_at_time(float(event.time))
-                bar = int(np.floor(float(event.time) /
-                          max(240.0 / config.bpm, 1e-9)))
+                bar_seconds = 60.0 * config.beats_per_bar / config.bpm
+                bar = int(np.floor(float(event.time) / max(bar_seconds, 1e-9)))
                 cycle_index = max(
                     0, (bar - section.start_bar) // int(config.drum_part_cycle_bars)
                 )
@@ -1776,7 +1806,9 @@ class ReawarpEngine:
                     # region. The same bar repeats the same slice map; phrase
                     # mutations change event positions without random clip overlap.
                     bar_frames = max(
-                        1, int(round(sample_rate * 240.0 / config.bpm)))
+                        1, int(round(
+                            sample_rate * 60.0 * config.beats_per_bar / config.bpm
+                        )))
                     source_bars = max(1, int(round(len(sample) / bar_frames)))
                     source_slot = ((event.step // 16) % source_bars) * 16 + (
                         event.step % 16
