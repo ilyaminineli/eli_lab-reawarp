@@ -501,6 +501,26 @@ def test_hiro_production_page_exposes_locked_lane_and_revision_confirmation(
     assert page.accompaniment_layers.count() > 0
     assert page.render_button.isEnabled()
     assert "ANSWER GAPS" in page.layer_summary.text()
+    assert "ACCOMPANIMENT SHA-256" in page.accompaniment_fingerprint.text()
+    assert developed.vocal_fingerprint in page.accompaniment_fingerprint.text()
+    page.vocal_audio_path.setText("old-source-vocal.wav")
+    revised_source = replace(
+        source_score,
+        events=(
+            replace(
+                source_score.events[0],
+                parameters={**source_score.events[0].parameters, "phoneme": "i"},
+            ),
+            *source_score.events[1:],
+        ),
+    )
+    revised_session = developed.accept_vocal_revision(
+        revised_source, confirm_vocal_edit=True, reason="phoneme revision"
+    )
+    page.set_session(revised_session, source_name="revised.hiro.json")
+    assert not page.vocal_audio_path.text(), "stale vocal WAV must be cleared on source revision"
+    assert page.accompaniment_layers.count() == 0
+    assert "ACCOMPANIMENT INVALIDATED" in page.revision_status.text()
     assert not page.audition_button.isEnabled()
     page.close()
     application.processEvents()
