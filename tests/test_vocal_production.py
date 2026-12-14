@@ -485,7 +485,7 @@ def test_hiro_production_page_exposes_locked_lane_and_revision_confirmation(
     assert "LOCKED HIRO LANE" in page.lane_state.text()
     assert session.vocal_fingerprint in page.fingerprint.text()
     assert "NO SOURCE REVISION ACCEPTED" in page.revision_status.text()
-    assert not page.develop_button.isEnabled() is False
+    assert page.develop_button.isEnabled()
 
     page.revision_path.setText("revised.hiro.json")
     assert not page.accept_revision_button.isEnabled()
