@@ -160,6 +160,19 @@ def test_imported_vocal_events_round_trip_through_native_score_json(tmp_path):
     ]
 
 
+def test_vocal_lyric_metadata_survives_reawarp_midi_round_trip(tmp_path):
+    score = score_from_hiro_interchange(hiro_document())
+    midi_path = score.export_midi(tmp_path / "hiro-vocal.mid")
+
+    restored = Score.from_midi(midi_path)
+    events = vocal_events(restored)
+
+    assert [event.parameters["lyric"] for event in events] == ["あ", "っ"]
+    assert [event.parameters["phoneme"] for event in events] == ["a", "っ"]
+    assert [event.pitch for event in events] == [60.5, 60.0]
+    assert vocal_voice_ids(restored) == ("vocal",)
+
+
 def test_vocal_events_are_not_sent_to_generic_instrument_fallback():
     score = score_from_hiro_interchange(hiro_document())
     called = []
