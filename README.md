@@ -277,7 +277,14 @@ reawarp-midi-export output/hiro-vocal-score.reawarp.json --output output/hiro-vo
 
 ## HIRO vocal production workflow
 
-Build a Reawarp arrangement around the immutable HIRO vocal source, revise accompaniment independently, then combine the layers for rendering:
+Build a Reawarp arrangement around the immutable HIRO vocal source, revise accompaniment independently, then combine the layers for rendering. The desktop application includes a dedicated **CREATE → HIRO Production** workspace for the locked Japanese vocal lane, accompaniment layers, counterline behaviour, source fingerprints, explicit revision acceptance, rendering and audition. Launch it with **reawarp-gui** after installing the desktop extras:
+
+```bash
+python -m pip install -e ".[audio,m4,midi]"
+reawarp-gui
+```
+
+The CLI remains available for scripted workflows:
 
 ```bash
 reawarp-vocal-production create hiro-vocal-score.json --session song.vocal-session.json
