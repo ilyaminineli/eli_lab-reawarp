@@ -488,9 +488,17 @@ class ScoreRenderer:
                     continue
             if event_gain <= 0.0:
                 continue
-            renderer = renderers.get(event.voice_id, renderers.get(event.kind))
-            if renderer is None:
-                renderer = _default_voice_renderer
+            renderer = renderers.get(event.voice_id)
+            if event.is_vocal:
+                # Vocal events are symbolic by default. They may be scheduled,
+                # inspected and exported, but must not fall through to a generic
+                # sine/instrument voice. Supply voice_renderers[event.voice_id]
+                # explicitly when a rendered vocal source is available.
+                if renderer is None:
+                    continue
+            else:
+                if renderer is None:
+                    renderer = renderers.get(event.kind, _default_voice_renderer)
             callback_started = perf_counter()
             rendered = np.asarray(
                 renderer(scheduled, sample_rate, controls), dtype=np.float32
