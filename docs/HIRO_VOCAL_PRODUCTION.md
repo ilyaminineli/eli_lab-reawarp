@@ -23,6 +23,25 @@ The workflow reads the HIRO key signature and vocal register to guide Reawarp's 
 
 The bass anchor follows the imported meter and section boundaries. Generated ambience and noise texture are shaped by broad section labels (for example intro/outro, bridge/build, chorus/hook or breakdown/void). These are arrangement heuristics, not edits to the HIRO source.
 
+## Desktop workspace
+
+Install the desktop and MIDI capabilities:
+
+\`\`\`bash
+python -m pip install -e ".[audio,m4,midi]"
+reawarp-gui
+\`\`\`
+
+Open **CREATE → HIRO Production** in the existing Reawarp desktop application.
+
+1. **Import HIRO JSON** to create a locked vocal source, or load a previously saved **.vocal-session.json**. The vocal lane displays beat position, duration, pitch, Japanese lyric, phoneme and articulation as read-only rows. The source SHA-256 fingerprint and revision lineage remain visible.
+2. **Develop accompaniment** using the current Reawarp Generator settings, a deterministic seed and one of the counterline policies. Reawarp runs development outside the GUI thread. The layer panel lists generated instrument roles and event counts; its source fingerprint shows which locked vocal version guided the arrangement.
+3. **Regenerate** one accompaniment role or the full accompaniment without changing the HIRO lane. The session can be saved at any point. Once a session has a save path, subsequent development updates that session file.
+4. **Accept a deliberate vocal revision** only after selecting a new HIRO interchange export and checking the explicit source-replacement confirmation. Accepting the revision records its parent fingerprint and reason, then invalidates the old accompaniment. The new session must be saved as a new file so the previous source session is not overwritten.
+5. **Render / export** the combined project. Optionally attach the matching UTAU/OpenUtau vocal WAV. The WAV must match the configured session sample rate; Reawarp does not resample or time-stretch it. Use **AUDITION LAST RENDER** to listen through Reawarp's shared audio player.
+
+The rendered project is exported to the chosen folder and does not silently replace the active Reawarp project. The symbolic vocal score, including Japanese lyric/phoneme metadata, remains in the exported Score/MIDI alongside the separate vocal audio stem when one is supplied.
+
 ## Workflow
 
 Install Reawarp and the optional MIDI exporter dependency:
