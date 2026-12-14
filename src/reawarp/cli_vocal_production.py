@@ -123,6 +123,7 @@ def _build_parser() -> argparse.ArgumentParser:
     build.add_argument("--no-key-follow", action="store_true")
     _add_render_flags(build)
     build.set_defaults(handler=_build)
+    return parser
 
 
 def _create(args: argparse.Namespace) -> None:
