@@ -942,13 +942,21 @@ class MainWindow(QMainWindow):
             return
         default_parent = Path.cwd() / "output"
         default_parent.mkdir(parents=True, exist_ok=True)
-        destination = QFileDialog.getExistingDirectory(
+        export_parent = QFileDialog.getExistingDirectory(
             self,
-            "Choose a folder for the HIRO / Reawarp render",
+            "Choose a parent folder for the HIRO / Reawarp render",
             str(default_parent),
         )
-        if not destination:
+        if not export_parent:
             return
+        destination_path = Path(export_parent) / "HIRO_Reawarp_Export"
+        suffix = 2
+        while destination_path.exists():
+            destination_path = (
+                Path(export_parent) / f"HIRO_Reawarp_Export_{suffix:02d}"
+            )
+            suffix += 1
+        destination = str(destination_path)
         source_session = self._vocal_session
         source_fingerprint = source_session.vocal_fingerprint
         vocal_audio_path = self.vocal_production_page.vocal_audio_file()
