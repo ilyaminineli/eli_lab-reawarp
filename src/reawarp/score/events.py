@@ -92,6 +92,14 @@ class MusicalEvent:
             object.__setattr__(self, "channel", int(self.channel))
 
     @property
+    def is_vocal(self) -> bool:
+        """Whether this is a symbolic vocal event, not an instrument note."""
+        return (
+            self.parameters.get("event_domain") == "vocal"
+            and "vocal" in {tag.casefold() for tag in self.tags}
+        )
+
+    @property
     def end_beats(self) -> Beat:
         return self.onset_beats + self.duration_beats
 
