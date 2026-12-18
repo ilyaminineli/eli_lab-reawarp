@@ -57,13 +57,34 @@ def render_feedback_case(
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--durations", nargs="+", default=["0.15"])
+    parser.add_argument(
+        "--durations",
+        nargs="+",
+        default=None,
+        help="one or more input durations in seconds",
+    )
+    parser.add_argument(
+        "--duration",
+        type=float,
+        action="append",
+        dest="legacy_durations",
+        help=argparse.SUPPRESS,
+    )
     parser.add_argument("--sample-rate", type=int, default=22_050)
     parser.add_argument("--max-tail-seconds", type=float, default=0.15)
     parser.add_argument("--max-rss-gb", type=float, default=None)
     parser.add_argument("--max-wall-seconds", type=float, default=None)
     parser.add_argument("--output", required=True)
     args = parser.parse_args()
+    if args.durations is not None and args.legacy_durations:
+        parser.error("use either --durations or legacy --duration, not both")
+    duration_values = (
+        args.durations
+        if args.durations is not None
+        else args.legacy_durations
+        if args.legacy_durations
+        else ["0.15"]
+    )
 
     if (
         not math.isfinite(args.max_tail_seconds)
@@ -78,7 +99,7 @@ def main() -> int:
             parser.error(f"{name} must be a finite positive number")
 
     results: list[dict[str, Any]] = []
-    for duration_text in args.durations:
+    for duration_text in duration_values:
         duration = float(duration_text)
         if not math.isfinite(duration) or duration <= 0:
             parser.error("every --durations value must be finite and positive")
