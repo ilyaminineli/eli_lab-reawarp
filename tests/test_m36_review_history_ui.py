@@ -6,6 +6,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from fractions import Fraction
 
+from PySide6.QtCore import QEventLoop
 from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 
 from reawarp.composition.m36_proposals import (
@@ -97,7 +98,25 @@ def test_review_history_dialog_lists_exports_and_deletes_project_review(
     assert dialog.dirty is True
     assert M36ReviewStore().list_reviews(small_project) == ()
     assert dialog.review_list.count() == 0
-    assert "persist those changes" in dialog.status.text().lower() or (
-        "export the project" in dialog.status.text().lower()
+    assert "export a project archive" in dialog.status.text().lower()
+
+    monkeypatch.setattr(
+        QFileDialog,
+        "getExistingDirectory",
+        lambda *_args, **_kwargs: str(tmp_path),
     )
+    dialog._export_archive()
+    worker = dialog._archive_worker
+    assert worker is not None
+    loop = QEventLoop()
+    worker.signals.finished.connect(lambda *_args: loop.quit())
+    worker.signals.failed.connect(lambda *_args: loop.quit())
+    loop.exec()
+
+    archives = list(tmp_path.glob("*_Reawarp_Project*"))
+    assert len(archives) == 1
+    reopened = ReawarpProject.load(archives[0])
+    assert M36ReviewStore().list_reviews(reopened) == ()
+    assert dialog.dirty is False
+    assert "restorable Reawarp project archive" in dialog.status.text()
     dialog.close()
