@@ -226,3 +226,14 @@ The standard workflow now invokes the M24.5 sidechain benchmark on Linux and inv
 - All new Linux and Windows M24.5/M24.6 benchmark steps passed.
 
 This verifies CLI wiring and short render contracts only. Target-Windows 30/180-second processing profiles, RSS/time budgets, matched-level Pyo auditions and human listening remain open.
+
+
+## 14. M37-A3 metadata-only IRO browse/import contract verified — 18 December 2026
+
+A new Qt UI regression proves that missing IRO WAV payloads remain visible only as manifest metadata and cannot be played or routed to Generator. It checks the visible unavailable label, selected-item metadata evidence, preview clear, no Generator signal emission, and absence of a substituted file.
+
+- Push: [#50332552603](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50332552603) — success.
+- PR: [#50332565205](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50332565205) — success.
+- Each of Windows and Linux Python 3.10/3.11/3.12/3.14 reports **312 passed**.
+
+This closes the UI-regression sub-gate for metadata-only IRO discoverability. The 206 missing WAV paths remain an asset-distribution issue, not a test or playback fallback issue.

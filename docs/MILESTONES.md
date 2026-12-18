@@ -492,3 +492,18 @@ The short M24.5 and M24.6 benchmark commands are now part of the standard smoke 
 The dedicated Library **IRO manifest browser** can search manifest records even when WAV payloads are missing. It labels those entries `INDEX ONLY · WAV MISSING`, displays pack/family/articulation metadata, provides no preview or audio descriptors, and refuses send-to-Generator. They are not entries in the descriptor-based `SampleLibrary.search()` until a playable WAV is available and indexed. The 206 metadata-only records reported by the Windows corpus benchmark are therefore discoverable in the IRO manifest browser, but are not playable or descriptor-indexed.
 
 The M37-A3 benchmark's manifest/payload/hash counts remain separate from the descriptor-search corpus. No missing audio is substituted.
+
+
+## M37-A3 — metadata-only IRO browser behavior regression — 18 December 2026
+
+The dedicated IRO manifest browser now has a regression that proves a missing WAV stays discoverable without becoming a playable or importable sample. The fixture uses a missing path with retained pack/family/articulation, seed and source-feature metadata. It asserts:
+
+- the record remains visible with `INDEX ONLY · WAV MISSING`;
+- selecting it reports `WAV MISSING` and presents `IRO MANIFEST METADATA ONLY` evidence;
+- the preview is cleared rather than reading/substituting another audio file;
+- sending it to the Generator emits no `sampleSelected` event and reports that the record is metadata-only;
+- no WAV is created at the missing path.
+
+**CI:** [push #50332552603](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50332552603) and [PR #50332565205](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50332565205) passed on `546ae845ac62420ff4f5f832679978a7b7302ae4`. Windows and Linux Python 3.10, 3.11, 3.12 and 3.14 each report **312 passed**. The same five jobs also completed their M24.5/M24.6 CLI smoke paths; no Qt deleted-signal, cross-thread timer, fatal Python or segmentation-fault diagnostics were found.
+
+This verifies the **metadata discovery vs playable material boundary**. It does not resolve the underlying distribution of the absent 206 IRO WAV payloads; the benchmark still reports them as unavailable and the descriptor Library still only indexes actual audio files.

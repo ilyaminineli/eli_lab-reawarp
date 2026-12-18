@@ -708,3 +708,10 @@ The new DSP profiling runners are now exercised by normal CI:
 Missing IRO payload records remain searchable in the dedicated manifest browser as metadata-only entries. The browser marks them `INDEX ONLY · WAV MISSING`, displays their pack/family/articulation metadata and does not enable preview or send-to-Generator. They are not descriptor-search results in `SampleLibrary.search()` until a corresponding playable WAV is installed and indexed. Do not conflate manifest discoverability with audio retrieval.
 
 These CI checks do not replace target-Windows 30/180-second M24.5/M24.6 profiles or human listening acceptance.
+
+
+## 25. M37-A3 metadata-only IRO browser acceptance test
+
+The Library IRO manifest browser now has regression coverage for an unavailable WAV entry. The record stays discoverable with `INDEX ONLY · WAV MISSING`, exposes manifest metadata without audio descriptors, clears preview, and refuses send-to-Generator. The test asserts that no `sampleSelected` event is emitted and no substitute audio path is created.
+
+**CI:** [push #50332552603](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50332552603) and [PR #50332565205](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50332565205) passed on `546ae845ac62420ff4f5f832679978a7b7302ae4`; all five jobs report **312 passed**. The remaining 206 WAV payloads are still absent in this checkout. They remain metadata-only and are not indexed or previewable until the expected assets are distributed and integrity-checked.
