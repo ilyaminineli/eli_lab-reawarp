@@ -12,7 +12,6 @@ import numpy as np
 import pytest
 
 from reawarp.library import features as feature_module
-from reawarp.library import store as store_module
 from reawarp.library.store import SampleLibrary
 
 
@@ -60,8 +59,7 @@ def _fake_analysis(path: Path, *, centroid: float = 1000.0):
 
 def test_index_persists_versioned_analysis_provenance(tmp_path, monkeypatch):
     source = _write_wave(tmp_path / "kick.wav")
-    monkeypatch.setattr(store_module, "analyze_audio_file", _fake_analysis)
-    with SampleLibrary(":memory:") as library:
+    with SampleLibrary(":memory:", analyzer=_fake_analysis) as library:
         asset = library.index_file(source, role="kick")
         provenance = asset.analysis_provenance
         assert provenance is not None
@@ -87,8 +85,7 @@ def test_unchanged_source_reuses_matching_cache(tmp_path, monkeypatch):
         calls.append(Path(path))
         return _fake_analysis(path)
 
-    monkeypatch.setattr(store_module, "analyze_audio_file", analyse)
-    with SampleLibrary(":memory:") as library:
+    with SampleLibrary(":memory:", analyzer=analyse) as library:
         first = library.index_file(source)
         second = library.index_file(source, tags=("bright",))
         assert len(calls) == 1
@@ -104,8 +101,7 @@ def test_extractor_version_change_invalidates_cache(tmp_path, monkeypatch):
         calls.append(Path(path))
         return _fake_analysis(path, centroid=1000.0 + 100.0 * len(calls))
 
-    monkeypatch.setattr(store_module, "analyze_audio_file", analyse)
-    with SampleLibrary(":memory:") as library:
+    with SampleLibrary(":memory:", analyzer=analyse) as library:
         first = library.index_file(source)
         row = library._connection.execute(
             "SELECT metadata_json FROM assets WHERE asset_id = ?",
@@ -127,8 +123,7 @@ def test_extractor_version_change_invalidates_cache(tmp_path, monkeypatch):
 
 def test_legacy_cache_without_provenance_is_reanalysed(tmp_path, monkeypatch):
     source = _write_wave(tmp_path / "legacy.wav")
-    monkeypatch.setattr(store_module, "analyze_audio_file", _fake_analysis)
-    with SampleLibrary(":memory:") as library:
+    with SampleLibrary(":memory:", analyzer=_fake_analysis) as library:
         original = library.index_file(source)
         library._connection.execute(
             "UPDATE assets SET metadata_json = '{}' WHERE asset_id = ?",
@@ -141,7 +136,7 @@ def test_legacy_cache_without_provenance_is_reanalysed(tmp_path, monkeypatch):
             calls.append(Path(path))
             return _fake_analysis(path, centroid=1450.0)
 
-        monkeypatch.setattr(store_module, "analyze_audio_file", analyse)
+        library._analyze_audio_file = analyse
         refreshed = library.index_file(source)
         assert len(calls) == 1
         assert refreshed.features["spectral_centroid_hz"] == 1450.0
@@ -151,8 +146,7 @@ def test_legacy_cache_without_provenance_is_reanalysed(tmp_path, monkeypatch):
 def test_similarity_search_exposes_descriptor_evidence(tmp_path, monkeypatch):
     source_a = _write_wave(tmp_path / "reference.wav", 220.0)
     source_b = _write_wave(tmp_path / "candidate.wav", 330.0)
-    monkeypatch.setattr(store_module, "analyze_audio_file", _fake_analysis)
-    with SampleLibrary(":memory:") as library:
+    with SampleLibrary(":memory:", analyzer=_fake_analysis) as library:
         reference = library.index_file(source_a)
         candidate = library.index_file(source_b)
         matches = library.search(similar_to=reference.asset_id)
@@ -288,8 +282,7 @@ def test_descriptor_configuration_change_invalidates_cache(tmp_path, monkeypatch
         calls.append(Path(path))
         return _fake_analysis(path, centroid=800.0 + 100.0 * len(calls))
 
-    monkeypatch.setattr(store_module, "analyze_audio_file", analyse)
-    with SampleLibrary(":memory:") as library:
+    with SampleLibrary(":memory:", analyzer=analyse) as library:
         original = library.index_file(source)
         row = library._connection.execute(
             "SELECT metadata_json FROM assets WHERE asset_id = ?",
@@ -330,8 +323,7 @@ def test_index_directory_indexes_mixed_assets_and_project_stems(tmp_path, monkey
         encoding="utf-8",
     )
 
-    monkeypatch.setattr(store_module, "analyze_audio_file", _fake_analysis)
-    with SampleLibrary(":memory:") as library:
+    with SampleLibrary(":memory:", analyzer=_fake_analysis) as library:
         report = library.index_directory(root)
         assert report["projects_indexed"] == 1
         assert report["assets_indexed"] == 3
@@ -371,9 +363,8 @@ def test_index_sample_corpus_preserves_bundled_and_iro_manifest_identity(
         metadata={"source_asset": "fixture", "transformation": "grain"},
     )
     monkeypatch.setattr(iro_module, "load_iro_assets", lambda: [iro_record])
-    monkeypatch.setattr(store_module, "analyze_audio_file", _fake_analysis)
 
-    with SampleLibrary(":memory:") as library:
+    with SampleLibrary(":memory:", analyzer=_fake_analysis) as library:
         report = library.index_sample_corpus(root)
         assert report["discovered"] == 2
         assert report["indexed"] == 2
@@ -449,28 +440,33 @@ def test_optional_backend_installation_invalidates_numpy_only_cache(
 ):
     source = _write_wave(tmp_path / "optional-backend.wav")
     calls = []
+    librosa_version = None
 
     def analyse(path):
         calls.append(Path(path))
         return _fake_analysis(path)
 
-    monkeypatch.setattr(store_module, "analyze_audio_file", analyse)
-    with SampleLibrary(":memory:") as library:
+    def provenance_provider(*args, **kwargs):
+        result = feature_module.analysis_provenance_for(*args, **kwargs)
+        if librosa_version is not None:
+            result["available_backends"]["librosa"] = librosa_version
+        return result
+
+    with SampleLibrary(
+        ":memory:",
+        analyzer=analyse,
+        provenance_provider=provenance_provider,
+    ) as library:
         first = library.index_file(source)
         assert first.analysis_provenance["available_backends"]["librosa"] is None
 
-        original_version = feature_module.package_metadata.version
-
-        def installed_version(distribution):
-            if distribution == "librosa":
-                return "0.10.test"
-            return original_version(distribution)
-
-        monkeypatch.setattr(feature_module.package_metadata, "version", installed_version)
+        librosa_version = "0.10.test"
         refreshed = library.index_file(source)
 
         assert len(calls) == 2
-        assert refreshed.analysis_provenance["available_backends"]["librosa"] == "0.10.test"
+        assert refreshed.analysis_provenance["available_backends"]["librosa"] == (
+            "0.10.test"
+        )
 
 
 def test_analysis_records_decoder_and_resampler_provenance(tmp_path):
@@ -486,27 +482,28 @@ def test_analysis_records_decoder_and_resampler_provenance(tmp_path):
     assert features.analysis_io["output_frames"] == features.frames
 
 
-def test_decoder_version_change_invalidates_descriptor_cache(tmp_path, monkeypatch):
+def test_decoder_version_change_invalidates_descriptor_cache(tmp_path):
     source = _write_wave(tmp_path / "decoder-version.wav")
     calls = []
+    decoder_version = None
 
     def analyse(path):
         calls.append(Path(path))
         return _fake_analysis(path)
 
-    monkeypatch.setattr(store_module, "analyze_audio_file", analyse)
-    with SampleLibrary(":memory:") as library:
+    def provenance_provider(*args, **kwargs):
+        result = feature_module.analysis_provenance_for(*args, **kwargs)
+        if decoder_version is not None:
+            result["analysis_io_backends"]["decoder_version"] = decoder_version
+        return result
+
+    with SampleLibrary(
+        ":memory:",
+        analyzer=analyse,
+        provenance_provider=provenance_provider,
+    ) as library:
         first = library.index_file(source)
-        original_identity = feature_module.sample_io_backend_identity
-
-        def changed_identity(source_rate, target_rate):
-            identity = original_identity(source_rate, target_rate)
-            identity["decoder_version"] = "changed-test-version"
-            return identity
-
-        monkeypatch.setattr(
-            feature_module, "sample_io_backend_identity", changed_identity
-        )
+        decoder_version = "changed-test-version"
         refreshed = library.index_file(source)
         assert len(calls) == 2
         assert refreshed.analysis_provenance["analysis_io_backends"][
