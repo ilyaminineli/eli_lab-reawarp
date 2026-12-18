@@ -169,3 +169,53 @@ def test_library_corpus_index_summary_distinguishes_manifest_metadata_from_wavs(
     assert "206 unavailable" in message
     assert "SHA 1 verified / 1 mismatched / 1 unverified" in message
     page.close()
+
+
+def test_missing_iro_payload_remains_discoverable_but_not_previewable_or_importable(
+    monkeypatch, tmp_path
+):
+    _app()
+    page = LibraryPage()
+    preview_calls = []
+    page.preview.set_audio = lambda audio, *_args, **_kwargs: preview_calls.append(audio)
+
+    missing = SimpleNamespace(
+        asset_id="sound-fx-211:missing.wav",
+        path=tmp_path / "missing.wav",
+        relative_path="sound-fx-211/individual/missing.wav",
+        role="event_texture",
+        family="granulated-impact",
+        pack="sound-fx-211",
+        articulation="granulated",
+        sha256="a" * 64,
+        duration_seconds=None,
+        available=False,
+        metadata={"seed": 211, "synthesis_approach": "granular"},
+        seed=211,
+        source_feature_index=4,
+        midi_note=None,
+    )
+    monkeypatch.setattr(
+        library_module,
+        "load_iro_assets",
+        lambda: [missing],
+    )
+    imported = []
+    page.sampleSelected.connect(lambda role, path: imported.append((role, path)))
+
+    page._search_iro()
+
+    assert page.results.count() == 1
+    assert "INDEX ONLY · WAV MISSING" in page.results.itemText(0)
+    assert "1 IRO manifest entries" in page.details.text()
+    assert "0 WAVs available" in page.details.text()
+    assert "1 WAVs missing" in page.details.text()
+    assert "IRO MANIFEST METADATA ONLY" in page.evidence_panel.toPlainText()
+    assert preview_calls == [None]
+
+    page._use_in_generator()
+
+    assert imported == []
+    assert "metadata-only" in page.details.text()
+    assert not missing.path.exists()
+    page.close()
