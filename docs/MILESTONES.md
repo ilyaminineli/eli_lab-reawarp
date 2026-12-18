@@ -364,3 +364,14 @@ The latest strategy head `3f4da4216786ce31afd64f0422c5888360f2f65d` passed [PR w
 **M37-A2 Library evidence UI:** the existing Library now displays index tags/source metadata separately from computed descriptors and contextual retrieval evidence. Similarity results show their method, reference asset, distance and per-dimension differences, with the explicit limitation that descriptor proximity is not material identity, creator intent or artistic quality. Normal search does not fabricate similarity. New UI coverage is in `tests/test_m37_library_retrieval_ui.py`; the full suite includes 298 passing tests per configured environment.
 
 The next feature milestone is M38 — Hierarchical Creative Director, but its M35 external acceptance dependencies remain a gate. Optional semantic embeddings remain research-only pending evaluation against the deterministic baseline.
+
+
+### M37-A2 UI acceptance and Windows benchmark qualification
+
+The Library evidence panel and its offscreen UI tests passed on branch head `3f4da4216786ce31afd64f0422c5888360f2f65d`: [PR workflow #50325705715](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50325705715). Windows and Linux Python 3.10/3.11/3.12/3.14 each reported **298 passed**.
+
+The hosted Windows benchmark artifact [#50325691797](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50325691797) indexed **94/94 available bundled audio files**, with zero errors, at 31.82 assets/s; the temporary SQLite/WAL database was 3,407,056 bytes; five descriptor searches had 9.883 ms median and 11.123 ms p95. Source audio was not modified.
+
+**IRO availability remains unresolved:** 206 IRO manifest payload paths were declared, but 0 were available/indexed and 206 were missing from the benchmark checkout's `samples/Iro` root. Manifest metadata is not treated as playable audio. Restore and verify the IRO payload packs before claiming IRO indexing or descriptor coverage. This is a source-data gap, not a failure indexing the 94 available bundled assets.
+
+The UI labels tags as index metadata and does not infer that they were creator-authored. Computed audio descriptors and retrieval evidence are visibly separate; descriptor proximity is not identity, creator intent or artistic quality.
