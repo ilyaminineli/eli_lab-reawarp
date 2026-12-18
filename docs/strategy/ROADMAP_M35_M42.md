@@ -478,3 +478,14 @@ The proposal payload records the four-way identity delta, while applied records 
 **Status: implementation and configured CI acceptance passed.** Branch-head PR workflow [#50317799924](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50317799924) completed successfully on `7c7d8dd3640eaa78cb17158b36c2adba1d700a0e`, including Windows regression and Linux Python 3.10, 3.11, 3.12 and 3.14. Python 3.12 reports 286 passed.
 
 Proceed to M36-A3. Do not claim its project-history UI, rejected-decision persistence controls or full archive export/delete acceptance complete until those slices and tests land.
+
+
+## 19. M36-A3 — Persistent Review and Provenance: implementation checkpoint
+
+**Status:** project-scoped review store service and archive tests implemented; CI and UI acceptance pending.
+
+The first A3 slice stores approve/reject decisions, proposal/identity context, validation, caller-supplied listening context and optional execution lineage under `ReawarpProject.metadata["m36_review_log"]`. It uses the existing `project.json` metadata channel and does not mutate the canonical Score or its fingerprint. The service provides list/get/export/delete and links execution to an exact approved review. Duplicate identical decisions are idempotent; stale revisions, mismatched execution and unsupported log schemas are rejected.
+
+Tests cover full project export/reopen, accepted and rejected decisions, execution provenance, Score/project fingerprint stability, detached exports and explicit deletion. Current CI must pass before this slice is considered verified.
+
+**Remaining A3 work:** desktop Workbench/UI integration, explicit save feedback, user-facing inspect/export/delete controls, and end-to-end reopen tests through the actual desktop workflow. Only after these gates should M37-A2 contextual retrieval UI begin.
