@@ -302,7 +302,10 @@ class LibraryPage(QWidget):
             "read-only · choose a role and send directly to Generator"
         )
         if catalog:
+            self.results.blockSignals(True)
             self.results.setCurrentIndex(0)
+            self.results.blockSignals(False)
+            self._preview_selected()
         else:
             self.evidence_panel.setPlainText("No bundled samples match this filter.")
             self.preview.set_audio(None)
@@ -360,7 +363,10 @@ class LibraryPage(QWidget):
             "source pack metadata retained · originals are read-only"
         )
         if catalog:
+            self.results.blockSignals(True)
             self.results.setCurrentIndex(0)
+            self.results.blockSignals(False)
+            self._preview_selected()
         else:
             self.evidence_panel.setPlainText("No IRO manifest entries match this filter.")
             self.preview.set_audio(None)
@@ -622,7 +628,13 @@ class LibraryPage(QWidget):
         self.results.blockSignals(False)
         self.details.setText(f"{len(assets)} {label}")
         if assets:
+            # The first row may already be selected while signals were blocked
+            # during population; refresh explicitly so the evidence panel never
+            # remains blank on the initial result.
+            self.results.blockSignals(True)
             self.results.setCurrentIndex(0)
+            self.results.blockSignals(False)
+            self._preview_selected()
         else:
             self.evidence_panel.setPlainText("No matching indexed assets.")
             self.preview.set_audio(None)
