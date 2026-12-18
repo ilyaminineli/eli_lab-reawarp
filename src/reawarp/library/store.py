@@ -837,6 +837,7 @@ class SampleLibrary:
         )
         indexed = 0
         indexed_manifest_paths: set[str] = set()
+        indexed_sha256_by_path: dict[str, str] = {}
         by_role: dict[str, int] = {}
         errors: list[dict[str, str]] = list(manifest_errors)
         for source in files:
@@ -889,7 +890,7 @@ class SampleLibrary:
                 ),
             }
             try:
-                self.index_file(
+                indexed_asset = self.index_file(
                     source,
                     asset_type="sample",
                     role=role,
@@ -898,7 +899,9 @@ class SampleLibrary:
                 )
                 indexed += 1
                 if iro is not None:
-                    indexed_manifest_paths.add(str(source.resolve()))
+                    manifest_path = str(source.resolve())
+                    indexed_manifest_paths.add(manifest_path)
+                    indexed_sha256_by_path[manifest_path] = indexed_asset.sha256
                 role_key = role or "unclassified"
                 by_role[role_key] = by_role.get(role_key, 0) + 1
             except Exception as exc:
@@ -908,21 +911,48 @@ class SampleLibrary:
         manifest_missing_with_sha256: list[str] = []
         manifest_missing_without_sha256: list[str] = []
         manifest_available_unindexed: list[str] = []
+        manifest_hash_verified: list[str] = []
+        manifest_hash_mismatched: list[str] = []
+        manifest_hash_unverified: list[str] = []
+        manifest_hash_errors: list[dict[str, str]] = []
         manifest_available = 0
         for manifest_path, item in sorted(manifest_by_path.items()):
             relative_path = str(
                 getattr(item, "relative_path", item.asset_id)
             )
-            if not Path(manifest_path).is_file():
+            expected_sha256 = str(getattr(item, "sha256", "") or "").strip().lower()
+            path = Path(manifest_path)
+            if not path.is_file():
                 manifest_missing.append(relative_path)
-                if str(getattr(item, "sha256", "") or "").strip():
+                if expected_sha256:
                     manifest_missing_with_sha256.append(relative_path)
                 else:
                     manifest_missing_without_sha256.append(relative_path)
+                continue
+
+            manifest_available += 1
+            if manifest_path not in indexed_manifest_paths:
+                manifest_available_unindexed.append(relative_path)
+
+            if not expected_sha256:
+                manifest_hash_unverified.append(relative_path)
+                continue
+
+            try:
+                actual_sha256 = indexed_sha256_by_path.get(manifest_path)
+                if actual_sha256 is None:
+                    actual_sha256 = _sha256_file(path)
+            except OSError as exc:
+                manifest_hash_errors.append({
+                    "path": relative_path,
+                    "error": str(exc),
+                })
+                continue
+
+            if actual_sha256.casefold() == expected_sha256:
+                manifest_hash_verified.append(relative_path)
             else:
-                manifest_available += 1
-                if manifest_path not in indexed_manifest_paths:
-                    manifest_available_unindexed.append(relative_path)
+                manifest_hash_mismatched.append(relative_path)
 
         return {
             "root": str(root),
@@ -937,6 +967,10 @@ class SampleLibrary:
             "manifest_missing_with_sha256": manifest_missing_with_sha256,
             "manifest_missing_without_sha256": manifest_missing_without_sha256,
             "manifest_available_unindexed": manifest_available_unindexed,
+            "manifest_hash_verified": manifest_hash_verified,
+            "manifest_hash_mismatched": manifest_hash_mismatched,
+            "manifest_hash_unverified": manifest_hash_unverified,
+            "manifest_hash_errors": manifest_hash_errors,
             "errors": errors,
         }
 

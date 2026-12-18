@@ -154,6 +154,10 @@ def test_library_corpus_index_summary_distinguishes_manifest_metadata_from_wavs(
             "manifest_indexed": 0,
             "manifest_missing": [f"asset-{i}.wav" for i in range(206)],
             "manifest_available_unindexed": [],
+            "manifest_hash_verified": ["match.wav"],
+            "manifest_hash_mismatched": ["bad.wav"],
+            "manifest_hash_unverified": ["legacy.wav"],
+            "manifest_hash_errors": [],
             "by_role": {"break": 85, "kick": 3, "snare": 2, "hat": 4},
             "errors": [],
         }
@@ -163,4 +167,5 @@ def test_library_corpus_index_summary_distinguishes_manifest_metadata_from_wavs(
     assert "IRO 206 manifest records" in message
     assert "0 WAV payloads indexed" in message
     assert "206 unavailable" in message
+    assert "SHA 1 verified / 1 mismatched / 1 unverified" in message
     page.close()

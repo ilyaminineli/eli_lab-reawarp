@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import hashlib
 import sys
 import wave
 from pathlib import Path
@@ -639,6 +640,8 @@ def test_index_sample_corpus_reports_manifest_payload_availability_separately(
     (root / "Iro" / "sound-lab-211").mkdir(parents=True)
     _write_wave(root / "Drums" / "kick.wav")
     available_iro = _write_wave(root / "Iro" / "sound-fx-211" / "present.wav")
+    mismatched_iro = _write_wave(root / "Iro" / "sound-fx-211" / "mismatch.wav")
+    unverified_iro = _write_wave(root / "Iro" / "sound-lab-211" / "unverified.wav")
     missing_hashed = root / "Iro" / "sound-fx-211" / "missing-hashed.wav"
     missing_unhashed = root / "Iro" / "sound-lab-211" / "missing-no-hash.wav"
 
@@ -659,8 +662,11 @@ def test_index_sample_corpus_reports_manifest_payload_availability_separately(
             metadata={},
         )
 
+    expected_match = hashlib.sha256(available_iro.read_bytes()).hexdigest()
     manifests = [
-        record(available_iro, sha256="a" * 64),
+        record(available_iro, sha256=expected_match),
+        record(mismatched_iro, sha256="f" * 64),
+        record(unverified_iro, sha256=""),
         record(missing_hashed, sha256="b" * 64),
         record(missing_unhashed, sha256=""),
     ]
@@ -671,13 +677,13 @@ def test_index_sample_corpus_reports_manifest_payload_availability_separately(
     ) as library:
         report = library.index_sample_corpus(root)
 
-    assert report["discovered"] == 2
-    assert report["indexed"] == 2
+    assert report["discovered"] == 4
+    assert report["indexed"] == 4
     assert report["errors"] == []
-    assert report["manifest_records"] == 3
-    assert report["manifest_assets"] == 3
-    assert report["manifest_available"] == 1
-    assert report["manifest_indexed"] == 1
+    assert report["manifest_records"] == 5
+    assert report["manifest_assets"] == 5
+    assert report["manifest_available"] == 3
+    assert report["manifest_indexed"] == 3
     assert report["manifest_missing"] == [
         "Iro/sound-fx-211/missing-hashed.wav",
         "Iro/sound-lab-211/missing-no-hash.wav",
@@ -689,6 +695,16 @@ def test_index_sample_corpus_reports_manifest_payload_availability_separately(
         "Iro/sound-lab-211/missing-no-hash.wav"
     ]
     assert report["manifest_available_unindexed"] == []
+    assert report["manifest_hash_verified"] == [
+        "Iro/sound-fx-211/present.wav"
+    ]
+    assert report["manifest_hash_mismatched"] == [
+        "Iro/sound-fx-211/mismatch.wav"
+    ]
+    assert report["manifest_hash_unverified"] == [
+        "Iro/sound-lab-211/unverified.wav"
+    ]
+    assert report["manifest_hash_errors"] == []
 
 
 def test_m37_benchmark_labels_manifest_metadata_separately_from_audio():
@@ -704,6 +720,10 @@ def test_m37_benchmark_labels_manifest_metadata_separately_from_audio():
             "manifest_missing_with_sha256": ["a.wav"],
             "manifest_missing_without_sha256": ["b.wav"],
             "manifest_available_unindexed": [],
+            "manifest_hash_verified": ["match.wav"],
+            "manifest_hash_mismatched": ["mismatch.wav"],
+            "manifest_hash_unverified": ["unverified.wav"],
+            "manifest_hash_errors": [],
         }
     )
 
@@ -714,4 +734,8 @@ def test_m37_benchmark_labels_manifest_metadata_separately_from_audio():
     assert summary["payloads_missing"] == 2
     assert summary["missing_with_expected_sha256"] == 1
     assert summary["missing_without_expected_sha256"] == 1
+    assert summary["hash_verified"] == 1
+    assert summary["hash_mismatched"] == 1
+    assert summary["hash_unverified"] == 1
+    assert summary["hash_errors"] == 0
     assert "not proof" in summary["interpretation"]

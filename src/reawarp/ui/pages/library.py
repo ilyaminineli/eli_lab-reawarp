@@ -437,13 +437,21 @@ class LibraryPage(QWidget):
         manifest_unindexed = len(
             result.get("manifest_available_unindexed", [])
         )
+        hash_verified = len(result.get("manifest_hash_verified", []))
+        hash_mismatched = len(result.get("manifest_hash_mismatched", []))
+        hash_unverified = len(result.get("manifest_hash_unverified", []))
+        hash_errors = len(result.get("manifest_hash_errors", []))
         iro_status = (
             f"IRO {manifest_records} manifest records · "
             f"{manifest_indexed} WAV payloads indexed · "
-            f"{manifest_missing} unavailable"
+            f"{manifest_missing} unavailable · "
+            f"SHA {hash_verified} verified / {hash_mismatched} mismatched / "
+            f"{hash_unverified} unverified"
         )
         if manifest_unindexed:
             iro_status += f" · {manifest_unindexed} present but not indexed"
+        if hash_errors:
+            iro_status += f" · {hash_errors} SHA read error(s)"
         self.details.setText(
             f"SAMPLE CORPUS INDEXED · {result.get('indexed', 0)}/"
             f"{result.get('discovered', 0)} audio files · "

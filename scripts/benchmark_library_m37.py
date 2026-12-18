@@ -87,6 +87,10 @@ def _iro_manifest_availability(indexing: dict[str, Any]) -> dict[str, Any]:
     missing_with_hash = list(indexing.get("manifest_missing_with_sha256", []))
     missing_without_hash = list(indexing.get("manifest_missing_without_sha256", []))
     available_unindexed = list(indexing.get("manifest_available_unindexed", []))
+    hash_verified = list(indexing.get("manifest_hash_verified", []))
+    hash_mismatched = list(indexing.get("manifest_hash_mismatched", []))
+    hash_unverified = list(indexing.get("manifest_hash_unverified", []))
+    hash_errors = list(indexing.get("manifest_hash_errors", []))
     return {
         "records": int(indexing.get(
             "manifest_records", indexing.get("manifest_assets", 0)
@@ -98,10 +102,18 @@ def _iro_manifest_availability(indexing: dict[str, Any]) -> dict[str, Any]:
         "missing_with_expected_sha256": len(missing_with_hash),
         "missing_without_expected_sha256": len(missing_without_hash),
         "available_but_not_indexed": len(available_unindexed),
+        "hash_verified": len(hash_verified),
+        "hash_mismatched": len(hash_mismatched),
+        "hash_unverified": len(hash_unverified),
+        "hash_errors": len(hash_errors),
         "missing_paths": missing,
         "missing_with_expected_sha256_paths": missing_with_hash,
         "missing_without_expected_sha256_paths": missing_without_hash,
         "available_but_not_indexed_paths": available_unindexed,
+        "hash_verified_paths": hash_verified,
+        "hash_mismatched_paths": hash_mismatched,
+        "hash_unverified_paths": hash_unverified,
+        "hash_errors": hash_errors,
         "interpretation": (
             "Manifest metadata is not proof that an audio payload is present or playable."
         ),
@@ -178,7 +190,7 @@ def run_benchmark(
     output.parent.mkdir(parents=True, exist_ok=True)
     report: dict[str, Any] = {
         "benchmark": "M37 available bundled material library",
-        "schema_version": 2,
+        "schema_version": 3,
         "environment": {
             "platform": platform.platform(),
             "system": platform.system(),
@@ -288,6 +300,8 @@ def main() -> int:
         f"{corpus['indexed_audio_files']}/{corpus['discovered_audio_files']} playable audio files · "
         f"IRO WAV payloads {iro['payloads_indexed']} indexed / "
         f"{iro['payloads_available']} available / {iro['payloads_missing']} missing · "
+        f"SHA {iro['hash_verified']} verified / {iro['hash_mismatched']} mismatched / "
+        f"{iro['hash_unverified']} unverified · "
         f"index {report['indexing']['elapsed_seconds']:.2f}s · "
         f"search median {search['median_seconds']:.4f}s · "
         f"SQLite {report['indexing']['sqlite_database_and_wal_bytes']} bytes"
@@ -300,6 +314,13 @@ def main() -> int:
         )
     if args.require_windows and not report["environment"]["is_windows"]:
         raise RuntimeError("Windows benchmark unexpectedly ran on a non-Windows host")
+    if iro["hash_mismatched"] or iro["hash_errors"]:
+        print(
+            "ERROR: IRO payload integrity check failed; "
+            f"{iro['hash_mismatched']} expected-hash mismatch(es), "
+            f"{iro['hash_errors']} hash read error(s). Details are in {args.output}"
+        )
+        return 3
     if corpus["index_errors"]:
         print(
             f"ERROR: {len(corpus['index_errors'])} corpus asset(s) failed indexing; "
