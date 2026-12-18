@@ -853,6 +853,7 @@ class CreativeProposalService:
         decided_at: str,
         rationale: str = "",
         mutation_allowed: bool = True,
+        decided_by: str = "creator",
     ) -> ProposalDecision:
         validation = self.validate(score, proposal, mutation_allowed=mutation_allowed)
         if not validation.valid:
@@ -863,6 +864,7 @@ class CreativeProposalService:
             source_fingerprint=validation.source_fingerprint,
             decided_at=decided_at,
             rationale=rationale,
+            decided_by=decided_by,
         )
 
     def apply(
