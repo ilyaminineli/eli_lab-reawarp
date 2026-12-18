@@ -221,9 +221,19 @@ def test_review_store_appends_restore_to_the_same_approved_lineage(
     review = store.record_decision(small_project, proposal, decision)
 
     applied = service.apply(score, proposal, decision)
-    small_project.score = applied.result_score
     store.link_execution(small_project, review["review_id"], applied)
 
+    # The desktop renderer adds a report after the symbolic Score operation.
+    # Restoration must follow the exact M28 freeze/proposal lineage, not fail
+    # because this render-only metadata changes the Score fingerprint.
+    rendered_score = replace(
+        applied.result_score,
+        metadata={
+            **applied.result_score.metadata,
+            "m18_score_automation": {"renderer": "ScoreRenderer"},
+        },
+    )
+    small_project.score = rendered_score
     restored = service.restore(
         small_project.to_score(), "phrase-a", rationale="restore original motif"
     )
@@ -242,6 +252,9 @@ def test_review_store_appends_restore_to_the_same_approved_lineage(
         applied.result_fingerprint
     )
     assert saved["execution_history"][1]["source_fingerprint"] == (
+        score_fingerprint(rendered_score)
+    )
+    assert saved["execution_history"][1]["source_fingerprint"] != (
         applied.result_fingerprint
     )
 
