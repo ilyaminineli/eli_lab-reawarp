@@ -3,9 +3,14 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
-from scripts._common import peak_rss_bytes
-from scripts.benchmark_m25 import resource_budget_violations
+SCRIPTS_PATH = str(Path(__file__).resolve().parents[1] / "scripts")
+if SCRIPTS_PATH not in sys.path:
+    sys.path.insert(0, SCRIPTS_PATH)
+
+from _common import peak_rss_bytes
+from benchmark_m25 import resource_budget_violations
 
 
 def test_m25_roundtrip_wall_budget_is_evaluated_per_duration():
