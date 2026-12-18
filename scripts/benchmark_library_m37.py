@@ -1,11 +1,11 @@
-"""Benchmark the complete bundled samples/ corpus and descriptor search.
+"""Benchmark available bundled audio, IRO manifest payloads and descriptor search.
 
 Run on Windows with:
     python scripts/benchmark_library_m37.py --output reawarp-m37-library-windows.json
 
 The benchmark creates a disposable SQLite database, indexes every supported audio
-file below samples/ (including manifest-backed IRO assets), then times repeated
-similarity searches against the full indexed corpus. It never edits source audio.
+file below samples/, reports manifest metadata separately from available/indexed
+IRO WAV payloads, then times repeated similarity searches. It never edits source audio.
 """
 
 from __future__ import annotations
@@ -81,6 +81,33 @@ def _percentile(values: list[float], fraction: float) -> float:
     return float(ordered[index])
 
 
+def _iro_manifest_availability(indexing: dict[str, Any]) -> dict[str, Any]:
+    """Describe manifest records separately from their playable audio payloads."""
+    missing = list(indexing.get("manifest_missing", []))
+    missing_with_hash = list(indexing.get("manifest_missing_with_sha256", []))
+    missing_without_hash = list(indexing.get("manifest_missing_without_sha256", []))
+    available_unindexed = list(indexing.get("manifest_available_unindexed", []))
+    return {
+        "records": int(indexing.get(
+            "manifest_records", indexing.get("manifest_assets", 0)
+        )),
+        "unique_payload_paths": int(indexing.get("manifest_assets", 0)),
+        "payloads_available": int(indexing.get("manifest_available", 0)),
+        "payloads_indexed": int(indexing.get("manifest_indexed", 0)),
+        "payloads_missing": len(missing),
+        "missing_with_expected_sha256": len(missing_with_hash),
+        "missing_without_expected_sha256": len(missing_without_hash),
+        "available_but_not_indexed": len(available_unindexed),
+        "missing_paths": missing,
+        "missing_with_expected_sha256_paths": missing_with_hash,
+        "missing_without_expected_sha256_paths": missing_without_hash,
+        "available_but_not_indexed_paths": available_unindexed,
+        "interpretation": (
+            "Manifest metadata is not proof that an audio payload is present or playable."
+        ),
+    }
+
+
 def run_benchmark(
     *,
     sample_root: Path,
@@ -150,8 +177,8 @@ def run_benchmark(
 
     output.parent.mkdir(parents=True, exist_ok=True)
     report: dict[str, Any] = {
-        "benchmark": "M37 full bundled material library",
-        "schema_version": 1,
+        "benchmark": "M37 available bundled material library",
+        "schema_version": 2,
         "environment": {
             "platform": platform.platform(),
             "system": platform.system(),
@@ -165,6 +192,7 @@ def run_benchmark(
             "indexed_audio_files": int(indexing.get("indexed", 0)),
             "manifest_assets": int(indexing.get("manifest_assets", 0)),
             "manifest_missing": len(indexing.get("manifest_missing", [])),
+            "iro_manifest_availability": _iro_manifest_availability(indexing),
             "index_errors": indexing.get("errors", []),
             "indexed_by_role": indexing.get("by_role", {}),
         },
@@ -254,13 +282,22 @@ def main() -> int:
     )
     corpus = report["corpus"]
     search = report["similarity_search"]
+    iro = corpus["iro_manifest_availability"]
     print(
         "M37 Windows material benchmark · "
-        f"{corpus['indexed_audio_files']}/{corpus['discovered_audio_files']} assets · "
+        f"{corpus['indexed_audio_files']}/{corpus['discovered_audio_files']} playable audio files · "
+        f"IRO WAV payloads {iro['payloads_indexed']} indexed / "
+        f"{iro['payloads_available']} available / {iro['payloads_missing']} missing · "
         f"index {report['indexing']['elapsed_seconds']:.2f}s · "
         f"search median {search['median_seconds']:.4f}s · "
         f"SQLite {report['indexing']['sqlite_database_and_wal_bytes']} bytes"
     )
+    if iro["payloads_missing"] or iro["available_but_not_indexed"]:
+        print(
+            "NOTE: IRO manifest records and playable WAV payload availability are "
+            f"reported separately in {args.output}; metadata-only records are not "
+            "counted as indexed audio."
+        )
     if args.require_windows and not report["environment"]["is_windows"]:
         raise RuntimeError("Windows benchmark unexpectedly ran on a non-Windows host")
     if corpus["index_errors"]:

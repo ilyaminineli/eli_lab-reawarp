@@ -628,3 +628,87 @@ def test_optional_librosa_backend_uses_010_compatible_onset_signature(
     assert detect_kwargs["units"] == "frames"
     assert detect_kwargs["peak_pick"]["pre_avg"] == 4
     assert detect_kwargs["peak_pick"]["post_avg"] == 5
+
+
+def test_index_sample_corpus_reports_manifest_payload_availability_separately(
+    tmp_path,
+):
+    root = tmp_path / "samples"
+    bundled = _write_wave(root / "Drums" / "kick.wav")
+    available_iro = _write_wave(root / "Iro" / "sound-fx-211" / "present.wav")
+    missing_hashed = root / "Iro" / "sound-fx-211" / "missing-hashed.wav"
+    missing_unhashed = root / "Iro" / "sound-lab-211" / "missing-no-hash.wav"
+
+    def record(path, *, sha256):
+        relative = path.relative_to(root).as_posix()
+        return SimpleNamespace(
+            path=path,
+            asset_id=f"fixture:{relative}",
+            relative_path=relative,
+            role="event_texture",
+            family="fixture-family",
+            pack="fixture-pack",
+            articulation="granulated",
+            sha256=sha256,
+            seed=211,
+            midi_note=None,
+            source_feature_index=None,
+            metadata={},
+        )
+
+    manifests = [
+        record(available_iro, sha256="a" * 64),
+        record(missing_hashed, sha256="b" * 64),
+        record(missing_unhashed, sha256=""),
+    ]
+    with SampleLibrary(
+        ":memory:",
+        analyzer=_fake_analysis,
+        iro_asset_loader=lambda: manifests,
+    ) as library:
+        report = library.index_sample_corpus(root)
+
+    assert report["discovered"] == 2
+    assert report["indexed"] == 2
+    assert report["errors"] == []
+    assert report["manifest_records"] == 3
+    assert report["manifest_assets"] == 3
+    assert report["manifest_available"] == 1
+    assert report["manifest_indexed"] == 1
+    assert report["manifest_missing"] == [
+        "Iro/sound-fx-211/missing-hashed.wav",
+        "Iro/sound-lab-211/missing-no-hash.wav",
+    ]
+    assert report["manifest_missing_with_sha256"] == [
+        "Iro/sound-fx-211/missing-hashed.wav"
+    ]
+    assert report["manifest_missing_without_sha256"] == [
+        "Iro/sound-lab-211/missing-no-hash.wav"
+    ]
+    assert report["manifest_available_unindexed"] == []
+
+
+def test_m37_benchmark_labels_manifest_metadata_separately_from_audio():
+    from scripts.benchmark_library_m37 import _iro_manifest_availability
+
+    summary = _iro_manifest_availability(
+        {
+            "manifest_records": 3,
+            "manifest_assets": 3,
+            "manifest_available": 1,
+            "manifest_indexed": 1,
+            "manifest_missing": ["a.wav", "b.wav"],
+            "manifest_missing_with_sha256": ["a.wav"],
+            "manifest_missing_without_sha256": ["b.wav"],
+            "manifest_available_unindexed": [],
+        }
+    )
+
+    assert summary["records"] == 3
+    assert summary["unique_payload_paths"] == 3
+    assert summary["payloads_available"] == 1
+    assert summary["payloads_indexed"] == 1
+    assert summary["payloads_missing"] == 2
+    assert summary["missing_with_expected_sha256"] == 1
+    assert summary["missing_without_expected_sha256"] == 1
+    assert "not proof" in summary["interpretation"]

@@ -429,10 +429,25 @@ class LibraryPage(QWidget):
         role_line = " · ".join(
             f"{role}: {count}" for role, count in by_role.items()
         )
+        manifest_records = result.get(
+            "manifest_records", result.get("manifest_assets", 0)
+        )
+        manifest_indexed = int(result.get("manifest_indexed", 0))
+        manifest_missing = len(result.get("manifest_missing", []))
+        manifest_unindexed = len(
+            result.get("manifest_available_unindexed", [])
+        )
+        iro_status = (
+            f"IRO {manifest_records} manifest records · "
+            f"{manifest_indexed} WAV payloads indexed · "
+            f"{manifest_missing} unavailable"
+        )
+        if manifest_unindexed:
+            iro_status += f" · {manifest_unindexed} present but not indexed"
         self.details.setText(
             f"SAMPLE CORPUS INDEXED · {result.get('indexed', 0)}/"
             f"{result.get('discovered', 0)} audio files · "
-            f"{result.get('manifest_assets', 0)} IRO manifest records"
+            + iro_status
             + (f" · {role_line}" if role_line else "")
             + f" · {len(result.get('errors', []))} file error(s)"
         )

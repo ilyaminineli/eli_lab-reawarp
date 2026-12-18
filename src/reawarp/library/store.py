@@ -813,9 +813,11 @@ class SampleLibrary:
             raise NotADirectoryError(root)
 
         manifest_by_path: dict[str, Any] = {}
+        manifest_record_count = 0
         manifest_errors: list[dict[str, str]] = []
         try:
             for item in load_iro_assets():
+                manifest_record_count += 1
                 try:
                     manifest_by_path[str(
                         item.path.expanduser().resolve())] = item
@@ -834,6 +836,7 @@ class SampleLibrary:
             if path.is_file() and path.suffix.casefold() in SUPPORTED_AUDIO_SUFFIXES
         )
         indexed = 0
+        indexed_manifest_paths: set[str] = set()
         by_role: dict[str, int] = {}
         errors: list[dict[str, str]] = list(manifest_errors)
         for source in files:
@@ -894,23 +897,46 @@ class SampleLibrary:
                     metadata=metadata,
                 )
                 indexed += 1
+                if iro is not None:
+                    indexed_manifest_paths.add(str(source.resolve()))
                 role_key = role or "unclassified"
                 by_role[role_key] = by_role.get(role_key, 0) + 1
             except Exception as exc:
                 errors.append({"path": relative, "error": str(exc)})
 
-        manifest_missing = [
-            str(getattr(item, "relative_path", item.asset_id))
-            for item in manifest_by_path.values()
-            if not Path(item.path).is_file()
-        ]
+        manifest_missing: list[str] = []
+        manifest_missing_with_sha256: list[str] = []
+        manifest_missing_without_sha256: list[str] = []
+        manifest_available_unindexed: list[str] = []
+        manifest_available = 0
+        for manifest_path, item in sorted(manifest_by_path.items()):
+            relative_path = str(
+                getattr(item, "relative_path", item.asset_id)
+            )
+            if not Path(manifest_path).is_file():
+                manifest_missing.append(relative_path)
+                if str(getattr(item, "sha256", "") or "").strip():
+                    manifest_missing_with_sha256.append(relative_path)
+                else:
+                    manifest_missing_without_sha256.append(relative_path)
+            else:
+                manifest_available += 1
+                if manifest_path not in indexed_manifest_paths:
+                    manifest_available_unindexed.append(relative_path)
+
         return {
             "root": str(root),
             "discovered": len(files),
             "indexed": indexed,
             "by_role": dict(sorted(by_role.items())),
+            "manifest_records": manifest_record_count,
             "manifest_assets": len(manifest_by_path),
+            "manifest_available": manifest_available,
+            "manifest_indexed": len(indexed_manifest_paths),
             "manifest_missing": manifest_missing,
+            "manifest_missing_with_sha256": manifest_missing_with_sha256,
+            "manifest_missing_without_sha256": manifest_missing_without_sha256,
+            "manifest_available_unindexed": manifest_available_unindexed,
             "errors": errors,
         }
 

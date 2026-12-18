@@ -139,3 +139,28 @@ def test_library_empty_results_clear_previous_evidence():
     page._populate_results([], "matching asset(s)")
     assert page.evidence_panel.toPlainText() == "No matching indexed assets."
     page.close()
+
+
+def test_library_corpus_index_summary_distinguishes_manifest_metadata_from_wavs():
+    _app()
+    page = LibraryPage()
+    page._search = lambda: None
+    page._sample_corpus_index_finished(
+        {
+            "indexed": 94,
+            "discovered": 94,
+            "manifest_records": 206,
+            "manifest_assets": 206,
+            "manifest_indexed": 0,
+            "manifest_missing": [f"asset-{i}.wav" for i in range(206)],
+            "manifest_available_unindexed": [],
+            "by_role": {"break": 85, "kick": 3, "snare": 2, "hat": 4},
+            "errors": [],
+        }
+    )
+    message = page.details.text()
+    assert "94/94 audio files" in message
+    assert "IRO 206 manifest records" in message
+    assert "0 WAV payloads indexed" in message
+    assert "206 unavailable" in message
+    page.close()
