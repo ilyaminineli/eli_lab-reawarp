@@ -18,7 +18,7 @@ This is a manual, opt-in listening path for an exported Reawarp project. It uses
 From the repository root:
 
    ```powershell
-   python scripts/render_m22_m26_pyo_audition.py --project "D:\\Reawarp\\Exports\\MyProject" --output "D:\\Reawarp\\Auditions\\MyProject-Pyo"
+   python scripts/render_m22_m26_pyo_audition.py --project "D:\Reawarp\Exports\MyProject" --output "D:\Reawarp\Auditions\MyProject-Pyo"
    ```
 
 The command preflights both `pyo` and `soundfile`, loads the project, renders the saved routing through `render_fx_routing()`, and exits with a clear error if Pyo cannot be imported or no Pyo path is active.
