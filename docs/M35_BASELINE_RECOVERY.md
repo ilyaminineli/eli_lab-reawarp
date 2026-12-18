@@ -145,3 +145,17 @@ This closes the initial **automated shutdown regression sub-gate**, not the whol
 5. Manual repeatable desktop checks for close-while-running, cancel/restart, project switch during render and stale-result handling.
 
 The background indexer owned by LibraryPage is a non-cancellable `RenderWorker`; it is not included in the 17-slot cancellable inventory, but remains covered by the global pool drain. The owned startup timer prevents a new index operation from being scheduled after shutdown begins.
+
+
+## 9. M35-A1 worker lifecycle update — 18 December 2026
+
+The desktop worker shutdown sub-gate has now been implemented and verified on branch head `3f4da4216786ce31afd64f0422c5888360f2f65d`.
+
+- The delayed bundled-library indexing trigger is a MainWindow-owned QTimer and is stopped on shutdown.
+- All MainWindow-owned CancellableRenderWorkers are enumerated, cancellation is requested, queued jobs are cleared, and active jobs are drained before worker references and QObject receivers are destroyed.
+- Generator-preview shutdown invalidates its epoch but retains the worker/signal carrier until the shared QThreadPool drains.
+- `tests/test_worker_shutdown.py` verifies timer shutdown, cancellation of each worker attribute, active phrase-worker cancellation and zero active pool workers after close.
+
+**CI:** [PR #50325705715](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50325705715) and [push #50325691797](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50325691797) both passed Windows and Linux Python 3.10/3.11/3.12/3.14; each environment reported 298 passing tests. The Windows log contains no deleted-signal QRunnable teardown warning.
+
+The overall M35 milestone remains open for target-Windows 30/180-second M25 and M24.5/M24.6 profiling, Pyo matched-level listening, and M27–M34 human listening acceptance. This update closes only the worker-lifecycle recovery sub-gate.
