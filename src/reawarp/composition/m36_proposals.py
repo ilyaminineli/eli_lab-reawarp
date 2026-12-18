@@ -892,6 +892,16 @@ class CreativeProposalService:
         result, freeze_record = freeze_phrase_candidate(
             score, proposal.candidate, selection_note="",
         )
+        # Keep a lightweight proposal reference in M28's structural lineage
+        # so a later restore can find the owning project-scoped review.
+        metadata = dict(result.metadata)
+        freezes = dict(metadata.get("m28_phrase_freezes", {}))
+        frozen_record = dict(freezes.get(proposal.phrase_id, {}))
+        frozen_record["proposal_id"] = proposal.proposal_id
+        freezes[proposal.phrase_id] = frozen_record
+        metadata["m28_phrase_freezes"] = freezes
+        result = Score.from_dict({**result.to_dict(), "metadata": metadata})
+        freeze_record = {**freeze_record, "proposal_id": proposal.proposal_id}
         record = {
             "schema_version": PROPOSAL_SCHEMA_VERSION,
             "proposal_id": proposal.proposal_id,
