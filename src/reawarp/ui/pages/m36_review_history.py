@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from PySide6.QtCore import Qt
+from PySide6.QtCore import QObject, QRunnable, Qt, Signal, Slot, QThreadPool
 from PySide6.QtWidgets import (
     QDialog,
     QFileDialog,
@@ -24,6 +24,31 @@ from PySide6.QtWidgets import (
 from reawarp.composition.m36_reviews import M36ReviewStore
 
 
+
+
+
+class _ArchiveExportSignals(QObject):
+    finished = Signal(str)
+    failed = Signal(str)
+
+
+class _ArchiveExportWorker(QRunnable):
+    def __init__(self, project: Any, destination: Path) -> None:
+        super().__init__()
+        self.project = project
+        self.destination = destination
+        self.signals = _ArchiveExportSignals()
+
+    @Slot()
+    def run(self) -> None:
+        try:
+            output = self.project.export(self.destination)
+        except Exception as exc:
+            self.signals.failed.emit(str(exc))
+        else:
+            self.signals.finished.emit(str(output))
+
+
 class M36ReviewHistoryDialog(QDialog):
     """Inspect, export and explicitly delete project-scoped M36 review records."""
 
@@ -32,6 +57,7 @@ class M36ReviewHistoryDialog(QDialog):
         self.project = project
         self.store = M36ReviewStore()
         self.dirty = False
+        self._archive_worker: _ArchiveExportWorker | None = None
         self.setWindowTitle("Reawarp — M36 Review History")
         self.resize(880, 600)
 
@@ -61,12 +87,15 @@ class M36ReviewHistoryDialog(QDialog):
 
         actions = QHBoxLayout()
         self.export_button = QPushButton("EXPORT REVIEWS JSON…")
+        self.archive_button = QPushButton("EXPORT PROJECT ARCHIVE…")
         self.delete_button = QPushButton("DELETE SELECTED")
         self.close_button = QPushButton("CLOSE")
         self.export_button.clicked.connect(self._export)
+        self.archive_button.clicked.connect(self._export_archive)
         self.delete_button.clicked.connect(self._delete_selected)
         self.close_button.clicked.connect(self.accept)
         actions.addWidget(self.export_button)
+        actions.addWidget(self.archive_button)
         actions.addWidget(self.delete_button)
         actions.addStretch(1)
         actions.addWidget(self.close_button)
@@ -147,6 +176,67 @@ class M36ReviewHistoryDialog(QDialog):
             return
         self.status.setText(f"Exported {len(payload['records'])} review(s) to {destination}")
 
+    def _export_archive(self) -> None:
+        if self._archive_worker is not None:
+            return
+        parent = QFileDialog.getExistingDirectory(
+            self,
+            "Choose a folder for the Reawarp project archive",
+            str(Path.cwd()),
+        )
+        if not parent:
+            return
+        title = str(self.project.to_score().title or "Reawarp")
+        slug = (
+            "".join(
+                character if character.isascii()
+                and (character.isalnum() or character in "-_")
+                else "-"
+                for character in title
+            ).strip("-_")
+            or "Reawarp"
+        )
+        destination = Path(parent) / f"{slug}_Reawarp_Project"
+        suffix = 2
+        while destination.exists():
+            destination = Path(parent) / f"{slug}_Reawarp_Project_{suffix:02d}"
+            suffix += 1
+
+        self._set_archive_busy(True)
+        self.status.setText(
+            "Exporting a restorable project archive, including stems, Score and review history…"
+        )
+        worker = _ArchiveExportWorker(self.project, destination)
+        self._archive_worker = worker
+        worker.signals.finished.connect(self._archive_export_finished)
+        worker.signals.failed.connect(self._archive_export_failed)
+        QThreadPool.globalInstance().start(worker)
+
+    def _set_archive_busy(self, busy: bool) -> None:
+        self.review_list.setEnabled(not busy)
+        self.export_button.setEnabled(not busy and bool(self.store.list_reviews(self.project)))
+        self.archive_button.setEnabled(not busy)
+        self.delete_button.setEnabled(
+            not busy and self.review_list.currentItem() is not None
+        )
+        self.close_button.setEnabled(not busy)
+
+    def _archive_export_finished(self, destination: str) -> None:
+        self._archive_worker = None
+        self.dirty = False
+        self._set_archive_busy(False)
+        self.status.setText(
+            f"Exported restorable Reawarp project archive to {destination}"
+        )
+
+    def _archive_export_failed(self, message: str) -> None:
+        self._archive_worker = None
+        self._set_archive_busy(False)
+        QMessageBox.critical(self, "Project archive export failed", message)
+        self.status.setText(
+            "Project archive export failed. The current in-memory review history is unchanged."
+        )
+
     def _delete_selected(self) -> None:
         item = self.review_list.currentItem()
         if item is None:
@@ -172,7 +262,7 @@ class M36ReviewHistoryDialog(QDialog):
             self._refresh()
             self.status.setText(
                 f"Deleted {decision} review {review_id}. "
-                "Export the project to persist the deletion."
+                "Export a project archive to persist the deletion."
             )
 
 
