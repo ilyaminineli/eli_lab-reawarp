@@ -584,7 +584,7 @@ class ProposalValidation:
 
 @dataclass(frozen=True, slots=True)
 class CreativeProposal:
-    """Immutable proposal tied to an exact Score revision and phrase lineage."""
+    """Immutable proposal tied to a Score revision and authored creative context."""
 
     proposal_id: str
     phrase_id: str
@@ -593,6 +593,11 @@ class CreativeProposal:
     policy: ProposalPolicy
     created_by: str = "reawarp-rule-provider"
     schema_version: int = PROPOSAL_SCHEMA_VERSION
+    authored_intent: AuthoredIntent | None = None
+    identity_spec: IdentitySpec | None = None
+    realisation: RealisationSpec | None = None
+    observations: tuple[ObservationRecord, ...] = ()
+    interpretations: tuple[InterpretationRecord, ...] = ()
 
     def __post_init__(self) -> None:
         for name in ("proposal_id", "phrase_id", "source_fingerprint", "created_by"):
@@ -604,6 +609,51 @@ class CreativeProposal:
             raise ValueError("proposal phrase and candidate phrase differ")
         if self.candidate.base_score_fingerprint != self.source_fingerprint:
             raise ValueError("proposal source fingerprint and candidate base differ")
+        for name, expected, converter in (
+            ("authored_intent", AuthoredIntent, AuthoredIntent.from_dict),
+            ("identity_spec", IdentitySpec, IdentitySpec.from_dict),
+            ("realisation", RealisationSpec, RealisationSpec.from_dict),
+        ):
+            value = getattr(self, name)
+            if isinstance(value, Mapping):
+                value = converter(value)
+            if value is not None and not isinstance(value, expected):
+                raise TypeError(f"{name} has an unsupported contract type")
+            object.__setattr__(self, name, value)
+        observations = tuple(
+            item if isinstance(item, ObservationRecord)
+            else ObservationRecord.from_dict(item)
+            for item in self.observations
+        )
+        observation_ids = [item.observation_id for item in observations]
+        if len(observation_ids) != len(set(observation_ids)):
+            raise ValueError("proposal observation IDs must be unique")
+        interpretations = tuple(
+            item if isinstance(item, InterpretationRecord)
+            else InterpretationRecord.from_dict(item)
+            for item in self.interpretations
+        )
+        interpretation_ids = [item.interpretation_id for item in interpretations]
+        if len(interpretation_ids) != len(set(interpretation_ids)):
+            raise ValueError("proposal interpretation IDs must be unique")
+        known_observations = set(observation_ids)
+        for item in interpretations:
+            missing = set(item.observation_ids) - known_observations
+            if missing:
+                raise ValueError(
+                    "interpretation references missing observation(s): "
+                    + ", ".join(sorted(missing))
+                )
+        object.__setattr__(self, "observations", observations)
+        object.__setattr__(self, "interpretations", interpretations)
+
+    @property
+    def identity_delta(self) -> IdentityDelta | None:
+        if self.identity_spec is None:
+            return None
+        return build_identity_delta(
+            self.identity_spec, self.candidate.transformation
+        )
 
     def to_dict(self, *, include_score: bool = False) -> dict[str, Any]:
         return {
@@ -615,6 +665,27 @@ class CreativeProposal:
             "candidate": self.candidate.to_dict(include_score=include_score),
             "policy": self.policy.to_dict(),
             "created_by": self.created_by,
+            "authored_context": {
+                "schema_version": AUTHORED_CONTRACT_SCHEMA_VERSION,
+                "intent": (
+                    self.authored_intent.to_dict()
+                    if self.authored_intent is not None else None
+                ),
+                "identity": (
+                    self.identity_spec.to_dict()
+                    if self.identity_spec is not None else None
+                ),
+                "realisation": (
+                    self.realisation.to_dict()
+                    if self.realisation is not None else None
+                ),
+            },
+            "observations": [item.to_dict() for item in self.observations],
+            "interpretations": [item.to_dict() for item in self.interpretations],
+            "identity_delta": (
+                self.identity_delta.to_dict()
+                if self.identity_delta is not None else None
+            ),
         }
 
 
@@ -636,6 +707,10 @@ class ProposalDecision:
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
+
+
+# The explicit transaction decision is also the public M36 DecisionRecord.
+DecisionRecord = ProposalDecision
 
 
 @dataclass(frozen=True, slots=True)
@@ -665,6 +740,11 @@ class CreativeProposalService:
         operation: str,
         policy: ProposalPolicy | None = None,
         proposal_id: str | None = None,
+        authored_intent: AuthoredIntent | None = None,
+        identity_spec: IdentitySpec | None = None,
+        realisation: RealisationSpec | None = None,
+        observations: tuple[ObservationRecord, ...] = (),
+        interpretations: tuple[InterpretationRecord, ...] = (),
     ) -> CreativeProposal:
         policy = policy or ProposalPolicy(allowed_operations=(operation,))
         if operation not in policy.allowed_operations:
@@ -687,6 +767,11 @@ class CreativeProposalService:
             source_fingerprint=batch.base_score_fingerprint,
             candidate=candidate,
             policy=policy,
+            authored_intent=authored_intent,
+            identity_spec=identity_spec,
+            realisation=realisation,
+            observations=observations,
+            interpretations=interpretations,
         )
 
     def validate(
@@ -728,6 +813,25 @@ class CreativeProposalService:
             errors.append("candidate changes events outside the target phrase")
         if not proposal.candidate.target_event_ids:
             warnings.append("proposal contains no target events")
+        identity_delta = proposal.identity_delta
+        if identity_delta is not None:
+            if identity_delta.invariant_violations:
+                errors.append(
+                    "proposal changes creator-marked identity invariant(s): "
+                    + ", ".join(identity_delta.invariant_violations)
+                )
+            if identity_delta.uncertain:
+                warnings.append(
+                    "identity effect is uncertain for dimension(s): "
+                    + ", ".join(identity_delta.uncertain)
+                )
+        for observation in proposal.observations:
+            if observation.source_revision != current:
+                warnings.append(
+                    "observation "
+                    + observation.observation_id
+                    + " refers to a different Score revision"
+                )
         proposal_fp = _digest(proposal.to_dict())
         return ProposalValidation(
             valid=not errors,
