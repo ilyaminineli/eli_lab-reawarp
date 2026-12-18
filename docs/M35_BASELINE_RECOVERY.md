@@ -237,3 +237,16 @@ A new Qt UI regression proves that missing IRO WAV payloads remain visible only 
 - Each of Windows and Linux Python 3.10/3.11/3.12/3.14 reports **312 passed**.
 
 This closes the UI-regression sub-gate for metadata-only IRO discoverability. The 206 missing WAV paths remain an asset-distribution issue, not a test or playback fallback issue.
+
+
+## 15. M35-A1 / M24.5 — matched-level listening artifact verified — 18 December 2026
+
+The new `scripts/render_m24_5_listening_example.py` renders a reference mix and an actual sidechain-processed mix from the same kick/ambience source stems. It matches processed RMS to reference RMS, then applies one common safety gain to both only when needed. It writes two 24-bit PCM WAV files and a JSON report; it does not independently normalize or limit either version.
+
+**Windows artifact:** [workflow #50334883552](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50334883552), [artifact #17243182548](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50334883552/artifacts/17243182548).
+
+The downloaded WAVs were inspected after export: 48 kHz stereo, 2.8 seconds, 134,400 frames; dry RMS 0.0933252542, processed RMS 0.0933252556, approximately 0.00000014 dB mismatch; peaks 0.801951 and 0.784495. The route produced 11.9796 dB maximum ducking and 3.6370 dB mean reduction. Its shared safety gain remained 1.0.
+
+**CI:** push #50334883552 and PR #50334898687 both succeeded on `bdccf611f564d711c61dfec8f363d1e163fdbffb`. All five jobs report **321 passed** (Windows + Python 3.10/3.11/3.12/3.14); Linux and Windows pair-render steps passed. The downloaded audio is reproducibly level-matched, but a human still needs to judge whether the ducking sounds right.
+
+The next M24.5 acceptance is human listening to this pair and, preferably, a representative real project. M35-A1 remains open for target-Windows 30/180-second performance profiles, M24.6/ M25 long-run evidence, Pyo audition of M22/M26, desktop worker lifecycle acceptance and the M27–M34 listening matrix.

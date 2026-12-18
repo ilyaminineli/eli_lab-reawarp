@@ -514,3 +514,32 @@ This verifies the **metadata discovery vs playable material boundary**. It does 
 Added [IRO payload distribution](IRO_PAYLOAD_DISTRIBUTION.md) and `scripts/install_iro_assets.py`. The utility is dry-run by default and installs only from an explicit local source root. It preserves the manifest's pack-relative paths, verifies expected SHA-256 values where available, labels copies without manifest hashes as unverified, refuses hash mismatches and conflicting destinations, rejects path escapes, and never downloads or overwrites a file. Six installer regressions cover dry-run, verified/unverified copy, hash mismatch, destination conflict, idempotency and traversal protection.
 
 The full push matrix on commit `fc2eb971300612b4db55d47ab0adcda587bfc305` passed Windows and Linux Python 3.10/3.11/3.12/3.14; the Windows and Python 3.11 regression jobs each reported **318 passed**. The matching PR workflow was still running at the time of this checkpoint.
+
+
+## M35-A1 / M24.5 — matched-level sidechain listening pair — 18 December 2026
+
+Added `scripts/render_m24_5_listening_example.py` to produce a human-audition A/B pair from the same deterministic kick and ambience source stems:
+
+- `m24_5_dry_reference.wav` — unprocessed kick + ambience.
+- `m24_5_sidechain_rms_matched.wav` — same mix with the kick detector ducking the ambience target.
+- `m24_5_listening_report.json` — route settings, gain match, RMS/peak values and processing metadata.
+
+The processed mix is RMS-matched to the reference. A single common safety gain is then applied to both files if needed; the tool does not independently peak-normalise or limit the two variants. It confirms frame alignment, finite samples and the configured peak ceiling. This is a deterministic synthetic listening fixture for M24.5's one-way sidechain path, not a replacement for listening to project material or Pyo audition.
+
+### Verified Windows artifact
+
+[Workflow #50334883552](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50334883552) produced [the matched-level WAV/report artifact](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50334883552/artifacts/17243182548).
+
+Measured from the downloaded 48 kHz, 24-bit PCM WAVs:
+
+- 2.8 seconds, stereo, 134,400 frames per file.
+- Dry-reference RMS: 0.0933252542.
+- Sidechain RMS: 0.0933252556.
+- Exported RMS delta: approximately **0.00000014 dB**.
+- Dry peak: 0.801951; processed peak: 0.784495.
+- Peak ceiling: 0.98; shared safety gain: 1.0 (no extra gain reduction required).
+- Sidechain maximum reduction: 11.9796 dB; mean reduction: 3.6370 dB; detector active fraction: 8.79%.
+
+**Verification:** push [#50334883552](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50334883552) and PR [#50334898687](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50334898687) passed on `bdccf611f564d711c61dfec8f363d1e163fdbffb`. All five jobs (Windows and Linux Python 3.10/3.11/3.12/3.14) report **321 passed**. All four Linux jobs rendered the pair at 22.05 kHz; Windows rendered and uploaded the 48 kHz pair. No Qt deleted-signal, cross-thread timer, fatal Python or segmentation-fault diagnostics appeared in the job logs.
+
+**Acceptance boundary:** this closes the matched-level render/export reproducibility sub-gate. It does not certify the sidechain's artistic suitability; listen to the two WAVs and record a human decision. M35-A1 still requires target-Windows 30/180-second profiles, matched-level Pyo M22/M26 audition, manual worker lifecycle checks and M27–M34 human listening acceptance.

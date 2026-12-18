@@ -726,3 +726,14 @@ The tool accepts an explicit local source root containing the four IRO pack dire
 Six unit tests cover dry-run, hash-verified and unverified copy, mismatch rejection, no-overwrite conflict, idempotency and traversal protection. Push workflow #50333592183 passed all five jobs; Windows and Linux Python 3.10/3.11/3.12/3.14 regression matrices were green, with 318 tests on Windows and Python 3.11. PR workflow is to be checked before treating the documentation update as branch-head accepted.
 
 This provides a safe local installation mechanism; it does not resolve which optional packs should be distributed by release or shared separately, nor does it turn manifest records without expected hashes into authenticated content.
+
+
+## 27. M24.5 matched-level A/B listening artifact — 18 December 2026
+
+`scripts/render_m24_5_listening_example.py` now creates a deterministic dry-reference / sidechain-processed listening pair. It mixes the same kick and ambience source stems before and after the real M24.5 routing path; then it RMS-matches the processed mix to the reference and applies a shared safety gain to both only if either would exceed the configured peak ceiling. The JSON report records route settings, RMS values, match gain, common safety gain, peaks and processing time. There is no independent peak normalization or limiter.
+
+**Windows artifact:** [workflow #50334883552](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50334883552), [download the matched-level audio/report artifact](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50334883552/artifacts/17243182548).
+
+The actual exported WAVs were inspected: 48 kHz stereo, 2.8 seconds / 134,400 frames. RMS delta after 24-bit PCM export is ~0.00000014 dB; peaks are 0.801951 (reference) and 0.784495 (processed). The sidechain reports 11.9796 dB maximum and 3.6370 dB mean reduction. All five push and PR jobs passed at 321 tests each (Windows, Python 3.10/3.11/3.12/3.14); no Qt shutdown crash/warning signatures were observed.
+
+This closes the repeatable, matched-level render/export sub-gate only. Human listening remains open. Record whether the kick-to-ambience duck is musically useful, too strong, too slow, or too obvious before changing the route parameters. M35-A1 also remains open for real target-Windows 30/180-second M24.5/M24.6/M25 profiles, Pyo M22/M26 audition, manual worker lifecycle checks and the wider human listening matrix.
