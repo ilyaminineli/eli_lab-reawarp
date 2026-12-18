@@ -184,6 +184,7 @@ class SampleLibrary:
         *,
         analyzer: Callable[[Path], Any] | None = None,
         provenance_provider: Callable[..., dict[str, Any]] | None = None,
+        iro_asset_loader: Callable[[], Iterable[Any]] | None = None,
     ) -> None:
         """Create a library with instance-local analysis dependencies.
 
@@ -196,6 +197,7 @@ class SampleLibrary:
         self._provenance_provider = (
             provenance_provider or analysis_provenance_for
         )
+        self._iro_asset_loader = iro_asset_loader
         selected = str(
             database if database is not None else default_database_path())
         if selected != ":memory:":
@@ -797,7 +799,10 @@ class SampleLibrary:
         silently discarded merely because it is not a kick/snare/hat.
         """
         from reawarp.samples.catalog import SAMPLE_ROOT, classify_sample_role
-        from reawarp.samples.iro import load_iro_assets
+
+        load_iro_assets = self._iro_asset_loader
+        if load_iro_assets is None:
+            from reawarp.samples.iro import load_iro_assets
 
         root = (
             Path(directory).expanduser().resolve()
