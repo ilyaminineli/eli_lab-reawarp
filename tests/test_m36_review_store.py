@@ -201,3 +201,58 @@ def test_review_store_rejects_stale_decisions_and_unknown_schema(
     }
     with pytest.raises(ValueError, match="unsupported M36 review log schema"):
         store.list_reviews(small_project)
+
+
+def test_review_store_appends_restore_to_the_same_approved_lineage(
+    small_project: ReawarpProject, tmp_path
+):
+    score = _score()
+    small_project.score = score
+    service = CreativeProposalService()
+    store = M36ReviewStore()
+    proposal = _proposal(score, 1501)
+    decision = service.decide(
+        score,
+        proposal,
+        decision="approve",
+        decided_at="2026-12-18T16:20:00Z",
+        rationale="approve phrase transformation",
+    )
+    review = store.record_decision(small_project, proposal, decision)
+
+    applied = service.apply(score, proposal, decision)
+    small_project.score = applied.result_score
+    store.link_execution(small_project, review["review_id"], applied)
+
+    restored = service.restore(
+        small_project.to_score(), "phrase-a", rationale="restore original motif"
+    )
+    assert restored.proposal_id == proposal.proposal_id
+    store.link_execution(small_project, review["review_id"], restored)
+    small_project.score = restored.result_score
+
+    saved = store.get_review(small_project, review["review_id"])
+    assert saved is not None
+    assert saved["execution"]["state"] == "restored"
+    assert [item["state"] for item in saved["execution_history"]] == [
+        "applied",
+        "restored",
+    ]
+    assert saved["execution_history"][0]["result_fingerprint"] == (
+        applied.result_fingerprint
+    )
+    assert saved["execution_history"][1]["source_fingerprint"] == (
+        applied.result_fingerprint
+    )
+
+    destination = small_project.export(tmp_path / "m36-restoration-history")
+    reopened = ReawarpProject.load(destination)
+    restored_review = store.get_review(reopened, review["review_id"])
+    assert restored_review == saved
+    restored_events = {event.event_id: event for event in reopened.to_score().events}
+    original_events = {event.event_id: event for event in score.events}
+    assert {
+        key: value.to_dict() for key, value in restored_events.items()
+    } == {
+        key: value.to_dict() for key, value in original_events.items()
+    }
