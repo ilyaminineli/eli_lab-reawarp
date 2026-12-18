@@ -93,3 +93,26 @@ The 30/180-second target-Windows performance measurements and human listening si
 
 **CI run for the first recovery commit:** [47951111942](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/47951111942).  
 The matrix for `9101aaa` is the acceptance source for the runner recovery; update this report with its final result before marking M35-A0 closed.
+
+ 
+## 8. CI recovery closure update — 18 December 2026
+
+The branch-head workflow matrix is now green. Current strategy HEAD is `42c02d0c7844cc81b1b6064c943db714b3ca9225`.
+
+- [Push workflow #50196329503](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50196329503): success.
+- [PR workflow #50196337687](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50196337687): success.
+
+Both completed Windows regression and Linux Python 3.10/3.11/3.12/3.14 smoke matrices successfully. The jobs include non-zero regression collection, compile, IRO/phrase validation, benchmark/listening artifact generation, M25 archive/export/reopen, routing and CLI/desktop smoke. Windows also completed the M37 library benchmark and archive/export/reopen check.
+
+**M35-A0 decision:** close the automated repository/CI recovery sub-gate. The M35 milestone as a whole remains open because target-Windows 30/180-second resource profiling, M24.5/M24.6 profiling/listening, matched-level Pyo listening and M27–M34 human acceptance are not evidenced by these workflows.
+
+The older failing workflow #49420643061 is historical. It collected 276 tests and had one stale UI workspace count assertion (275 passed); later current-head workflows passed. The old log also emitted Qt worker `Signal source has been deleted` teardown warnings. Keep a dedicated worker lifecycle audit in M35 rather than treating those old log warnings as a current CI failure or suppressing them.
+
+### Next M35 sub-stage: M35-A1 — Qt worker lifecycle and target-machine acceptance
+
+- Inventory every MainWindow-owned worker and its signal/receiver lifetime.
+- Exercise close-while-running, cancellation, repeated start/cancel, project switch during render and stale-result delivery.
+- Keep QObject/widget callbacks on the GUI thread and make stale/closed-owner results harmless.
+- Test worker ownership until finished; do not delete signal carriers before QRunnable completion.
+- Run target-Windows 30/180-second M25 and M24.5/M24.6 profiles with explicit resource budgets.
+- Attach matched-level listening notes and the source-to-consumer acceptance matrix before M35 is closed.
