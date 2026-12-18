@@ -550,3 +550,42 @@ M37-A3 should:
 - keep benchmark success tied to complete indexing of actually discovered playable files, while clearly reporting unavailable manifest payloads as a separate limitation.
 
 Only after this integrity/reporting slice and a curated retrieval baseline should optional local embeddings be considered. No embedding runtime or network dependency is approved by this checkpoint.
+
+
+## 21. M35-A1 worker shutdown and M37-A2 Library evidence — acceptance update
+
+**Verified branch head:** `3f4da4216786ce31afd64f0422c5888360f2f65d`  
+**PR workflow:** [#50325705715](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50325705715) — success  
+**Push workflow:** [#50325691797](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50325691797) — success
+
+Both branch-head workflows passed Windows and Linux Python 3.10, 3.11, 3.12 and 3.14. Each job reported **298 passed**. The Windows job also completed the configured M37 bundled/IRO material-library benchmark and M25 archive/export/reopen sequence. The Windows log contained no `Signal source has been deleted` or QRunnable teardown warnings.
+
+### M35-A1 — desktop worker lifecycle sub-gate
+
+Delivered and CI-verified:
+
+- The bundled-library indexing delay is now a MainWindow-owned QTimer and is stopped during shutdown.
+- Shutdown cancels every MainWindow-owned CancellableRenderWorker, clears queued jobs, waits for active jobs to finish, and only then clears worker references and permits widget/receiver teardown.
+- Generator-preview epoch invalidation no longer drops the preview worker's signal carrier before the shared thread pool drains.
+- `tests/test_worker_shutdown.py` covers the indexing timer, cancellation of all registered workers, cancellation of an active phrase-audition worker and complete thread-pool drain.
+- The current Windows regression log shows no deleted-signal teardown warning.
+
+**Still open in M35-A1:** target-Windows 30/180-second M25 and M24.5/M24.6 resource profiles with recorded budgets; Pyo matched-level listening; historical M27–M34 listening acceptance. The worker shutdown sub-gate is complete, not the entire M35 acceptance programme.
+
+### M37-A2 — contextual retrieval evidence in Library
+
+Delivered and CI-verified in the existing Library workspace; no second search engine or workspace was added.
+
+The selected-asset evidence panel now separates:
+- **Index tags and source/manifest metadata** — labelled as index metadata; no claim is made that every tag was authored by the creator.
+- **Computed descriptors** — measured audio features and analysis provenance/configuration.
+- **Retrieval evidence** — method, reference asset ID, similarity/distance and per-dimension differences.
+- **Interpretation limits** — descriptor proximity is not material identity, creator intent or artistic quality.
+
+Ordinary search results do not receive an invented similarity score. Bundled and IRO browsing state their metadata-only limits, and empty result sets clear stale evidence. Offscreen Qt regressions cover the similarity result, ordinary result and empty-state behaviour.
+
+No embedding model, network requirement or quality-ranking model was introduced. Optional local embeddings remain gated by an evaluation against the deterministic descriptor baseline.
+
+### Next gate
+
+M35-A1's external target-machine/listening evidence remains a prerequisite for moving into M38 — Hierarchical Creative Director. Keep local embedding evaluation research-gated until the deterministic retrieval corpus and benchmark evidence are sufficient.
