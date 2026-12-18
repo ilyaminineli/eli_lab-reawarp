@@ -201,8 +201,8 @@ class M36ReviewStore:
             raise ValueError("execution source does not match the approved review")
         execution_provenance = dict(execution.provenance)
         # Proposal and decision payloads already live in the enclosing review
-        # record. Store only the execution-specific structural lineage here.
-        record["execution"] = {
+        # record. Store only execution-specific structural lineage here.
+        execution_entry = {
             "state": execution.state,
             "source_fingerprint": execution.source_fingerprint,
             "result_fingerprint": execution.result_fingerprint,
@@ -216,6 +216,18 @@ class M36ReviewStore:
                 else None
             ),
         }
+        history = list(record.get("execution_history", []))
+        entry_fingerprint = _digest(execution_entry)
+        if not any(
+            item.get("entry_fingerprint") == entry_fingerprint
+            for item in history
+        ):
+            history.append({
+                **execution_entry,
+                "entry_fingerprint": entry_fingerprint,
+            })
+        record["execution"] = execution_entry
+        record["execution_history"] = history
         records[index] = record
         project.metadata = {
             **project.metadata,
