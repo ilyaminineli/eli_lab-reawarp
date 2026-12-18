@@ -372,3 +372,34 @@ Once that loop is trusted in audio, the same intent/material/transformation/prov
 The first cross-modal proof should be an **offline visual-form study driven by a frozen Score and Arrangement**: selected phrase and section boundaries, motif returns, attention hand-offs and the ending map to a small deterministic visual scene plan. Musical beat references stay exact and native to Score; the visual plan owns frame-rate/timecode and visual state. Do not begin with real-time FFT wallpaper, a general video editor, video diffusion or an installation runtime.
 
 The shared Creative Work Graph is a lightweight index of Work, Material, Transformation, Candidate, Context/Experiment, Decision and Artifact references. It must not copy or replace complete Score events, sound-object patches, audio buffers or any future visual/motion-native data model. See [the 7 December strategic reassessment](../STRATEGIC_REASSESSMENT_2026_12_07.md).
+
+ 
+## Philosophy alignment — THE UNFIXED (18 December 2026)
+
+THE UNFIXED is a governing design reference for how Reawarp models creative identity, representation, interpretation and agency. This is a cross-domain design influence, not a transfer of gender categories into music.
+
+### Principles translated into Reawarp
+
+1. **Identity is not its presentation.** A motif, sound object, phrase or work must not be identified solely by one timbre, register, waveform, instrument, pattern or style label. Keep identity-bearing relationships separate from their current realisation.
+2. **Neutrality is not a default midpoint.** Do not create a single “balanced” profile or imply that an average of two poles is inherently neutral or superior. Stable, ambiguous, asymmetric, specific, fluid, repetitive, disruptive and context-sensitive outcomes are all legitimate artistic choices.
+3. **Self-definition and authorship have priority.** Creator-authored intent, named anchors, constraints and desired outcomes outrank system inference. Where intent is absent, represent it as unknown rather than filling it with a guessed artistic preference.
+4. **Perception is contextual evidence, not identity truth.** Listener descriptions, descriptor vectors, classifier outputs and retrieval similarities are observations tied to a task, context, population and method. They must not silently become a canonical identity label or an artistic quality score.
+5. **Preserve plurality and disagreement.** Multiple interpretations or valid candidate directions may coexist. A system may show trade-offs and evidence, but must not flatten them into a single scalar “best” answer.
+6. **Transformation does not require erasure.** Make changed, preserved, weakened, absent and uncertain identity dimensions visible. A transformation may intentionally break identity; that is an explicit creative permission, not automatically a failure.
+7. **Specificity over category templates.** Prefer a concrete work-specific brief and material history over genre/persona archetypes or inferred creator profiles.
+8. **Context and provenance are part of meaning.** Source, role, function, temporal placement, cultural reference, transformation history and listening conditions should remain traceable when material changes form.
+9. **Privacy is not a puzzle.** Do not infer personal identity, profile the creator from rejected work or expose unnecessary metadata. Optional memory must remain project-scoped, inspectable, exportable and deletable.
+10. **Accessibility and plurality are operational.** Keep naming, annotations, user-authored role labels, multilingual text, consent and unknown/declined states available rather than forcing a rigid taxonomy.
+
+### Explicit non-goals
+
+- No “nonbinary music” preset, gender-coded timbre taxonomy or assumed androgynous sound.
+- No universal identity vector that claims to define the essence of every material.
+- No model inference of a creator's personal identity, taste or psychology from their work.
+- No treatment of listener consensus as proof of authorial intent.
+- No mandatory ambiguity: a deliberate, stable and clearly defined musical identity is as valid as a fluid or ambiguous one.
+- No automatic deletion or suppression of rejected candidates; keep them as project history unless the creator chooses otherwise.
+
+### Practical review questions
+
+For every new intelligence or evaluation feature ask: Whose definition of identity is represented? Which layer is measured, interpreted or authored? What context is missing? Which alternatives or disagreements are being hidden? Can the creator decline a label? Can they state that an invariant may intentionally be broken? Is the result reversible and attributable to the exact source revision?
