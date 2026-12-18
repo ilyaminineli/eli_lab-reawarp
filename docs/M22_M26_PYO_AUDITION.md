@@ -29,7 +29,8 @@ It writes:
 - `master_pyo_rms_matched.wav` — actual Pyo-routed master, RMS-matched to the dry reference with one common peak-safety gain;
 - `stems_dry/` and `stems_pyo/` — corresponding per-stem renders;
 - `returns_pyo/` — SPACE/ECHO wet return renders;
-- `m22_m26_pyo_audition_report.json` — Pyo/SoundFile versions, routing source, actual active Pyo paths, render metadata and match measurements.
+- `fx_routing_used.json` and, when present, `fx_automation_used.json` — exact normalized settings used for the render;
+- `m22_m26_pyo_audition_report.json` — Pyo/SoundFile versions, routing source, actual active Pyo paths, render metadata, snapshot filenames and match measurements.
 
 The project source stems and project files are not modified. The report records whether the configured RMS target was reached under the safety ceiling; a low-headroom mix may be capped by the ceiling rather than forced louder.
 
