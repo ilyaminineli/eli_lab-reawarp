@@ -887,8 +887,11 @@ class CreativeProposalService:
             raise ValueError("only an explicitly approved proposal can execute")
         if decision.source_fingerprint != validation.source_fingerprint:
             raise ValueError("approval is stale for the current Score revision")
+        # The canonical Score retains M28's structural freeze/restore lineage
+        # only. Full authored intent, review decisions and freeform rationale
+        # are persisted by M36ReviewStore in ReawarpProject metadata.
         result, freeze_record = freeze_phrase_candidate(
-            score, proposal.candidate, selection_note=decision.rationale,
+            score, proposal.candidate, selection_note="",
         )
         record = {
             "schema_version": PROPOSAL_SCHEMA_VERSION,
@@ -897,11 +900,6 @@ class CreativeProposalService:
             "decision": decision.to_dict(),
             "freeze": freeze_record,
         }
-        metadata = copy.deepcopy(result.metadata)
-        log = list(metadata.get("m36_experiment_log", []))
-        log.append(record)
-        metadata["m36_experiment_log"] = log
-        result = Score.from_dict({**result.to_dict(), "metadata": metadata})
         return ProposalExecution(
             proposal_id=proposal.proposal_id,
             state="applied",
@@ -917,24 +915,20 @@ class CreativeProposalService:
             raise ValueError(f"phrase {phrase_id!r} is not frozen")
         source_fingerprint = score_fingerprint(score)
         result = restore_phrase_base(score, phrase_id)
-        metadata = copy.deepcopy(result.metadata)
-        log = list(metadata.get("m36_experiment_log", []))
-        log.append({
+        record = {
             "schema_version": PROPOSAL_SCHEMA_VERSION,
             "proposal_id": freeze.get("proposal_id", freeze.get("candidate_id")),
             "state": "restored",
             "phrase_id": phrase_id,
             "source_fingerprint": source_fingerprint,
-            "result_fingerprint_before_log": score_fingerprint(result),
+            "result_fingerprint": score_fingerprint(result),
             "rationale": str(rationale).strip(),
-        })
-        metadata["m36_experiment_log"] = log
-        result = Score.from_dict({**result.to_dict(), "metadata": metadata})
+        }
         return ProposalExecution(
             proposal_id=str(freeze.get("proposal_id", freeze.get("candidate_id"))),
             state="restored",
             source_fingerprint=source_fingerprint,
             result_fingerprint=score_fingerprint(result),
             result_score=result,
-            provenance=log[-1],
+            provenance=record,
         )
