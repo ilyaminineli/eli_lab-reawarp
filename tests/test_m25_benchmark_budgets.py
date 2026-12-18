@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-import pytest
+import sys
 
 from scripts._common import peak_rss_bytes
 from scripts.benchmark_m25 import resource_budget_violations
@@ -57,4 +57,7 @@ def test_m25_optional_budgets_do_not_change_unbudgeted_measurements():
 
 def test_peak_rss_measurement_is_available_in_ci_environment():
     value = peak_rss_bytes()
-    assert value is None or value > 0
+    if sys.platform == "win32":
+        assert value is not None and value > 0
+    else:
+        assert value is None or value > 0
