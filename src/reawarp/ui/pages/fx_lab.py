@@ -90,7 +90,8 @@ class FxLabPage(QWidget):
         source_layout = QHBoxLayout(source_group)
         self.path_field = QLineEdit()
         self.path_field.setReadOnly(True)
-        self.path_field.setPlaceholderText("Choose a mono or stereo audio file…")
+        self.path_field.setPlaceholderText(
+            "Choose a mono or stereo audio file…")
         source_layout.addWidget(self.path_field, 1)
         self.source_button = QPushButton("BROWSE…")
         self.source_button.clicked.connect(self._browse)
@@ -115,7 +116,8 @@ class FxLabPage(QWidget):
             "Attach this editable chain to the selected project stem. "
             "The Stem Mixer then pre-renders it with the project's sends and returns."
         )
-        self.apply_chain_button.clicked.connect(self._apply_chain_to_project_stem)
+        self.apply_chain_button.clicked.connect(
+            self._apply_chain_to_project_stem)
         project_layout.addWidget(self.apply_chain_button)
         layout.addWidget(project_group)
 
@@ -305,7 +307,8 @@ class FxLabPage(QWidget):
         self.stage_list.clear()
         for index, stage in enumerate(self._stages, start=1):
             kind = str(stage["type"])
-            self.stage_list.addItem(QListWidgetItem(f"{index:02d}  /  {kind.upper()}"))
+            self.stage_list.addItem(QListWidgetItem(
+                f"{index:02d}  /  {kind.upper()}"))
         if self._stages:
             selected = max(0, min(selected, len(self._stages) - 1))
             self.stage_list.setCurrentRow(selected)
@@ -342,7 +345,8 @@ class FxLabPage(QWidget):
             control.setSuffix(suffix)
             control.setValue(float(stage[field]))
             control.valueChanged.connect(
-                lambda value, key=field: self._update_stage_parameter(key, value)
+                lambda value, key=field: self._update_stage_parameter(
+                    key, value)
             )
             self.stage_form.addRow(field.replace("_", " ").title(), control)
             self._parameter_widgets[field] = control
@@ -422,7 +426,8 @@ class FxLabPage(QWidget):
 
             audio, sample_rate = sf.read(path, dtype="float32", always_2d=True)
             if audio.ndim != 2 or audio.shape[1] not in (1, 2):
-                raise ValueError("Only mono and stereo source files are supported.")
+                raise ValueError(
+                    "Only mono and stereo source files are supported.")
             if audio.shape[0] == 0:
                 raise ValueError("The selected audio file is empty.")
             audio = np.nan_to_num(audio, nan=0.0, posinf=0.0, neginf=0.0)
@@ -458,7 +463,8 @@ class FxLabPage(QWidget):
         self.project_stem_combo.blockSignals(True)
         self.project_stem_combo.clear()
         for name in self._project_stems:
-            self.project_stem_combo.addItem(name.replace("_", " ").upper(), name)
+            self.project_stem_combo.addItem(
+                name.replace("_", " ").upper(), name)
         self.project_stem_combo.blockSignals(False)
         available = bool(self._project_stems)
         self.project_stem_combo.setEnabled(available)
@@ -486,10 +492,12 @@ class FxLabPage(QWidget):
 
     def _apply_chain_to_project_stem(self) -> None:
         if self._project_stem is None:
-            self.status.setText("Load a project stem before applying this chain.")
+            self.status.setText(
+                "Load a project stem before applying this chain.")
             return
         try:
-            stages = normalise_fx_stages(self._stages, sample_rate=self.sample_rate)
+            stages = normalise_fx_stages(
+                self._stages, sample_rate=self.sample_rate)
         except Exception as exc:
             self.status.setText(f"Invalid custom chain: {exc}")
             return
@@ -561,7 +569,8 @@ class FxLabPage(QWidget):
         if self._worker is not None:
             return
         try:
-            stages = normalise_fx_stages(self._stages, sample_rate=self.sample_rate)
+            stages = normalise_fx_stages(
+                self._stages, sample_rate=self.sample_rate)
         except Exception as exc:
             self.status.setText(f"Invalid effect chain: {exc}")
             return
@@ -615,7 +624,8 @@ class FxLabPage(QWidget):
     def _set_result_available(self, available: bool) -> None:
         self.play_result_button.setEnabled(available)
         self.save_button.setEnabled(available)
-        self.apply_chain_button.setEnabled(available and self._project_stem is not None)
+        self.apply_chain_button.setEnabled(
+            available and self._project_stem is not None)
 
     def _play_source(self) -> None:
         if self.source_audio is None:
@@ -629,7 +639,8 @@ class FxLabPage(QWidget):
         if self.processed_audio is None:
             return
         try:
-            self.player.start(_playable(self.processed_audio), self.sample_rate)
+            self.player.start(
+                _playable(self.processed_audio), self.sample_rate)
         except Exception as exc:
             self.status.setText(f"Playback failed: {exc}")
 
@@ -652,4 +663,5 @@ class FxLabPage(QWidget):
         except Exception as exc:
             self.status.setText(f"Export failed: {exc}")
             return
-        self.status.setText(f"Exported processed audio to {destination.resolve()}")
+        self.status.setText(
+            f"Exported processed audio to {destination.resolve()}")

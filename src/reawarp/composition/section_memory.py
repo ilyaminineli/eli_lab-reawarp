@@ -47,7 +47,8 @@ def _beat(value: Any, field: str) -> Fraction:
             raise TypeError("boolean is not a beat value")
         result = value if isinstance(value, Fraction) else Fraction(str(value))
     except (TypeError, ValueError, ZeroDivisionError) as exc:
-        raise ValueError(f"{field} must be a valid rational beat value") from exc
+        raise ValueError(
+            f"{field} must be a valid rational beat value") from exc
     if result < 0:
         raise ValueError(f"{field} must be non-negative")
     return result
@@ -59,7 +60,8 @@ def _unit(value: Any, field: str) -> float:
     try:
         result = float(value)
     except (TypeError, ValueError, OverflowError) as exc:
-        raise ValueError(f"{field} must be a finite value from zero to one") from exc
+        raise ValueError(
+            f"{field} must be a finite value from zero to one") from exc
     if not math.isfinite(result) or not 0.0 <= result <= 1.0:
         raise ValueError(f"{field} must be a finite value from zero to one")
     return result
@@ -101,7 +103,8 @@ class TrajectorySummary:
             or not isinstance(self.sample_count, int)
             or self.sample_count < 1
         ):
-            raise ValueError("trajectory sample_count must be a positive integer")
+            raise ValueError(
+                "trajectory sample_count must be a positive integer")
         for name in ("start", "mean", "end", "minimum", "maximum"):
             object.__setattr__(
                 self, name, _unit(getattr(self, name), f"trajectory {name}")
@@ -123,7 +126,8 @@ class TrajectorySummary:
             and self.minimum <= self.mean <= self.maximum
             and self.minimum <= self.end <= self.maximum
         ):
-            raise ValueError("trajectory samples and mean must lie within min/max")
+            raise ValueError(
+                "trajectory samples and mean must lie within min/max")
         object.__setattr__(self, "standard_deviation", deviation)
 
     @classmethod
@@ -133,7 +137,8 @@ class TrajectorySummary:
             raise ValueError("trajectory values cannot be empty")
         samples = tuple(_unit(value, "trajectory sample") for value in values)
         mean = math.fsum(samples) / len(samples)
-        variance = math.fsum((value - mean) ** 2 for value in samples) / len(samples)
+        variance = math.fsum(
+            (value - mean) ** 2 for value in samples) / len(samples)
         return cls(
             sample_count=len(samples),
             start=samples[0],
@@ -180,17 +185,20 @@ class MemoryExpectation:
 
     def __post_init__(self) -> None:
         object.__setattr__(
-            self, "expectation_id", _text(self.expectation_id, "expectation_id")
+            self, "expectation_id", _text(
+                self.expectation_id, "expectation_id")
         )
         kind = _text(self.kind, "expectation kind")
         if kind not in EXPECTATION_KINDS:
             raise ValueError(f"unsupported expectation kind: {kind}")
         object.__setattr__(self, "kind", kind)
         object.__setattr__(
-            self, "subject_id", _text(self.subject_id, "expectation subject_id")
+            self, "subject_id", _text(
+                self.subject_id, "expectation subject_id")
         )
         object.__setattr__(
-            self, "opened_at_beats", _beat(self.opened_at_beats, "expectation beat")
+            self, "opened_at_beats", _beat(
+                self.opened_at_beats, "expectation beat")
         )
         object.__setattr__(self, "description", str(self.description).strip())
 
@@ -226,7 +234,8 @@ class ReturnOpportunity:
     allowed_transformations: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "motif_id", _text(self.motif_id, "return motif_id"))
+        object.__setattr__(self, "motif_id", _text(
+            self.motif_id, "return motif_id"))
         object.__setattr__(
             self,
             "source_section_id",
@@ -238,17 +247,20 @@ class ReturnOpportunity:
             or not isinstance(self.source_version, int)
             or self.source_version < 1
         ):
-            raise ValueError("return source_version must be a positive integer or None")
+            raise ValueError(
+                "return source_version must be a positive integer or None")
         object.__setattr__(
             self,
             "transformation_ids",
             _unique_texts(self.transformation_ids, "return transformation_id"),
         )
-        allowed = _unique_texts(self.allowed_transformations, "allowed transformation")
+        allowed = _unique_texts(
+            self.allowed_transformations, "allowed transformation")
         unknown = set(allowed) - TRANSFORMATIONS
         if unknown:
             raise ValueError(
-                "unsupported return transformations: " + ", ".join(sorted(unknown))
+                "unsupported return transformations: " +
+                ", ".join(sorted(unknown))
             )
         object.__setattr__(self, "allowed_transformations", allowed)
 
@@ -270,7 +282,8 @@ class ReturnOpportunity:
             reason=str(data.get("reason", "")),
             source_version=data.get("source_version"),
             transformation_ids=tuple(data.get("transformation_ids", ())),
-            allowed_transformations=tuple(data.get("allowed_transformations", ())),
+            allowed_transformations=tuple(
+                data.get("allowed_transformations", ())),
         )
 
 
@@ -294,7 +307,8 @@ class SectionState:
     rationale: str = ""
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "section_id", _text(self.section_id, "section_id"))
+        object.__setattr__(self, "section_id", _text(
+            self.section_id, "section_id"))
         start = _beat(self.start_beats, "section start")
         end = _beat(self.end_beats, "section end")
         if end <= start:
@@ -309,7 +323,8 @@ class SectionState:
             raise ValueError("section revision must be a positive integer")
         for field_name in ("phrase_ids", "motif_ids", "roles"):
             object.__setattr__(
-                self, field_name, _unique_texts(getattr(self, field_name), field_name)
+                self, field_name, _unique_texts(
+                    getattr(self, field_name), field_name)
             )
         transformations = tuple(
             (
@@ -428,7 +443,8 @@ class SectionState:
                 MemoryExpectation.from_dict(item)
                 for item in data.get("unresolved_expectations", ())
             ),
-            resolved_expectation_ids=tuple(data.get("resolved_expectation_ids", ())),
+            resolved_expectation_ids=tuple(
+                data.get("resolved_expectation_ids", ())),
             return_opportunities=tuple(
                 ReturnOpportunity.from_dict(item)
                 for item in data.get("return_opportunities", ())
@@ -459,11 +475,13 @@ class SectionMemory:
                 f"section memory capacity must be between 1 and {MAX_SECTION_MEMORY_CAPACITY}"
             )
         states = tuple(
-            item if isinstance(item, SectionState) else SectionState.from_dict(item)
+            item if isinstance(
+                item, SectionState) else SectionState.from_dict(item)
             for item in self.states
         )
         if len(states) > self.capacity:
-            raise ValueError("section memory contains more states than its capacity")
+            raise ValueError(
+                "section memory contains more states than its capacity")
         ids = [item.section_id for item in states]
         if len(ids) != len(set(ids)):
             raise ValueError("section memory section IDs must be unique")
@@ -474,7 +492,8 @@ class SectionMemory:
                 raise ValueError(
                     "section memory states must be chronological and non-overlapping"
                 )
-            opened = {item.expectation_id for item in state.unresolved_expectations}
+            opened = {
+                item.expectation_id for item in state.unresolved_expectations}
             if expectation_ids & opened:
                 raise ValueError(
                     "expectation IDs must be unique within the memory window"
@@ -505,12 +524,14 @@ class SectionMemory:
             if existing == state:
                 return self
             if existing_index != len(self.states) - 1:
-                raise ValueError("only the newest section may be revised in memory")
+                raise ValueError(
+                    "only the newest section may be revised in memory")
             if (
                 state.start_beats != existing.start_beats
                 or state.end_beats != existing.end_beats
             ):
-                raise ValueError("a section revision cannot change its beat boundaries")
+                raise ValueError(
+                    "a section revision cannot change its beat boundaries")
             if state.revision <= existing.revision:
                 raise ValueError(
                     "a section revision must have a higher revision number"
@@ -518,7 +539,7 @@ class SectionMemory:
             return replace(self, states=self.states[:-1] + (state,))
         if self.states and state.start_beats < self.states[-1].end_beats:
             raise ValueError("new section must follow the most recent section")
-        return replace(self, states=(self.states + (state,))[-self.capacity :])
+        return replace(self, states=(self.states + (state,))[-self.capacity:])
 
     record = append
 
@@ -562,7 +583,8 @@ class SectionMemory:
     def recurrence_count(self, motif_id: str, *, within: int | None = None) -> int:
         target = _text(motif_id, "motif_id")
         if within is not None and (
-            isinstance(within, bool) or not isinstance(within, int) or within < 1
+            isinstance(within, bool) or not isinstance(
+                within, int) or within < 1
         ):
             raise ValueError("within must be a positive integer or None")
         states = self.states if within is None else self.states[-within:]
@@ -620,7 +642,8 @@ class SectionMemory:
 
             plan = OrchestrationPlan.from_dict(score.orchestration_plan)
             phrase_lookup = {
-                item.phrase_id: (item.start_beats, item.end_beats, item.section_id)
+                item.phrase_id: (item.start_beats,
+                                 item.end_beats, item.section_id)
                 for item in plan.phrases
             }
         for state in self.states:
@@ -705,7 +728,8 @@ def section_memory_from_score(score: "Score") -> SectionMemory:
     memory = SectionMemory.from_dict(record)
     expected = score.metadata.get(SECTION_MEMORY_FINGERPRINT_KEY)
     if expected and expected != _fingerprint(memory.to_dict()):
-        raise ValueError("M30 section memory fingerprint does not match its contents")
+        raise ValueError(
+            "M30 section memory fingerprint does not match its contents")
     memory.validate_score(score)
     return memory
 

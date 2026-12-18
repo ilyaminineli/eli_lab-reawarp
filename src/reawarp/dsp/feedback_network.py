@@ -96,7 +96,8 @@ class FeedbackDelayNetwork:
         if not 8_000 <= int(sample_rate) <= 192_000:
             raise ValueError("sample_rate must be between 8000 and 192000 Hz")
         if isinstance(delay_times_ms, (str, bytes)) or len(delay_times_ms) != 4:
-            raise ValueError("delay_times_ms must contain exactly four delay times")
+            raise ValueError(
+                "delay_times_ms must contain exactly four delay times")
         self.sample_rate = int(sample_rate)
         normalized = tuple(
             finite_range(value, f"delay_times_ms[{index}]", 5.0, 2_000.0)
@@ -111,7 +112,8 @@ class FeedbackDelayNetwork:
             raise ValueError(
                 "delay_times_ms must resolve to four distinct sample delays"
             )
-        self.feedback_gain = finite_range(feedback_gain, "feedback_gain", 0.0, 0.98)
+        self.feedback_gain = finite_range(
+            feedback_gain, "feedback_gain", 0.0, 0.98)
         self.input_gain = finite_range(input_gain, "input_gain", 0.0, 1.0)
         self.dry = finite_range(dry, "dry", 0.0, 1.0)
         self.wet = finite_range(wet, "wet", 0.0, 1.0)
@@ -121,7 +123,8 @@ class FeedbackDelayNetwork:
         self.tail_threshold_db = finite_range(
             tail_threshold_db, "tail_threshold_db", 40.0, 120.0
         )
-        self.output_ceiling = finite_range(output_ceiling, "output_ceiling", 0.1, 1.0)
+        self.output_ceiling = finite_range(
+            output_ceiling, "output_ceiling", 0.1, 1.0)
 
         self._block_size = min(min(self.delay_frames), 8_192)
         self._ring_size = max(self.delay_frames) + self._block_size + 1
@@ -157,7 +160,8 @@ class FeedbackDelayNetwork:
             repeats = 0
         else:
             decay_per_pass_db = -20.0 * math.log10(self.feedback_gain)
-            repeats = int(math.ceil(self.tail_threshold_db / decay_per_pass_db))
+            repeats = int(
+                math.ceil(self.tail_threshold_db / decay_per_pass_db))
         requested_frames = maximum_delay * (repeats + 1)
         cap_frames = int(math.floor(cap_seconds * self.sample_rate))
         tail_frames = min(requested_frames, cap_frames)
@@ -209,7 +213,8 @@ class FeedbackDelayNetwork:
         for offset in range(0, len(source), self._block_size):
             if cancel_event is not None and cancel_event.is_set():
                 self.panic()
-                raise FeedbackNetworkCancelledError("feedback network render cancelled")
+                raise FeedbackNetworkCancelledError(
+                    "feedback network render cancelled")
             count = min(self._block_size, len(source) - offset)
             positions = np.arange(
                 self._frame_index, self._frame_index + count, dtype=np.int64
@@ -221,7 +226,8 @@ class FeedbackDelayNetwork:
                     slots = (positions[valid] - delay) % self._ring_size
                     delayed[line, valid] = self._ring[line, slots]
 
-            chunk = source[offset : offset + count].astype(np.float64, copy=False)
+            chunk = source[offset: offset +
+                           count].astype(np.float64, copy=False)
             assert self._injection is not None and self._decode is not None
             injected = (chunk @ self._injection.T).T * self.input_gain
             feedback = _TOPOLOGY @ delayed
@@ -231,7 +237,7 @@ class FeedbackDelayNetwork:
 
             echo = (self._decode @ delayed).T
             mixed = self.dry * chunk + self.wet * echo
-            output[offset : offset + count] = mixed.astype(np.float32)
+            output[offset: offset + count] = mixed.astype(np.float32)
             self._frame_index += count
 
         return restore_shape(output, was_vector)

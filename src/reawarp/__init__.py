@@ -96,7 +96,16 @@ from reawarp.score import (
     resolve_motif_plan_to_score,
     TempoMap,
     TempoPoint,
+    HIRO_INTERCHANGE_FORMAT,
+    HIRO_INTERCHANGE_SCHEMA_VERSION,
+    is_vocal_event,
+    load_hiro_interchange,
+    score_from_hiro_interchange,
+    vocal_events,
+    vocal_sections,
+    vocal_voice_ids,
 )
+from reawarp.vocal_production import VocalProductionSession
 
 __all__ = [
     "AttentionSpan",
@@ -165,6 +174,15 @@ __all__ = [
     "ScoreRenderer",
     "TempoMap",
     "TempoPoint",
+    "HIRO_INTERCHANGE_FORMAT",
+    "HIRO_INTERCHANGE_SCHEMA_VERSION",
+    "is_vocal_event",
+    "load_hiro_interchange",
+    "score_from_hiro_interchange",
+    "vocal_events",
+    "vocal_sections",
+    "vocal_voice_ids",
+    "VocalProductionSession",
     "attach_fx_automation_to_score",
     "build_production_voice_renderers",
     "fx_automation_registry",
@@ -183,4 +201,4 @@ __all__ = [
     "normalise_sidechain_routes",
     "render_sidechain_gain_envelope",
 ]
-__version__ = "0.12.0"
+__version__ = "0.13.0"

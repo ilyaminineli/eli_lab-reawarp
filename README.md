@@ -203,7 +203,7 @@ Run the target-Windows 30/180-second 48 kHz benchmark:
 python scripts/benchmark_m25.py --durations 30 180 --sample-rate 48000 --output output/m25-target-windows.json
 ```
 
-For budget-gated acceptance, add agreed `--max-rss-gb` and `--max-wall-seconds` limits. CI runs the full regression suite on Linux/Python 3.10–3.12 and Windows/Python 3.11, plus CLI, routing, M24 and M25 smoke checks. A short smoke run is not a substitute for target-machine performance or human listening.
+For budget-gated acceptance, add agreed `--max-rss-gb` and `--max-wall-seconds` limits. The CI workflow is configured for Linux/Python 3.10–3.12 and Windows/Python 3.11, but the audited 7 December 2026 main and strategy runs currently stop at pytest collection: the configured `tests/` path has no tracked test files, so no functional regression suite is executed and later smoke steps are skipped. See [the 7 December strategic reassessment](docs/STRATEGIC_REASSESSMENT_2026_12_07.md). M35-A0 must restore meaningful, non-zero test collection before CI can be described as passing regression coverage. A short smoke run is not a substitute for target-machine performance or human listening.
 
 ## Development
 
@@ -231,9 +231,66 @@ Benchmark and matched-listening tools live in `scripts/`: generation (M14), soun
 - [Dependency ecosystem](docs/DEPENDENCY_ECOSYSTEM.md) — optional dependencies, platform constraints and licensing.
 - [Sample banks and hybrid composition](docs/SAMPLE_BANKS_HYBRID_COMPOSITION.md) — role banks, switching and hybrid percussion.
 - [IRO integration](docs/IRO_INTEGRATION.md) — shared manifests, source identity and missing-asset policy.
+- [IRO payload distribution](docs/IRO_PAYLOAD_DISTRIBUTION.md) — optional local WAV installation, manifest-hash checks and no-overwrite rules.
 - [IDM field guide](docs/guides/IDM_Field_Guide_for_Composers_Producers_and_Programmers.md).
 - [Composition atlas](docs/guides/IDM_Composition_Atlas_Patterns_Phrases_and_Track_Structures.md).
 - [Sound-design architecture](docs/guides/IDM_Sound_Design_Synthesis_and_Hybrid_Sound_Architecture.md).
 - [Advanced composition appendix](docs/guides/IDM_Advanced_Composition_and_Generation_Appendix.md).
 
-The IRO manifests and indexes are present in this repository, but the IRO WAV payloads are currently absent under `samples/Iro`; those manifest entries are metadata-only until the audio files are supplied.
+The IRO manifests and indexes are present in this repository, but the IRO WAV payloads are not all tracked in a clean checkout. Install an optional local pack with the dry-run-first workflow in [IRO payload distribution](docs/IRO_PAYLOAD_DISTRIBUTION.md); files lacking a manifest SHA remain explicitly unverified.
+
+## Strategic direction
+
+- [Strategic reassessment · 7 December 2026](docs/STRATEGIC_REASSESSMENT_2026_12_07.md) — repository evidence, CI blocker, M27 correction, architecture decisions and reprioritized milestones.
+- [Intelligent Creative Laboratory vision](docs/strategy/INTELLIGENT_CREATIVE_LAB_VISION.md) — product thesis, IDM-derived principles, intelligence modules and cross-domain workflows.
+- [Intelligence architecture](docs/strategy/INTELLIGENCE_ARCHITECTURE.md) — proposed contracts, module boundaries, AI safety, determinism and evaluation.
+- [M35–M42 strategic roadmap](docs/strategy/ROADMAP_M35_M42.md) — revised phased milestones, gates, acceptance criteria and non-goals.
+- [Strategy and development prompts](docs/prompts/README.md) — reusable Deep Research, audit, architecture, milestone and implementation prompts.
+
+### Current recovery and next implementation direction
+
+- [M35 baseline recovery report](docs/M35_BASELINE_RECOVERY.md) — tracked tests, CI runner recovery, verified status and remaining gate conditions.
+- [M43–M46 source-to-feature matrix](docs/strategy/M43_M46_SOURCE_TO_FEATURE_MATRIX.md) — inspected implementation seams and exact gaps before the new DSP/improviser work.
+
+
+## HIRO vocal-score import
+
+Reawarp can import the versioned vocal score exported by [text-to-ust / HIRO](https://github.com/ilyaminineli/text-to-ust/tree/feat/composition-engine-foundation):
+
+```python
+from reawarp.score import Score, vocal_events
+
+score = Score.from_hiro_file("hiro-vocal-score.json")
+print(len(vocal_events(score)), "symbolic vocal notes")
+score.save("output/hiro-vocal-score.reawarp.json")
+score.export_midi("output/hiro-vocal-score.mid")
+```
+
+The adapter preserves exact beat timing, fractional MIDI pitches, Japanese lyric/phoneme annotations, vocal articulation, tempo/meter and section roles. Vocal events are symbolic and are not rendered through an instrument fallback; supply an explicit vocal renderer callback only when you deliberately want an external renderer to handle a vocal voice ID. See [HIRO vocal score interchange](docs/HIRO_SCORE_INTERCHANGE.md).
+
+
+Command-line import is also available after installing the package:
+
+```bash
+reawarp-import-hiro hiro-vocal-score.json --output output/hiro-vocal-score.reawarp.json
+reawarp-midi-export output/hiro-vocal-score.reawarp.json --output output/hiro-vocal-score.mid
+```
+
+## HIRO vocal production workflow
+
+Build a Reawarp arrangement around the immutable HIRO vocal source, revise accompaniment independently, then combine the layers for rendering. The desktop application includes a dedicated **CREATE → HIRO Production** workspace for the locked Japanese vocal lane, accompaniment layers, counterline behaviour, source fingerprints, explicit revision acceptance, rendering and audition. Launch it with **reawarp-gui** after installing the desktop extras:
+
+```bash
+python -m pip install -e ".[audio,m4,midi]"
+reawarp-gui
+```
+
+The CLI remains available for scripted workflows:
+
+```bash
+reawarp-vocal-production create hiro-vocal-score.json --session song.vocal-session.json
+reawarp-vocal-production develop song.vocal-session.json --output song.developed.vocal-session.json --seed 7318 --counterline answer_gaps
+reawarp-vocal-production render song.developed.vocal-session.json --output-dir output/song --vocal-audio rendered-vocals.wav
+```
+
+The workspace displays distinct SHA-256 fingerprints for the source vocal and generated accompaniment. Accepting a changed HIRO export requires explicit confirmation, invalidates the previous arrangement and clears any vocal WAV selected for the earlier alignment. The session fingerprints the imported vocal events and their beat/tempo/meter context. Accompaniment candidates are stored separately; only an explicit `revise --confirm-vocal-edit` operation accepts a changed HIRO export and invalidates the previous arrangement. External UTAU/OpenUtau prints remain a separate, sample-aligned WAV stem; Reawarp does not synthesize voicebanks. See [HIRO vocal production](docs/HIRO_VOCAL_PRODUCTION.md) for the full workflow and fidelity boundaries.

@@ -126,7 +126,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--variation", type=float, default=0.45, help="bounded formal variation (0–1)"
     )
-    parser.add_argument("--seed", default="20261123", help="integer or text seed")
+    parser.add_argument("--seed", default="20261123",
+                        help="integer or text seed")
     parser.add_argument(
         "--complexity", type=float, default=0.68, help="complexity (0–1)"
     )
@@ -163,7 +164,8 @@ def build_parser() -> argparse.ArgumentParser:
         default=True,
         help="use the repository's bundled kick/snare/hat sources when no custom path is supplied",
     )
-    parser.add_argument("--break-sample", type=Path, help="optional custom break WAV")
+    parser.add_argument("--break-sample", type=Path,
+                        help="optional custom break WAV")
     parser.add_argument(
         "--no-melody", action="store_true", help="disable geometric FM melody"
     )
@@ -232,7 +234,8 @@ def build_parser() -> argparse.ArgumentParser:
     )
     parser.add_argument("--break-slice-count", type=int, default=16)
     parser.add_argument("--break-stutter-repeats", type=int, default=4)
-    parser.add_argument("--break-dropout-probability", type=float, default=0.18)
+    parser.add_argument("--break-dropout-probability",
+                        type=float, default=0.18)
     parser.add_argument("--break-pitch-semitones", type=float, default=0.0)
     parser.add_argument(
         "--break-time-stretch",
@@ -285,7 +288,8 @@ def main() -> None:
                 "source_name": Path(selected).name,
             }
     seed: int | str = (
-        int(args.seed) if str(args.seed).lstrip("-+").isdigit() else str(args.seed)
+        int(args.seed) if str(args.seed).lstrip(
+            "-+").isdigit() else str(args.seed)
     )
     transforms = tuple(
         item.strip() for item in args.break_transforms.split(",") if item.strip()
@@ -349,7 +353,8 @@ def main() -> None:
     )
     project = ReawarpEngine().generate(config)
     output = project.export(args.output, bit_depth=args.bit_depth)
-    print(f"Reawarp rendered {project.duration:.3f}s at {project.sample_rate} Hz")
+    print(
+        f"Reawarp rendered {project.duration:.3f}s at {project.sample_rate} Hz")
     print(f"Stems: {', '.join(project.stems)}")
     print(f"Events: {len(project.events)}")
     if transforms:

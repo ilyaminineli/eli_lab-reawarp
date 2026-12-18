@@ -135,7 +135,8 @@ def normalise_fx_stages(
     if not isinstance(stages, Sequence) or isinstance(stages, (str, bytes)):
         raise ValueError("FX stages must be a sequence of stage objects")
     if not 1 <= len(stages) <= FX_MAX_STAGES:
-        raise ValueError(f"FX chain must contain between 1 and {FX_MAX_STAGES} stages")
+        raise ValueError(
+            f"FX chain must contain between 1 and {FX_MAX_STAGES} stages")
 
     nyquist_limit = 21_600.0
     if sample_rate is not None:
@@ -167,7 +168,8 @@ def normalise_fx_stages(
                     f"FX stage {index} parameter {field} must be numeric"
                 ) from exc
             if not math.isfinite(value):
-                raise ValueError(f"FX stage {index} parameter {field} must be finite")
+                raise ValueError(
+                    f"FX stage {index} parameter {field} must be finite")
             low, high, *_ = FX_STAGE_PARAMETERS[kind][field]
             if field in {"cutoff_hz", "center_hz"}:
                 high = nyquist_limit
@@ -202,7 +204,8 @@ def load_fx_chain(
         raise ValueError("chain wet must be between 0 and 1")
     if not math.isfinite(tail_seconds) or not 0.0 <= tail_seconds <= 12.0:
         raise ValueError("chain tail_seconds must be between 0 and 12")
-    stages = normalise_fx_stages(payload.get("stages", []), sample_rate=sample_rate)
+    stages = normalise_fx_stages(payload.get(
+        "stages", []), sample_rate=sample_rate)
     return {
         "schema_version": FX_CHAIN_SCHEMA_VERSION,
         "name": name,
@@ -250,7 +253,8 @@ def _validate_audio(audio: np.ndarray, sample_rate: int) -> np.ndarray:
     if samples.ndim == 1:
         samples = samples[:, None]
     if samples.ndim != 2 or samples.shape[1] not in (1, 2):
-        raise ValueError("audio must be mono or stereo, with shape (frames, channels)")
+        raise ValueError(
+            "audio must be mono or stereo, with shape (frames, channels)")
     if samples.shape[0] == 0:
         raise ValueError("audio is empty")
     if not 8_000 <= int(sample_rate) <= 192_000:
@@ -329,7 +333,8 @@ def render_pyo_fx(
             raise ValueError(
                 f"Unknown FX preset {preset!r}; choose from {', '.join(FX_PRESETS)}"
             )
-        chain = normalise_fx_stages(FX_PRESETS[preset], sample_rate=sample_rate)
+        chain = normalise_fx_stages(
+            FX_PRESETS[preset], sample_rate=sample_rate)
     else:
         chain = normalise_fx_stages(stages, sample_rate=sample_rate)
     if not 0.0 <= float(wet) <= 1.0:
@@ -367,7 +372,8 @@ def render_pyo_fx(
                 [str(stage["type"]) for stage in chain],
                 source_path,
             )
-            sf.write(str(source_path), samples, int(sample_rate), subtype="FLOAT")
+            sf.write(str(source_path), samples, int(
+                sample_rate), subtype="FLOAT")
             server = pyo.Server(
                 sr=int(sample_rate),
                 nchnls=int(samples.shape[1]),
@@ -408,7 +414,8 @@ def render_pyo_fx(
                 try:
                     server.stop()
                 except Exception:
-                    logger.debug("Pyo server stop raised during cleanup", exc_info=True)
+                    logger.debug(
+                        "Pyo server stop raised during cleanup", exc_info=True)
                 try:
                     server.shutdown()
                 except Exception:

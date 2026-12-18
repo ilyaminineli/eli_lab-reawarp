@@ -249,12 +249,14 @@ class SoundObjectEditorPage(QWidget):
             identity = model["identity"]
             self.name.setText(identity["name"])
             self.processing_id.setText(identity["processing_identity_id"])
-            self.sample_rate.setText(f'{model["clock"]["sample_rate_hz"]:,} Hz')
+            self.sample_rate.setText(
+                f'{model["clock"]["sample_rate_hz"]:,} Hz')
             self.version.setText(
                 f'{identity["patch_id"]} · schema {model["schema_version"]}'
             )
             for item in self._patch.layers:
-                row = QListWidgetItem(f"{item.role.upper()}  /  {item.layer_id}")
+                row = QListWidgetItem(
+                    f"{item.role.upper()}  /  {item.layer_id}")
                 row.setData(Qt.ItemDataRole.UserRole, item.layer_id)
                 self.layer_picker.addItem(row)
             self.layer_picker.setCurrentRow(0 if self._patch.layers else -1)
@@ -278,7 +280,8 @@ class SoundObjectEditorPage(QWidget):
 
     def _load_layer(self, item: SoundObjectLayer) -> None:
         self._loading = True
-        self.layer_role.setCurrentIndex(max(0, self.layer_role.findData(item.role)))
+        self.layer_role.setCurrentIndex(
+            max(0, self.layer_role.findData(item.role)))
         self.start_frame.setValue(item.start_frame)
         self.end_frame.setValue(item.end_frame)
         self.source_start.setValue(item.source_start_frame)

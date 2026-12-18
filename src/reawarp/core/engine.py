@@ -77,6 +77,7 @@ class ReawarpEngine:
         sample_rate: int | None = None,
         frame_count: int | None = None,
         voice_renderers: dict[str, Any] | None = None,
+        vocal_renderers: dict[str, Any] | None = None,
         config: GenerationConfig | None = None,
         fx_automation: Mapping[str, Any] | None = None,
         cancel_event: Any | None = None,
@@ -85,6 +86,16 @@ class ReawarpEngine:
         if config is not None and voice_renderers is not None:
             raise ValueError(
                 "pass either production config or explicit voice_renderers, not both"
+            )
+        from reawarp.score.hiro import vocal_voice_ids
+
+        vocal_ids = set(vocal_voice_ids(score))
+        explicit_vocal_ids = set(vocal_renderers or {})
+        unexpected_vocal_ids = explicit_vocal_ids - vocal_ids
+        if unexpected_vocal_ids:
+            raise ValueError(
+                "vocal_renderers keys must match vocal voice IDs in the score: "
+                + ", ".join(sorted(unexpected_vocal_ids))
             )
         rate = (
             int(
@@ -109,7 +120,8 @@ class ReawarpEngine:
         if fx_automation is not None:
             from reawarp.fx_automation import attach_fx_automation_to_score
 
-            score = attach_fx_automation_to_score(score, fx_automation, fx_stem_names)
+            score = attach_fx_automation_to_score(
+                score, fx_automation, fx_stem_names)
         from reawarp.fx_automation import fx_automation_registry
 
         automation_registry = fx_automation_registry(fx_stem_names)
@@ -125,13 +137,15 @@ class ReawarpEngine:
                 else config
             )
             sample_started = perf_counter()
-            prepared_samples = prepare_score_sample_renderers(score, render_config)
+            prepared_samples = prepare_score_sample_renderers(
+                score, render_config)
             sample_preparation_seconds = perf_counter() - sample_started
             score = prepared_samples.score
             if cancel_event is not None and cancel_event.is_set():
                 raise RuntimeError("score render cancelled")
             renderer_setup_started = perf_counter()
-            production_renderers = build_production_voice_renderers(render_config)
+            production_renderers = build_production_voice_renderers(
+                render_config)
             for role, sample_renderer in prepared_samples.voice_renderers.items():
                 base_renderer = production_renderers.get(role)
                 if base_renderer is None:
@@ -150,10 +164,27 @@ class ReawarpEngine:
                     return _base(scheduled, callback_rate, controls)
 
                 production_renderers[role] = render_combined
+            # Vocal source IDs are protected. The combined score records the
+            # collision-proof namespace used for Reawarp instrument events.
+            production_metadata = score.metadata.get("vocal_production", {})
+            production_namespace = "reawarp_"
+            if isinstance(production_metadata, dict):
+                production_namespace = str(
+                    production_metadata.get("instrument_voice_namespace", "reawarp_")
+                )
+            for role, renderer in tuple(production_renderers.items()):
+                production_renderers.setdefault(f"{production_namespace}{role}", renderer)
+            for vocal_id in vocal_ids:
+                production_renderers.pop(vocal_id, None)
+            production_renderers.update(dict(vocal_renderers or {}))
             voice_renderers = production_renderers
             voice_renderer_setup_seconds = perf_counter() - renderer_setup_started
             if frame_count is None:
                 frame_count = render_config.frame_count
+        if config is None and vocal_renderers:
+            explicit_renderers = dict(voice_renderers or {})
+            explicit_renderers.update(vocal_renderers)
+            voice_renderers = explicit_renderers
         if cancel_event is not None and cancel_event.is_set():
             raise RuntimeError("score render cancelled")
         rendered_score = ScoreRenderer().render(
@@ -281,7 +312,8 @@ class ReawarpEngine:
         if "break" in config.sample_paths:
             required_stems.append("sample_break")
         for name in required_stems:
-            stems.setdefault(name, np.zeros((frame_count, 2), dtype=np.float32))
+            stems.setdefault(name, np.zeros(
+                (frame_count, 2), dtype=np.float32))
 
         field_render_started = perf_counter()
         if config.include_texture:
@@ -560,7 +592,8 @@ class ReawarpEngine:
 
         metadata = dict(variant_score.metadata)
         gains = dict(base_project.metadata.get("stem_headroom_gains", {}))
-        gains[stem] = variant.metadata.get("stem_headroom_gains", {}).get(stem, 1.0)
+        gains[stem] = variant.metadata.get(
+            "stem_headroom_gains", {}).get(stem, 1.0)
         metadata["stem_headroom_gains"] = gains
         metadata["variation"] = {"stem": stem, "index": variation}
         metadata["variation_parent_seed"] = config.seed
@@ -667,6 +700,7 @@ class ReawarpEngine:
             flow=config.composition_flow,
             pattern_family=config.pattern_family,
             pattern_relationship=config.pattern_relationship,
+            beats_per_bar=config.beats_per_bar,
         )
         from reawarp.composition.phrase import build_phrase_directives
 
@@ -675,8 +709,9 @@ class ReawarpEngine:
 
         def phrase_at_time(time_seconds: float):
             for directive in phrase_directives:
-                start = directive.start_bar * (240.0 / config.bpm)
-                end = directive.end_bar * (240.0 / config.bpm)
+                bar_seconds = 60.0 * config.beats_per_bar / config.bpm
+                start = directive.start_bar * bar_seconds
+                end = directive.end_bar * bar_seconds
                 if start <= time_seconds < end:
                     return directive
             return phrase_directives[0] if time_seconds < 0 else phrase_directives[-1]
@@ -708,8 +743,8 @@ class ReawarpEngine:
             angle = (float(np.clip(pan, -1.0, 1.0)) + 1.0) * (math.pi / 4.0)
             left_gain, right_gain = math.cos(angle), math.sin(angle)
             mono_signal = np.asarray(signal, dtype=np.float32).reshape(-1)
-            target[start : start + count, 0] += mono_signal[:count] * left_gain
-            target[start : start + count, 1] += mono_signal[:count] * right_gain
+            target[start: start + count, 0] += mono_signal[:count] * left_gain
+            target[start: start + count, 1] += mono_signal[:count] * right_gain
 
         def place_sample(
             target: np.ndarray,
@@ -798,7 +833,8 @@ class ReawarpEngine:
         section_orchestration = build_section_orchestration_plan(
             composition_plan, phrase_directives, config, motif_plan
         )
-        transition_plan = build_transition_plan(composition_plan, phrase_directives)
+        transition_plan = build_transition_plan(
+            composition_plan, phrase_directives)
         if motif_plan is not None:
             for accent in build_motif_role_accents(
                 motif_plan, bpm=config.bpm, duration_seconds=config.duration
@@ -863,13 +899,15 @@ class ReawarpEngine:
                     transition_plan,
                 )
                 velocity = (
-                    float(event.velocity) * min(1.0, activity / activity_defaults[role])
+                    float(event.velocity) *
+                    min(1.0, activity / activity_defaults[role])
                     if activity > 0.0
                     else 0.0
                 )
                 if velocity > 1e-7:
                     adjusted.append(
-                        replace(event, velocity=float(np.clip(velocity, 0.0, 1.0)))
+                        replace(event, velocity=float(
+                            np.clip(velocity, 0.0, 1.0)))
                     )
             phrase_shaped_percussion[role] = adjusted
 
@@ -958,7 +996,8 @@ class ReawarpEngine:
                     }
                 )
             if not loaded_entries and config.sample_paths.get(role):
-                raise ValueError(f"{role} sample bank did not produce a usable source")
+                raise ValueError(
+                    f"{role} sample bank did not produce a usable source")
             if loaded_entries:
                 drum_sample_banks[role] = loaded_entries
                 anchor = loaded_entries[0]
@@ -999,7 +1038,8 @@ class ReawarpEngine:
             else:
                 section = section_for_time(composition_plan, float(event.time))
                 directive = phrase_at_time(float(event.time))
-                bar = int(np.floor(float(event.time) / max(240.0 / config.bpm, 1e-9)))
+                bar_seconds = 60.0 * config.beats_per_bar / config.bpm
+                bar = int(np.floor(float(event.time) / max(bar_seconds, 1e-9)))
                 cycle_index = max(
                     0, (bar - section.start_bar) // int(config.drum_part_cycle_bars)
                 )
@@ -1107,7 +1147,8 @@ class ReawarpEngine:
                     "residue": 0.30,
                     "outro": 0.24,
                 }.get(function, 0.8)
-                sample_mix = float(np.clip(sample_mix * section_factor, 0.0, 0.90))
+                sample_mix = float(
+                    np.clip(sample_mix * section_factor, 0.0, 0.90))
             if config.percussion_hybrid_architecture == "transient_body":
                 return 1.0, sample_mix
             # Full-layer and feature-guided hybrids use complementary gains.
@@ -1131,7 +1172,8 @@ class ReawarpEngine:
                 if architecture == "feature_guided":
                     features = source_entry.get("features", {})
                     crest = float(features.get("crest_factor_db", 6.0))
-                    transient_ms *= float(np.clip(0.72 + crest / 35.0, 0.65, 1.35))
+                    transient_ms *= float(np.clip(0.72 +
+                                          crest / 35.0, 0.65, 1.35))
                 transient_frames = max(
                     8, int(round(sample_rate * transient_ms / 1000.0))
                 )
@@ -1228,7 +1270,8 @@ class ReawarpEngine:
                 if function == "return" and anchor_profile is not None:
                     section_choices[section.index] = anchor_profile
                     continue
-                choices = section_profile_options[role].get(function, auto_choices)
+                choices = section_profile_options[role].get(
+                    function, auto_choices)
                 profile_rng = np.random.default_rng(
                     derive_seed(
                         config.seed,
@@ -1270,7 +1313,8 @@ class ReawarpEngine:
                     if config.percussion_source_mode == "synth"
                     else select_role_sample(role, event)
                 )
-                synth_gain, sample_gain = percussion_source_levels(role, event.time)
+                synth_gain, sample_gain = percussion_source_levels(
+                    role, event.time)
                 if source_entry is None:
                     sample_gain = 0.0
                 profile = selected_profiles[role][section.index]
@@ -1284,17 +1328,21 @@ class ReawarpEngine:
                     and config.percussion_hybrid_architecture == "feature_guided"
                 ):
                     features = source_entry.get("features", {})
-                    centroid = float(features.get("spectral_centroid_hz", 3_000.0))
+                    centroid = float(features.get(
+                        "spectral_centroid_hz", 3_000.0))
                     flatness = float(features.get("spectral_flatness", 0.35))
-                    onset_density = float(features.get("onset_density_per_second", 4.0))
+                    onset_density = float(features.get(
+                        "onset_density_per_second", 4.0))
                     brightness = float(
                         np.clip(
-                            np.log(max(100.0, centroid) / 100.0) / np.log(160.0),
+                            np.log(max(100.0, centroid) / 100.0) /
+                            np.log(160.0),
                             0.0,
                             1.0,
                         )
                     )
-                    transient_density = float(np.clip(onset_density / 12.0, 0.0, 1.0))
+                    transient_density = float(
+                        np.clip(onset_density / 12.0, 0.0, 1.0))
                     feature_pitch_ratio = float(
                         2.0 ** ((brightness - 0.5) * 4.0 / 12.0)
                     )
@@ -1390,7 +1438,8 @@ class ReawarpEngine:
                     place_mono(target, signal, event.time, event.pan)
 
                 if sample_gain > 1e-7 and source_entry is not None:
-                    place_role_sample(role, target, event, sample_gain, source_entry)
+                    place_role_sample(role, target, event,
+                                      sample_gain, source_entry)
 
                 record = event.to_dict()
                 record["section_name"] = section.name
@@ -1729,7 +1778,8 @@ class ReawarpEngine:
                         config.break_slice_count, max(2, len(sample) // 128)
                     )
                     boundaries = (
-                        np.linspace(0, len(sample), requested + 1).round().astype(int)
+                        np.linspace(0, len(sample), requested +
+                                    1).round().astype(int)
                     )
                     slice_ranges = [
                         (int(left), int(right))
@@ -1755,7 +1805,10 @@ class ReawarpEngine:
                     # Map the event's 16-step slot to the corresponding transient
                     # region. The same bar repeats the same slice map; phrase
                     # mutations change event positions without random clip overlap.
-                    bar_frames = max(1, int(round(sample_rate * 240.0 / config.bpm)))
+                    bar_frames = max(
+                        1, int(round(
+                            sample_rate * 60.0 * config.beats_per_bar / config.bpm
+                        )))
                     source_bars = max(1, int(round(len(sample) / bar_frames)))
                     source_slot = ((event.step // 16) % source_bars) * 16 + (
                         event.step % 16
@@ -1772,7 +1825,8 @@ class ReawarpEngine:
                     if trigger_index + 1 < len(ordered_triggers):
                         next_start = int(
                             round(
-                                ordered_triggers[trigger_index + 1].time * sample_rate
+                                ordered_triggers[trigger_index +
+                                                 1].time * sample_rate
                             )
                         )
                         current_start = int(round(event.time * sample_rate))
@@ -1833,8 +1887,10 @@ class ReawarpEngine:
         peak_ceiling = 10.0 ** (-1.0 / 20.0)
         stem_headroom_gains: dict[str, float] = {}
         for stem_name, stem_audio in stems.items():
-            stem_peak = float(np.max(np.abs(stem_audio))) if stem_audio.size else 0.0
-            stem_gain = min(1.0, peak_ceiling / stem_peak) if stem_peak > 0.0 else 1.0
+            stem_peak = float(np.max(np.abs(stem_audio))
+                              ) if stem_audio.size else 0.0
+            stem_gain = min(1.0, peak_ceiling /
+                            stem_peak) if stem_peak > 0.0 else 1.0
             if stem_gain < 1.0:
                 stem_audio *= stem_gain
             stem_headroom_gains[stem_name] = stem_gain
@@ -2002,7 +2058,8 @@ class ReawarpEngine:
                 "headroom_seconds": headroom_seconds,
             },
         }
-        metadata["performance"]["total_engine_seconds"] = perf_counter() - total_started
+        metadata["performance"]["total_engine_seconds"] = perf_counter() - \
+            total_started
         return ReawarpProject(
             config=config,
             sample_rate=sample_rate,

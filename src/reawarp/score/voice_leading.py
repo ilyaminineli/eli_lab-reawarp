@@ -104,7 +104,8 @@ class VoiceLeadingConstraints:
         for name in ("maximum_leap", "minimum_motion", "maximum_motion"):
             value = getattr(self, name)
             if value is not None:
-                object.__setattr__(self, name, _finite(value, name, minimum=0.0))
+                object.__setattr__(self, name, _finite(
+                    value, name, minimum=0.0))
         if (
             self.minimum_motion is not None
             and self.maximum_motion is not None
@@ -118,13 +119,16 @@ class VoiceLeadingConstraints:
         for name in ("maximum_voice_crossings", "minimum_common_tones"):
             value = getattr(self, name)
             if value is not None and (
-                isinstance(value, bool) or not isinstance(value, int) or value < 0
+                isinstance(value, bool) or not isinstance(
+                    value, int) or value < 0
             ):
-                raise ValueError(f"{name} must be a non-negative integer or None")
+                raise ValueError(
+                    f"{name} must be a non-negative integer or None")
         object.__setattr__(
             self,
             "common_tone_tolerance",
-            _finite(self.common_tone_tolerance, "common_tone_tolerance", minimum=0.0),
+            _finite(self.common_tone_tolerance,
+                    "common_tone_tolerance", minimum=0.0),
         )
 
     def to_dict(self) -> dict[str, object]:
@@ -164,7 +168,8 @@ class VoiceLeadingConstraints:
                 else int(data["maximum_voice_crossings"])
             ),
             minimum_common_tones=int(data.get("minimum_common_tones", 0)),
-            common_tone_tolerance=float(data.get("common_tone_tolerance", 1e-7)),
+            common_tone_tolerance=float(
+                data.get("common_tone_tolerance", 1e-7)),
             hard_role_registers=bool(data.get("hard_role_registers", False)),
         )
 
@@ -193,7 +198,8 @@ class VoiceLeadingPreferences:
         if not isinstance(self.retain_common_tones, bool):
             raise ValueError("retain_common_tones must be a boolean")
         if self.crossing not in {"avoid", "neutral", "prefer"}:
-            raise ValueError("crossing preference must be avoid, neutral, or prefer")
+            raise ValueError(
+                "crossing preference must be avoid, neutral, or prefer")
 
     def to_dict(self) -> dict[str, object]:
         return {
@@ -205,7 +211,8 @@ class VoiceLeadingPreferences:
     @classmethod
     def from_dict(cls, data: Mapping[str, object]) -> "VoiceLeadingPreferences":
         return cls(
-            motion_styles=tuple(str(item) for item in data.get("motion_styles", ())),
+            motion_styles=tuple(str(item)
+                                for item in data.get("motion_styles", ())),
             retain_common_tones=bool(data.get("retain_common_tones", True)),
             crossing=str(data.get("crossing", "avoid")),
         )
@@ -264,7 +271,8 @@ class VoiceLeadingPlanConfig:
     @classmethod
     def from_dict(cls, data: Mapping[str, object]) -> "VoiceLeadingPlanConfig":
         return cls(
-            weights=VoiceLeadingWeights.from_dict(dict(data.get("weights", {}))),
+            weights=VoiceLeadingWeights.from_dict(
+                dict(data.get("weights", {}))),
             constraints=VoiceLeadingConstraints.from_dict(
                 dict(data.get("constraints", {}))
             ),
@@ -302,7 +310,8 @@ class SonorityBoundary:
         from reawarp.score.time import as_fraction
 
         if not isinstance(self.sonority_id, str) or not self.sonority_id.strip():
-            raise ValueError("sonority boundary requires a non-empty sonority_id")
+            raise ValueError(
+                "sonority boundary requires a non-empty sonority_id")
         if not self.section_id.strip() or not self.phrase_id.strip():
             raise ValueError("section_id and phrase_id cannot be empty")
         onset = as_fraction(self.onset_beats)
@@ -317,9 +326,11 @@ class SonorityBoundary:
             or not 1 <= self.voice_count <= 8
         ):
             raise ValueError("voice_count must be an integer between 1 and 8")
-        pitches = tuple(_finite(item, "boundary pitch") for item in self.pitches)
+        pitches = tuple(_finite(item, "boundary pitch")
+                        for item in self.pitches)
         if pitches and len(pitches) != self.voice_count:
-            raise ValueError("explicit boundary pitches must match voice_count")
+            raise ValueError(
+                "explicit boundary pitches must match voice_count")
         if self.bass_pitch is not None:
             object.__setattr__(
                 self, "bass_pitch", _finite(self.bass_pitch, "bass_pitch")
@@ -339,7 +350,8 @@ class SonorityBoundary:
             raise ValueError("invalid boundary pitch range, step, or spacing")
         roles = tuple(self.voice_roles)
         if any(not isinstance(item, VoiceRoleTarget) for item in roles):
-            raise ValueError("voice_roles must contain VoiceRoleTarget records")
+            raise ValueError(
+                "voice_roles must contain VoiceRoleTarget records")
         role_ids = [item.voice_id for item in roles]
         if len(role_ids) != len(set(role_ids)):
             raise ValueError("voice role targets must be unique per voice")
@@ -384,7 +396,8 @@ class SonorityBoundary:
             phrase_id=str(data.get("phrase_id", "phrase-1")),
             pitches=tuple(float(item) for item in data.get("pitches", ())),
             bass_pitch=(
-                None if data.get("bass_pitch") is None else float(data["bass_pitch"])
+                None if data.get("bass_pitch") is None else float(
+                    data["bass_pitch"])
             ),
             tension=float(data.get("tension", 0.0)),
             voice_count=int(data.get("voice_count", 4)),
@@ -448,7 +461,8 @@ class VoiceLeadingTransition:
                 (str(item[0]), float(item[1]), float(item[2]))
                 for item in data.get("assignments", ())
             ),
-            total_cost=_finite(data.get("total_cost", 0.0), "transition total_cost"),
+            total_cost=_finite(data.get("total_cost", 0.0),
+                               "transition total_cost"),
             cost_components=tuple(
                 (str(item[0]), _finite(item[1], "transition cost component"))
                 for item in data.get("cost_components", ())
@@ -456,7 +470,8 @@ class VoiceLeadingTransition:
             crossed_pairs=tuple(
                 (str(item[0]), str(item[1])) for item in data.get("crossed_pairs", ())
             ),
-            motion_types=tuple(str(item) for item in data.get("motion_types", ())),
+            motion_types=tuple(str(item)
+                               for item in data.get("motion_types", ())),
         )
 
 
@@ -493,7 +508,8 @@ class SonoritySequencePlan:
         if len(self.voice_ids) == 0 or len(self.voice_ids) > 8:
             raise ValueError("sequence plan requires one to eight voice IDs")
         if any(len(item) != len(self.voice_ids) for item in self.voicings):
-            raise ValueError("every planned voicing must match the voice ID count")
+            raise ValueError(
+                "every planned voicing must match the voice ID count")
         if any(
             not math.isfinite(float(value)) for row in self.voicings for value in row
         ):
@@ -502,7 +518,8 @@ class SonoritySequencePlan:
             raise ValueError("sequence plan total_cost must be finite")
         expected_ids = tuple(item.sonority_id for item in self.sonorities)
         if expected_ids != tuple(item.sonority_id for item in self.boundaries):
-            raise ValueError("sequence sonority IDs must match the boundary order")
+            raise ValueError(
+                "sequence sonority IDs must match the boundary order")
 
     def to_dict(self, *, include_sonorities: bool = True) -> dict[str, object]:
         result: dict[str, object] = {
@@ -519,7 +536,8 @@ class SonoritySequencePlan:
             "total_cost": self.total_cost,
         }
         if include_sonorities:
-            result["sonorities"] = [item.to_score_record() for item in self.sonorities]
+            result["sonorities"] = [item.to_score_record()
+                                    for item in self.sonorities]
         return result
 
     @classmethod
@@ -527,7 +545,8 @@ class SonoritySequencePlan:
         if data.get("format") != "eli_lab_reawarp_sonority_sequence_plan":
             raise ValueError("data is not a Reawarp sonority sequence plan")
         if int(data.get("schema_version", 1)) != 1:
-            raise ValueError("unsupported sonority sequence plan schema version")
+            raise ValueError(
+                "unsupported sonority sequence plan schema version")
         return cls(
             boundaries=tuple(
                 SonorityBoundary.from_dict(item) for item in data.get("boundaries", ())
@@ -556,7 +575,8 @@ class SonoritySequencePlan:
         """Return a new Score with planned sonorities and a compact plan record."""
         return replace(
             score,
-            sonorities=tuple(item.to_score_record() for item in self.sonorities),
+            sonorities=tuple(item.to_score_record()
+                             for item in self.sonorities),
             sonority_plan=self.to_dict(include_sonorities=False),
         )
 
@@ -674,10 +694,12 @@ def _role_costs(
         if role is None:
             continue
         below = (
-            0.0 if role.register_min is None else max(0.0, role.register_min - pitch)
+            0.0 if role.register_min is None else max(
+                0.0, role.register_min - pitch)
         )
         above = (
-            0.0 if role.register_max is None else max(0.0, pitch - role.register_max)
+            0.0 if role.register_max is None else max(
+                0.0, pitch - role.register_max)
         )
         outside = below + above
         if config.constraints.hard_role_registers and outside > 1e-9:
@@ -724,7 +746,8 @@ def _score_transition(
 ) -> VoiceLeadingTransition | None:
     constraints = config.constraints
     weights = config.weights
-    deltas = tuple(target[index] - source[index] for index in range(len(source)))
+    deltas = tuple(target[index] - source[index]
+                   for index in range(len(source)))
     distances = tuple(abs(value) for value in deltas)
     motion = sum(distances)
     common_tones = sum(
@@ -791,7 +814,8 @@ def _score_transition(
     }
 
     directions = tuple(
-        0 if distance <= constraints.common_tone_tolerance else (1 if delta > 0 else -1)
+        0 if distance <= constraints.common_tone_tolerance else (
+            1 if delta > 0 else -1)
         for delta, distance in zip(deltas, distances)
     )
     moving_directions = tuple(value for value in directions if value != 0)
@@ -833,13 +857,17 @@ def _score_transition(
         "oblique_preference",
         "parallel_preference",
     )
-    cost_components = tuple((name, float(components[name])) for name in ordered_names)
+    cost_components = tuple(
+        (name, float(components[name])) for name in ordered_names)
     total_cost = float(sum(value for _name, value in cost_components))
     if not math.isfinite(total_cost):
-        raise ValueError("voice-leading weights produced a non-finite transition cost")
+        raise ValueError(
+            "voice-leading weights produced a non-finite transition cost")
 
-    positive = any(value > constraints.common_tone_tolerance for value in deltas)
-    negative = any(value < -constraints.common_tone_tolerance for value in deltas)
+    positive = any(
+        value > constraints.common_tone_tolerance for value in deltas)
+    negative = any(
+        value < -constraints.common_tone_tolerance for value in deltas)
     stationary = common_tones > 0
     motion_types = []
     if positive and negative:
@@ -909,9 +937,11 @@ def plan_sonority_sequence(
         )
     voice_count = boundary_items[0].voice_count
     if any(item.voice_count != voice_count for item in boundary_items):
-        raise ValueError("all sequence boundaries must use the same voice_count")
+        raise ValueError(
+            "all sequence boundaries must use the same voice_count")
     if config.voice_ids and len(config.voice_ids) != voice_count:
-        raise ValueError("configured voice_ids must match the sequence voice_count")
+        raise ValueError(
+            "configured voice_ids must match the sequence voice_count")
     voice_ids = config.voice_ids or tuple(
         f"voice-{index + 1}" for index in range(voice_count)
     )

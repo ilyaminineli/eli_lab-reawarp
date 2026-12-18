@@ -1,7 +1,9 @@
 """Deterministic variation batches and critical-listening helpers."""
 
 from __future__ import annotations
-import copy, hashlib, json
+import copy
+import hashlib
+import json
 from dataclasses import asdict, dataclass, field, replace
 from typing import Any, Callable, Mapping, Sequence
 import numpy as np
@@ -34,7 +36,8 @@ def clone_project(project: ReawarpProject, *, readonly: bool = False) -> Reawarp
 def project_fingerprint(project: ReawarpProject) -> str:
     digest = hashlib.sha256()
     digest.update(
-        json.dumps(project.config.to_dict(), sort_keys=True, default=str).encode()
+        json.dumps(project.config.to_dict(),
+                   sort_keys=True, default=str).encode()
     )
     digest.update(str((project.sample_rate, project.frame_count)).encode())
     for name in sorted(project.stems):
@@ -48,7 +51,8 @@ def project_fingerprint(project: ReawarpProject) -> str:
     metadata.pop("render_provenance", None)
     score["metadata"] = metadata
     digest.update(
-        json.dumps(score, sort_keys=True, ensure_ascii=False, default=str).encode()
+        json.dumps(score, sort_keys=True,
+                   ensure_ascii=False, default=str).encode()
     )
     return digest.hexdigest()
 
@@ -73,14 +77,16 @@ class VariationRequest:
         }:
             raise ValueError("unsupported variation mode")
         targets = tuple(
-            dict.fromkeys(str(x).strip() for x in self.targets if str(x).strip())
+            dict.fromkeys(str(x).strip()
+                          for x in self.targets if str(x).strip())
         )
         if isinstance(self.count, bool) or not 1 <= int(self.count) <= 16:
             raise ValueError("variation batch count must be between 1 and 16")
         if not isinstance(self.config_overrides, dict) or not isinstance(
             self.score_patch, dict
         ):
-            raise ValueError("variation overrides and Score patch must be objects")
+            raise ValueError(
+                "variation overrides and Score patch must be objects")
         unknown = set(self.score_patch) - _SCORE_PATCH_FIELDS
         if unknown:
             raise ValueError(
@@ -91,8 +97,10 @@ class VariationRequest:
         object.__setattr__(
             self, "config_overrides", copy.deepcopy(self.config_overrides)
         )
-        object.__setattr__(self, "score_patch", copy.deepcopy(self.score_patch))
-        object.__setattr__(self, "label", str(self.label).strip() or "Variation batch")
+        object.__setattr__(self, "score_patch",
+                           copy.deepcopy(self.score_patch))
+        object.__setattr__(self, "label", str(
+            self.label).strip() or "Variation batch")
 
     def to_dict(self):
         return {
@@ -147,7 +155,8 @@ class VariationCandidateRecord:
             or self.index < 1
             or self.variation_seed < 1
         ):
-            raise ValueError("candidate identity, index and seed must be valid")
+            raise ValueError(
+                "candidate identity, index and seed must be valid")
         if self.selection_state not in _STATES:
             raise ValueError("invalid candidate selection state")
         self.targets = tuple(self.targets)
@@ -213,7 +222,8 @@ def _signal_summary(audio, sample_rate):
 
 def _candidate_seed(root_seed, batch_id, index):
     return 1_000_000_000 + int(
-        derive_seed(root_seed, f"m23:{batch_id}:candidate:{index}") % 1_000_000_000
+        derive_seed(
+            root_seed, f"m23:{batch_id}:candidate:{index}") % 1_000_000_000
     )
 
 
@@ -291,7 +301,8 @@ class VariationBatchService:
             self._check_cancel(cancel_event)
             flags = []
             changed_stems = (
-                set(spec.targets) if spec.mode in {"stems", "automation"} else set()
+                set(spec.targets) if spec.mode in {
+                    "stems", "automation"} else set()
             )
             if spec.mode == "automation" and not spec.targets:
                 changed_stems = set(frozen.stems)
@@ -317,7 +328,8 @@ class VariationBatchService:
                     flags.append(f"unexpected_change_in_unchanged_stem:{name}")
             if project.sample_rate != frozen.sample_rate:
                 flags.append("sample_rate_mismatch")
-            sound_object_variants = project.metadata.get("sound_object_variants", [])
+            sound_object_variants = project.metadata.get(
+                "sound_object_variants", [])
             for variant in sound_object_variants:
                 if not isinstance(variant, dict):
                     continue
@@ -398,7 +410,8 @@ class VariationBatchService:
             for stem in request.targets:
                 self._check_cancel(cancel_event)
                 if stem not in base.stems:
-                    raise ValueError(f"variation target is not a project stem: {stem}")
+                    raise ValueError(
+                        f"variation target is not a project stem: {stem}")
                 current = self.engine.generate_variant(
                     base.config, stem, variation_seed, base_project=current
                 )
@@ -408,7 +421,8 @@ class VariationBatchService:
 
             values = base.config.to_dict()
             values.update(copy.deepcopy(request.config_overrides))
-            values["seed"] = request.config_overrides.get("seed", variation_seed)
+            values["seed"] = request.config_overrides.get(
+                "seed", variation_seed)
             return self.engine.generate(GenerationConfig.from_dict(values))
         if request.mode == "automation":
             score_data = copy.deepcopy(base.to_score().to_dict())
@@ -433,7 +447,8 @@ class VariationBatchService:
                     centre = float(np.mean(values))
                     scale = float(rng.uniform(0.82, 1.18))
                     for point in points:
-                        value = centre + (float(point["value"]) - centre) * scale
+                        value = centre + \
+                            (float(point["value"]) - centre) * scale
                         if lane.get("minimum") is not None:
                             value = max(float(lane["minimum"]), value)
                         if lane.get("maximum") is not None:
@@ -445,7 +460,8 @@ class VariationBatchService:
                     if source.get("kind") in {"phrase_curve", "stepped"}:
                         values = parameters.get("values")
                         if isinstance(values, list) and values:
-                            centre = float(np.mean([float(value) for value in values]))
+                            centre = float(
+                                np.mean([float(value) for value in values]))
                             parameters["values"] = [
                                 centre + (float(value) - centre) * source_scale
                                 for value in values
@@ -486,7 +502,8 @@ class VariationBatchService:
             score = Score.from_dict(score_data)
             rendered = self.engine.render_score(score, config=base.config)
             canonical = rendered.score or score
-            targets = {self.engine._event_lane_for_stem(x) for x in request.targets}
+            targets = {self.engine._event_lane_for_stem(
+                x) for x in request.targets}
             if not targets:
                 targets = {
                     e.voice_id
@@ -530,7 +547,8 @@ class VariationBatchService:
                 base, index, variation_seed, request, cancel_event
             )
             if not isinstance(result, ReawarpProject):
-                raise TypeError("sound-object renderer must return a ReawarpProject")
+                raise TypeError(
+                    "sound-object renderer must return a ReawarpProject")
             return result
         raise ValueError(f"unsupported variation mode: {request.mode}")
 
@@ -564,7 +582,8 @@ def matched_ab(
     matched_right, right_report = match_audition_level(
         right, target_rms_dbfs=target_rms_dbfs, peak_ceiling=peak_ceiling
     )
-    difference = np.ascontiguousarray(matched_right - matched_left, dtype=np.float32)
+    difference = np.ascontiguousarray(
+        matched_right - matched_left, dtype=np.float32)
     return {
         "reference": matched_left,
         "candidate": matched_right,
@@ -610,12 +629,13 @@ def build_listening_set(project, preset="full_mix", *, targets=()):
                 result[label] = mix
         return result
     if preset in {"opening", "middle", "ending"}:
-        spans = {"opening": (0, 1 / 3), "middle": (1 / 3, 2 / 3), "ending": (2 / 3, 1)}
+        spans = {"opening": (0, 1 / 3), "middle": (1 / 3,
+                                                   2 / 3), "ending": (2 / 3, 1)}
         start, end = spans[preset]
         master = project.render_master()
         return {
             preset.upper(): master[
-                int(round(len(master) * start)) : int(round(len(master) * end))
+                int(round(len(master) * start)): int(round(len(master) * end))
             ].copy()
         }
     if preset == "transitions":

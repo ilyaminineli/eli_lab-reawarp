@@ -21,8 +21,10 @@ class AudioPreview(QWidget):
         self.waveform.setLabel("bottom", "Time", units="s")
         self.waveform.setLabel("left", "Amplitude")
         self.waveform.setYRange(-1.05, 1.05, padding=0)
-        self.waveform_min = self.waveform.plot(pen=pg.mkPen("#5b8fe8", width=1))
-        self.waveform_max = self.waveform.plot(pen=pg.mkPen("#83b9ff", width=1))
+        self.waveform_min = self.waveform.plot(
+            pen=pg.mkPen("#5b8fe8", width=1))
+        self.waveform_max = self.waveform.plot(
+            pen=pg.mkPen("#83b9ff", width=1))
         self.marker_items: list[pg.InfiniteLine] = []
 
         self.waveform_stack = QStackedWidget()
@@ -99,7 +101,8 @@ class AudioPreview(QWidget):
         elif samples.ndim == 1:
             mono = samples
         else:
-            raise ValueError("preview audio must be mono or frame-major multichannel")
+            raise ValueError(
+                "preview audio must be mono or frame-major multichannel")
         if sample_rate <= 0 or mono.size == 0:
             self._duration = 0.0
             self.waveform_stack.setCurrentWidget(self.waveform_empty)
@@ -123,7 +126,8 @@ class AudioPreview(QWidget):
                     pos=frame / float(sample_rate),
                     angle=90,
                     movable=False,
-                    pen=pg.mkPen("#d89b55", width=1, style=Qt.PenStyle.DashLine),
+                    pen=pg.mkPen("#d89b55", width=1,
+                                 style=Qt.PenStyle.DashLine),
                 )
                 self.waveform.addItem(line)
                 self.marker_items.append(line)
@@ -134,7 +138,8 @@ class AudioPreview(QWidget):
     def _set_spectrogram(self, mono: np.ndarray, sample_rate: int) -> None:
         fft_size, hop = 1024, 256
         signal = np.pad(mono, (0, max(0, fft_size - len(mono))))
-        frames = np.lib.stride_tricks.sliding_window_view(signal, fft_size)[::hop]
+        frames = np.lib.stride_tricks.sliding_window_view(signal, fft_size)[
+            ::hop]
         window = np.hanning(fft_size).astype(np.float32)
         magnitude = np.abs(np.fft.rfft(frames * window[None, :], axis=1)).astype(
             np.float32

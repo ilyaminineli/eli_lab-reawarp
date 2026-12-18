@@ -18,6 +18,7 @@ from typing import Any, Iterable, Mapping
 from reawarp.composition.phrases import TRANSFORMATIONS
 from reawarp.composition.section_memory import (
     SECTION_MEMORY_METADATA_KEY,
+
     SectionMemory,
     section_memory_from_score,
 )
@@ -56,7 +57,8 @@ def _beat(value: Any, name: str) -> Fraction:
     try:
         result = as_fraction(value)
     except (TypeError, ValueError, ZeroDivisionError) as exc:
-        raise ValueError(f"{name} must be a non-negative rational beat") from exc
+        raise ValueError(
+            f"{name} must be a non-negative rational beat") from exc
     if result < 0:
         raise ValueError(f"{name} must be a non-negative rational beat")
     return result
@@ -74,10 +76,12 @@ def _json_object(value: Mapping[str, Any], name: str) -> dict[str, Any]:
         raise ValueError(f"{name} must be a JSON object")
     try:
         return json.loads(
-            json.dumps(dict(value), sort_keys=True, ensure_ascii=False, allow_nan=False)
+            json.dumps(dict(value), sort_keys=True,
+                       ensure_ascii=False, allow_nan=False)
         )
     except (TypeError, ValueError) as exc:
-        raise ValueError(f"{name} must contain finite JSON-compatible values") from exc
+        raise ValueError(
+            f"{name} must contain finite JSON-compatible values") from exc
 
 
 def _fingerprint(value: Any) -> str:
@@ -116,8 +120,10 @@ class EndingPlan:
             raise ValueError(
                 f"unsupported M30 ending schema version: {self.schema_version}"
             )
-        object.__setattr__(self, "ending_id", _text(self.ending_id, "ending_id"))
-        object.__setattr__(self, "seed_name", _text(self.seed_name, "ending seed_name"))
+        object.__setattr__(self, "ending_id", _text(
+            self.ending_id, "ending_id"))
+        object.__setattr__(self, "seed_name", _text(
+            self.seed_name, "ending seed_name"))
         strategy = str(self.strategy).strip()
         if strategy not in ENDING_STRATEGIES:
             raise ValueError(
@@ -137,7 +143,8 @@ class EndingPlan:
         object.__setattr__(self, "end_beats", end)
 
         motif_id = (
-            None if self.motif_id is None else _text(self.motif_id, "ending motif_id")
+            None if self.motif_id is None else _text(
+                self.motif_id, "ending motif_id")
         )
         source_section_id = (
             None
@@ -155,16 +162,20 @@ class EndingPlan:
         unknown = set(transformations) - TRANSFORMATIONS
         if unknown:
             raise ValueError(
-                "unsupported ending transformations: " + ", ".join(sorted(unknown))
+                "unsupported ending transformations: " +
+                ", ".join(sorted(unknown))
             )
-        retained = _unique_texts(self.retained_material_ids, "retained material ID")
+        retained = _unique_texts(
+            self.retained_material_ids, "retained material ID")
         roles = _unique_texts(self.participating_roles, "participating role")
 
         if strategy in {"delayed_return", "transformed_reprise"}:
             if motif_id is None or source_section_id is None:
-                raise ValueError(f"{strategy} requires a motif and its source section")
+                raise ValueError(
+                    f"{strategy} requires a motif and its source section")
         if strategy == "delayed_return" and transformations:
-            raise ValueError("delayed_return cannot declare reprise transformations")
+            raise ValueError(
+                "delayed_return cannot declare reprise transformations")
         if strategy == "transformed_reprise" and not transformations:
             raise ValueError(
                 "transformed_reprise requires at least one explicit transformation"
@@ -174,9 +185,11 @@ class EndingPlan:
                 "interrupted_cadence requires an unresolved expectation ID"
             )
         if strategy != "interrupted_cadence" and expectation_id is not None:
-            raise ValueError("expectation_id is only valid for interrupted_cadence")
+            raise ValueError(
+                "expectation_id is only valid for interrupted_cadence")
         if strategy == "residue" and not retained:
-            raise ValueError("residue requires at least one retained material identity")
+            raise ValueError(
+                "residue requires at least one retained material identity")
         if (
             isinstance(self.seed, bool)
             or not isinstance(self.seed, int)
@@ -317,7 +330,8 @@ class EndingDirector:
 
         if normalized_strategy == "interrupted_cadence":
             if expectation_id is None:
-                raise ValueError("interrupted_cadence requires an expectation_id")
+                raise ValueError(
+                    "interrupted_cadence requires an expectation_id")
             expectation = next(
                 (
                     item
@@ -345,7 +359,8 @@ class EndingDirector:
         start = _beat(start_beats, "ending start")
         if end_beats is None:
             if normalized_strategy != "hard_stop":
-                raise ValueError("end_beats is required for every non-hard-stop ending")
+                raise ValueError(
+                    "end_beats is required for every non-hard-stop ending")
             end = start
         else:
             end = _beat(end_beats, "ending end")
@@ -377,7 +392,8 @@ def _ending_marker_event_id(ending_id: str, phase: str) -> str:
 
 def ending_marker_events(plan: EndingPlan) -> tuple[MusicalEvent, ...]:
     """Compile one ending into silent, deterministic Score marker events."""
-    phases = ("commit",) if plan.strategy == "hard_stop" else ("start", "complete")
+    phases = ("commit",) if plan.strategy == "hard_stop" else (
+        "start", "complete")
     result: list[MusicalEvent] = []
     for phase in phases:
         beat = plan.start_beats if phase != "complete" else plan.end_beats
@@ -426,8 +442,10 @@ def _validate_ending_memory(score: Score, plans: Iterable[EndingPlan]) -> None:
     if SECTION_MEMORY_METADATA_KEY not in score.metadata:
         return
     memory = section_memory_from_score(score)
-    opportunities = {item.motif_id: item for item in memory.return_opportunities}
-    expectations = {item.expectation_id for item in memory.unresolved_expectations}
+    opportunities = {
+        item.motif_id: item for item in memory.return_opportunities}
+    expectations = {
+        item.expectation_id for item in memory.unresolved_expectations}
     for plan in plans:
         if plan.strategy in {"delayed_return", "transformed_reprise"}:
             opportunity = opportunities.get(plan.motif_id or "")
@@ -475,7 +493,8 @@ def compile_ending_plans(
         return score
     incoming_ids = [item.ending_id for item in incoming]
     if len(incoming_ids) != len(set(incoming_ids)):
-        raise ValueError("ending plan IDs must be unique within one compilation batch")
+        raise ValueError(
+            "ending plan IDs must be unique within one compilation batch")
 
     records = score.metadata.get(_ENDING_METADATA_KEY, [])
     if not isinstance(records, list):
@@ -484,7 +503,8 @@ def compile_ending_plans(
     existing_by_id = {item.ending_id: item for item in existing}
     collision = set(incoming_ids) & set(existing_by_id)
     if collision and not replace_existing:
-        raise ValueError("ending plan already exists: " + ", ".join(sorted(collision)))
+        raise ValueError("ending plan already exists: " +
+                         ", ".join(sorted(collision)))
     _validate_ending_memory(score, incoming)
 
     merged_by_id = dict(existing_by_id)
@@ -492,7 +512,8 @@ def compile_ending_plans(
     merged = tuple(
         sorted(
             merged_by_id.values(),
-            key=lambda item: (item.start_beats, item.end_beats, item.ending_id),
+            key=lambda item: (item.start_beats,
+                              item.end_beats, item.ending_id),
         )
     )
     old_marker_ids = {
@@ -513,7 +534,8 @@ def compile_ending_plans(
 
     metadata = copy.deepcopy(score.metadata)
     metadata[_ENDING_METADATA_KEY] = [item.to_dict() for item in merged]
-    metadata[_ENDING_FINGERPRINT_KEY] = _fingerprint(metadata[_ENDING_METADATA_KEY])
+    metadata[_ENDING_FINGERPRINT_KEY] = _fingerprint(
+        metadata[_ENDING_METADATA_KEY])
     return replace(score, events=tuple((*source_events, *generated)), metadata=metadata)
 
 
@@ -530,7 +552,8 @@ def ending_plans_from_score(score: Score) -> tuple[EndingPlan, ...]:
         expected = score.metadata.get(_ENDING_FINGERPRINT_KEY)
         actual = _fingerprint([item.to_dict() for item in plans])
         if expected != actual:
-            raise ValueError("M30 ending plan fingerprint does not match its contents")
+            raise ValueError(
+                "M30 ending plan fingerprint does not match its contents")
     by_id = {event.event_id: event for event in score.events}
     for plan in plans:
         for expected_marker in ending_marker_events(plan):

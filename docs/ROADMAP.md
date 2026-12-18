@@ -1,8 +1,8 @@
 # Reawarp — M27–M34 development roadmap
 
-**Agent-facing technical roadmap · 26 November 2026**  
-**Status:** M27–M33 core implementations are delivered; M28, M29, M30, M31, M32 and M33 retain explicit human listening/production acceptance work.  
-**Current baseline:** M30 transition/ending grammar, M31 sound-object editing/print lineage, M32 critical-listening core and M33 Score-native arrangement/print-to-track workflow are implemented. M34 remains a conditional research gate. Implemented scope and open acceptance are recorded in [MILESTONES.md](MILESTONES.md).
+**Agent-facing technical roadmap · original assessment 26 November 2026; execution update 7 December 2026**  
+**Historical status:** M27–M33 source implementations were delivered in the prior milestone sequence; M28–M33 retain documented integration, platform and human-listening acceptance work. M34 remains a conditional research gate.  
+**Current execution blocker:** main CI run #556 and strategy PR run #557 fail before test collection because the configured `tests/` path has no tracked test files. See [MILESTONES.md](MILESTONES.md) and [Strategic Reassessment — 7 December 2026](STRATEGIC_REASSESSMENT_2026_12_07.md). Do not treat historical passing CI or old test-coverage prose as evidence of current regression coverage.
 
 ## Roadmap intent — musical agency, perception and finished work (M27–M34)
 
@@ -34,15 +34,27 @@ These principles are the acceptance lens for every milestone below.
 8. **Evaluation is listening-led.** Continuity, identity, contrast, legibility, motif development, orchestration, pacing, surprise, emotional coherence and technical integrity are useful prompts—not a numerical quality ranking. Subtraction, invariance and context tests must be built into the workflow.
 9. **Finish the work.** Generation is not the finish line. A system should support candidate selection, manual revision, freeze/print/resample, transitions, endings, mix checks and durable provenance.
 
-## Priority order
+## Historical M27–M34 priority order
 
-| Priority                           | Milestones | Why this order                                                                                                        |
-| ---------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------- |
-| P0 — Core composition agency       | M27, M28   | Explicit identity/invariants and meaningful phrase development are foundations for all later features.                |
-| P1 — Perceptual arrangement        | M29, M30   | Role relationships, attention and transitions should act on the new phrase-level representation.                      |
-| P2 — Sound-object workflow         | M31        | Connects the composition engine to the existing M21 sound-object architecture without opening an unbounded DSP graph. |
-| P3 — Critical listening and finish | M32, M33   | Turns generated material into context-tested, selected, printable and finished work.                                  |
-| P4 — Conditional research          | M34        | New analysis-driven and advanced processing methods proceed only when a real composition problem remains unsolved.    |
+| Priority                           | Milestones | Historical rationale                                                                          |
+| ---------------------------------- | ---------- | --------------------------------------------------------------------------------------------- |
+| P0 — Core composition agency       | M27, M28   | Explicit identity/invariants and meaningful phrase development underpin later work.           |
+| P1 — Perceptual arrangement        | M29, M30   | Role relationships, attention, transition and section memory develop the phrase layer.        |
+| P2 — Sound-object workflow         | M31        | Connect composition to the existing sound-object architecture without an unbounded DSP graph. |
+| P3 — Critical listening and finish | M32, M33   | Turn generated material into context-tested, selected, printable and finished work.           |
+| P4 — Conditional research          | M34        | Advanced processing proceeds only when a real composition problem remains unsolved.           |
+
+### Current execution priority override — 7 December 2026
+
+The historical table above describes the M27–M34 progression; it is not the current work queue. Current order is:
+
+1. **M35-A0: restore meaningful test collection and CI truth.** Track tests, ensure pytest collects non-zero tests on every configured platform/Python job, and rerun main/strategy CI.
+2. **M35-A1: reconcile implementation evidence.** Map each M27–M34 claim to source, actual consumer, test evidence (or explicit missing coverage), platform status and human acceptance. M27's Generator consumer is present; local multi-scale scheduling remains follow-on.
+3. **M35-A2: close existing integration/acceptance gaps.** Prioritize M28 sound-object-aware phrase transformations, M29 listening acceptance, M30 audible transition/ending validation, M31 print lineage, M32 full-FX contextual evaluation and M33 arrangement/export suitability.
+4. **M35-A3: target Windows and human acceptance.** Complete 30/180-second 48 kHz profiling, Pyo audition and structured listening records.
+5. **Only after M35:** M36 safe phrase proposal slice, M37 deterministic material analysis, M38 hierarchical director, M39 experiment memory, M40 offline Score-to-visual study. M41/M42 remain gated.
+
+Do not spend current implementation effort re-building the M27 Generator UI-to-engine path already present in `MainWindow`.
 
 ---
 
@@ -834,17 +846,41 @@ The missing capability is a set of independently processed parallel chains for o
 
 ## Verification state
 
-The latest main-branch workflow at audit time was [CI run 45868070414](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/45868070414), on baseline commit `60a50e9`. All four jobs passed: Windows regression and Linux Python 3.10, 3.11 and 3.12. It includes the M24.6 smoke and the 5-second M25 archive/reopen smoke. This proves the automated regression baseline only; it does not close the external/human acceptance rows above.
+The latest relevant main-branch workflow inspected is [CI run #556](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/46758875303), on `9f0801e`; the strategy PR check is [run #557](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/47736880539). Both fail at pytest because no tracked files exist under the configured `tests/` path. The package install and compile step pass; pytest collects zero tests, and the later smoke/benchmark steps are skipped. Earlier passing [run 45868070414](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/45868070414) is historical and does not establish current suite coverage.
 
 The GitHub open-issues endpoint returned no open issues during this audit. The remaining work is therefore recorded in the milestone documents rather than in an existing issue backlog.
 
 ## Recommended implementation order from this audit
 
-1. **M27 end-to-end integration** — the clearest software-completeness gap and a prerequisite for reliable brief-led mutation policy.
-2. **M28 sound-object-aware phrase transformation integration** — M31 core is now available; add only the transformation and lineage bridge needed by a real phrase workflow.
-3. **M29 remaining perceptual controls** — preserve the current event-gesture and Score/MIDI round-trip contracts; add only a concrete missing focus/recede action.
-4. **M32 full-FX candidate comparison / diagnostics** — integrate the existing routed render snapshot rather than creating a second renderer.
-5. **M31/M33 delivery follow-ons** — coherent sound families and FX-aware prints only after a demonstrated listening/production need.
-6. **M24.7 and M34** remain research gates, not queued implementation tasks.
+1. **M35-A0 test-suite/CI repair** — tracked test files are absent from the audited tree; current CI stops before any functional suite runs.
+2. **M35-A1 source-to-consumer reconciliation** — verify M27–M34 against current code; M27 Generator UI, generate, project metadata and restore path are present, while true local mutation scheduling remains unimplemented.
+3. **M35-A2 M28 sound-object-aware phrase transformation** — add only the transformation and lineage bridge required by a real phrase workflow.
+4. **M35-A2 M29/M30 acceptance** — evaluate attention/Focus-Recede and transition/ending behaviour in real compositions; preserve Score/MIDI contracts.
+5. **M35-A2 M31/M32/M33 acceptance and integration** — sound-object printing, full-FX contextual comparison and arrangement/export suitability.
+6. **M35-A3 target-Windows profiling and human listening** — 30/180-second runs, Pyo and structured acceptance records.
+7. **M24.7 and M34** remain research gates, not queued implementation tasks.
 
 Human listening and target-machine validation should proceed alongside these software priorities; they cannot be closed by code changes alone.
+
+---
+
+# Strategic successor direction — M35–M42
+
+The M27–M34 work remains the current musical-agency roadmap. The next strategy is maintained separately to avoid mixing delivered history with a broader product proposal.
+
+**Thesis:** evolve Reawarp into an inspectable creative systems laboratory whose core loop is intent → material → identity/constraints → proposal → deterministic render → human review → decision → provenance. Audio remains the first-class domain; audiovisual and interactive adapters are introduced only after this loop is proven.
+
+The proposed M35–M42 sequence is:
+
+- M35 — baseline reconciliation and acceptance closure;
+- M36 — creative proposal kernel and approval transactions;
+- M37 — material intelligence and semantic library;
+- M38 — hierarchical creative director and identity-aware development;
+- M39 — experiment memory and critical review loop;
+- M40 — audiovisual scene graph and first visual adapter;
+- M41 — interactive scene/performance runtime adapter;
+- M42 — multimodal and adaptive research gate.
+
+Do not read these IDs as completed work. Every milestone has explicit dependencies, non-goals and acceptance criteria in [the M35–M42 roadmap](strategy/ROADMAP_M35_M42.md). The broader product vision and technical contracts are in [the vision](strategy/INTELLIGENT_CREATIVE_LAB_VISION.md) and [architecture](strategy/INTELLIGENCE_ARCHITECTURE.md). Reusable analysis and implementation instructions are in [docs/prompts](../docs/prompts/README.md).
+
+**Execution order:** close M35 before M36; prove an audio-only M36–M39 loop before M40; keep M41/M42 gated by a concrete target, evidence and human evaluation.
