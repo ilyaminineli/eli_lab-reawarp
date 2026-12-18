@@ -202,6 +202,7 @@ from reawarp.ui.pages.sound_object_editor import SoundObjectEditorPage
 from reawarp.ui.pages.arrangement_editor import ArrangementEditorPage
 from reawarp.ui.pages.composition_intent import CompositionIntentEditor
 from reawarp.ui.pages.vocal_production import VocalProductionPage
+from reawarp.ui.pages.m36_review_history import M36ReviewHistoryDialog
 from reawarp.vocal_production import VocalProductionSession
 from reawarp.ui.navigation import WorkspaceNavigator
 from reawarp.ui.theme import APP_STYLE
@@ -729,6 +730,8 @@ class MainWindow(QMainWindow):
         self.transport_bar.setVisible(index in (0, 2, 5, 7, 8, 12))
 
     def _update_project_context(self) -> None:
+        if hasattr(self, "review_history_button"):
+            self.review_history_button.setEnabled(self.project is not None)
         if hasattr(self, "performance_page"):
             self.performance_page.set_source_available(
                 self.project is not None)
@@ -2617,6 +2620,12 @@ class MainWindow(QMainWindow):
         title.setObjectName("sectionTitle")
         header.addWidget(title)
         header.addStretch(1)
+        self.review_history_button = QPushButton("REVIEW HISTORY")
+        self.review_history_button.setEnabled(False)
+        self.review_history_button.clicked.connect(
+            self._open_m36_review_history
+        )
+        header.addWidget(self.review_history_button)
         self.export_button = QPushButton("EXPORT MASTER + STEMS + MIDI…")
         self.export_button.setEnabled(False)
         self.export_button.clicked.connect(self._export_project)
@@ -7861,6 +7870,18 @@ class MainWindow(QMainWindow):
             f"{position // 60:02.0f}:{position % 60:04.1f} / "
             f"{duration // 60:02.0f}:{duration % 60:04.1f}"
         )
+
+    def _open_m36_review_history(self) -> None:
+        if self.project is None:
+            return
+        dialog = M36ReviewHistoryDialog(self.project, self)
+        dialog.exec()
+        if dialog.dirty:
+            self.statusBar().showMessage(
+                "M36 review history was changed in the current project. "
+                "Use the next project export to persist those changes.",
+                10000,
+            )
 
     def _export_project(self) -> None:
         """Choose a parent folder and automatically render FX before delivery export."""
