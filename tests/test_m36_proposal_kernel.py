@@ -88,11 +88,16 @@ def test_approved_proposal_applies_only_target_phrase_and_restores():
     assert execution.provenance["decision"]["rationale"] == (
         "retain the contour, shift register"
     )
+    assert execution.provenance["freeze"]["proposal_id"] == proposal.proposal_id
+    assert execution.result_score.metadata["m28_phrase_freezes"]["phrase-a"][
+        "proposal_id"
+    ] == proposal.proposal_id
     assert "m36_experiment_log" not in execution.result_score.metadata
 
     restored = service.restore(execution.result_score, "phrase-a", rationale="undo the experiment")
     assert restored.state == "restored"
     assert restored.provenance["state"] == "restored"
+    assert restored.provenance["proposal_id"] == proposal.proposal_id
     assert restored.provenance["rationale"] == "undo the experiment"
     assert "m36_experiment_log" not in restored.result_score.metadata
     restored_events = {event.event_id: event for event in restored.result_score.events}
