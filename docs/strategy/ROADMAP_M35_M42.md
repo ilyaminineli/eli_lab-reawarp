@@ -468,6 +468,13 @@ M41 and M42 remain conditional deployment/research gates. None of these updates 
 
 The existing M36 proposal kernel now carries versioned `AuthoredIntent`, `IdentitySpec`, `RealisationSpec`, `ObservationRecord`, `InterpretationRecord` and `DecisionRecord` contracts. It distinguishes specified, unknown, declined and not-applicable values. Identity dimensions are work-specific and have explicit mutation permissions. Candidate validation rejects changes to `preserve` dimensions, records `may_break` as explicitly broken, reports unsupported dimension mappings as uncertain, and leaves authored data untouched by observations or interpretation.
 
-The proposal payload records the four-way identity delta, while applied records continue through the canonical Score metadata and Score JSON round-trip. The M36 test module covers these invariants and contextual provenance. The branch-head CI result is still pending and must be checked before reporting this implementation verified.
+The proposal payload records the four-way identity delta, while applied records continue through the canonical Score metadata and Score JSON round-trip. The M36 test module covers these invariants and contextual provenance. **CI acceptance:** PR workflow [#50317799924](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50317799924) passed on branch head `7c7d8dd3640eaa78cb17158b36c2adba1d700a0e`: Windows regression and Linux Python 3.10/3.11/3.12/3.14 all passed; Python 3.12 reported 286 passing tests.
 
 **Next:** finish regression/CI, then proceed to **M36-A3 — Persistent Review and Provenance**. M36-A3 must persist both accepted and rejected decisions with context, allow inspection/export/deletion, and verify full project-archive round-trip. Do not add a global taste/creator profile, and do not start M37-A2 retrieval UI until the M36 project-history boundary is clear.
+
+
+### M36-A2 exit checkpoint — 18 December 2026
+
+**Status: implementation and configured CI acceptance passed.** Branch-head PR workflow [#50317799924](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50317799924) completed successfully on `7c7d8dd3640eaa78cb17158b36c2adba1d700a0e`, including Windows regression and Linux Python 3.10, 3.11, 3.12 and 3.14. Python 3.12 reports 286 passed.
+
+Proceed to M36-A3. Do not claim its project-history UI, rejected-decision persistence controls or full archive export/delete acceptance complete until those slices and tests land.
