@@ -316,6 +316,7 @@ class RealisationSpec:
 
     realisation_id: str
     subject_ref: str
+    role: str = "current"
     method: AuthoredValue = field(default_factory=AuthoredValue.unknown)
     provider: AuthoredValue = field(default_factory=AuthoredValue.unknown)
     parameters: Mapping[str, Any] = field(default_factory=dict)
@@ -330,6 +331,8 @@ class RealisationSpec:
         object.__setattr__(self, "subject_ref", _required_text(self.subject_ref, "subject_ref"))
         if self.schema_version != AUTHORED_CONTRACT_SCHEMA_VERSION:
             raise ValueError("unsupported realisation-spec schema version")
+        if self.role not in {"current", "target", "reference"}:
+            raise ValueError("realisation role must be current, target or reference")
         method = self.method if isinstance(self.method, AuthoredValue) else AuthoredValue.from_dict(self.method)
         provider = self.provider if isinstance(self.provider, AuthoredValue) else AuthoredValue.from_dict(self.provider)
         params = _json_copy(dict(self.parameters), "realisation parameters")
@@ -347,6 +350,7 @@ class RealisationSpec:
             "schema_version": self.schema_version,
             "realisation_id": self.realisation_id,
             "subject_ref": self.subject_ref,
+            "role": self.role,
             "method": self.method.to_dict(),
             "provider": self.provider.to_dict(),
             "parameters": _json_copy(dict(self.parameters), "realisation parameters"),
@@ -360,6 +364,7 @@ class RealisationSpec:
             schema_version=int(data.get("schema_version", 0)),
             realisation_id=str(data.get("realisation_id", "")),
             subject_ref=str(data.get("subject_ref", "")),
+            role=str(data.get("role", "current")),
             method=AuthoredValue.from_dict(data.get("method", {})),
             provider=AuthoredValue.from_dict(data.get("provider", {})),
             parameters=dict(data.get("parameters", {})),
