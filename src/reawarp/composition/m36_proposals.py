@@ -31,6 +31,7 @@ def score_fingerprint(score: Score) -> str:
     metadata = dict(payload.get("metadata", {}))
     metadata.pop("performance", None)
     metadata.pop("render_provenance", None)
+    payload["metadata"] = metadata
     encoded = json.dumps(
         payload, sort_keys=True, ensure_ascii=False,
         separators=(",", ":"), allow_nan=False,
@@ -696,14 +697,16 @@ class ProposalDecision:
     source_fingerprint: str
     decided_at: str
     rationale: str = ""
+    decided_by: str = "creator"
 
     def __post_init__(self) -> None:
         if self.decision not in {"approve", "reject"}:
             raise ValueError("decision must be approve or reject")
-        for name in ("proposal_id", "source_fingerprint", "decided_at"):
+        for name in ("proposal_id", "source_fingerprint", "decided_at", "decided_by"):
             if not str(getattr(self, name)).strip():
                 raise ValueError(f"{name} cannot be empty")
         object.__setattr__(self, "rationale", str(self.rationale).strip())
+        object.__setattr__(self, "decided_by", str(self.decided_by).strip())
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
