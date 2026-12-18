@@ -18,6 +18,7 @@ from reawarp.composition.phrases import PhrasePlan, PhraseSpan
 from reawarp.core.project import ReawarpProject
 from reawarp.score.events import MusicalEvent
 from reawarp.score.model import Score
+from reawarp.variations import project_fingerprint
 
 
 def _score():
@@ -55,9 +56,7 @@ def test_review_store_round_trips_approved_rejected_and_execution_records(
     small_project.score = score
     source_score = score.to_dict()
     source_fingerprint = score_fingerprint(score)
-    source_project_fingerprint = __import__(
-        "reawarp.variations", fromlist=["project_fingerprint"]
-    ).project_fingerprint(small_project)
+    source_project_fingerprint = project_fingerprint(small_project)
     service = CreativeProposalService()
     store = M36ReviewStore()
 
@@ -104,9 +103,7 @@ def test_review_store_round_trips_approved_rejected_and_execution_records(
 
     assert score.to_dict() == source_score
     assert score_fingerprint(small_project.to_score()) == source_fingerprint
-    assert __import__(
-        "reawarp.variations", fromlist=["project_fingerprint"]
-    ).project_fingerprint(small_project) == source_project_fingerprint
+    assert project_fingerprint(small_project) == source_project_fingerprint
     assert [item["status"] for item in store.list_reviews(small_project)] == [
         "approved",
         "rejected",
