@@ -460,3 +460,14 @@ The continuation sequence is:
 7. **M40 — Audiovisual Scene Adapter:** keep authored visual intent separate from measured audio/visual observations; map Score phrases and roles to visual realisations without treating spectral features as the identity of the work.
 
 M41 and M42 remain conditional deployment/research gates. None of these updates authorises starting them early.
+
+
+## 18. M36-A2 — Authorship, Identity and Interpretation Contracts: implementation checkpoint
+
+**Status:** first contract and validation slice implemented on `strategy/intelligent-creative-lab`; full acceptance remains open.
+
+The existing M36 proposal kernel now carries versioned `AuthoredIntent`, `IdentitySpec`, `RealisationSpec`, `ObservationRecord`, `InterpretationRecord` and `DecisionRecord` contracts. It distinguishes specified, unknown, declined and not-applicable values. Identity dimensions are work-specific and have explicit mutation permissions. Candidate validation rejects changes to `preserve` dimensions, records `may_break` as explicitly broken, reports unsupported dimension mappings as uncertain, and leaves authored data untouched by observations or interpretation.
+
+The proposal payload records the four-way identity delta, while applied records continue through the canonical Score metadata and Score JSON round-trip. The M36 test module covers these invariants and contextual provenance. The branch-head CI result is still pending and must be checked before reporting this implementation verified.
+
+**Next:** finish regression/CI, then proceed to **M36-A3 — Persistent Review and Provenance**. M36-A3 must persist both accepted and rejected decisions with context, allow inspection/export/deletion, and verify full project-archive round-trip. Do not add a global taste/creator profile, and do not start M37-A2 retrieval UI until the M36 project-history boundary is clear.
