@@ -306,3 +306,8 @@ The next strategic stages are M35-A1 reliability/target-system acceptance, M36-A
 The first authored-context implementation is committed on the strategy branch. It introduces explicit intent, work-specific identity permissions, sound realisation, contextual observation, sourced interpretation and decision authorship contracts. Unknown, declined and not-applicable are distinct states. Identity changes are classified as changed, preserved, uncertain or explicitly broken; a change to a creator-marked invariant is rejected. See [M36 Proposal Kernel](strategy/M36_PROPOSAL_KERNEL.md) and [THE UNFIXED alignment](strategy/UNFIXED_ALIGNMENT.md).
 
 **CI acceptance passed:** branch-head PR workflow [#50317799924](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50317799924) succeeded on 18 December 2026 across Windows and Linux Python 3.10/3.11/3.12/3.14; Python 3.12 reported 286 passed. M36-A3 remains responsible for complete project archive persistence—including rejected experiments—and user-facing inspect/export/delete controls.
+
+
+## M36-A3 progress — project-scoped review persistence
+
+The first M36-A3 service slice is implemented in `src/reawarp/composition/m36_reviews.py`. Reviews are stored in project metadata, not in a global user profile or the canonical Score. It supports approve/reject records, contextual notes, execution links, listing, export and explicit deletion. The project archive already serializes this metadata in `project.json`; regression tests now cover export/reopen and Score immutability. CI and user-facing Workbench integration remain open.
