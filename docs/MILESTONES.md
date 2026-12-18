@@ -375,3 +375,35 @@ The hosted Windows benchmark artifact [#50325691797](https://github.com/ilyamini
 **IRO availability remains unresolved:** 206 IRO manifest payload paths were declared, but 0 were available/indexed and 206 were missing from the benchmark checkout's `samples/Iro` root. Manifest metadata is not treated as playable audio. Restore and verify the IRO payload packs before claiming IRO indexing or descriptor coverage. This is a source-data gap, not a failure indexing the 94 available bundled assets.
 
 The UI labels tags as index metadata and does not infer that they were creator-authored. Computed audio descriptors and retrieval evidence are visibly separate; descriptor proximity is not identity, creator intent or artistic quality.
+
+
+## M37-A3 — IRO payload availability and SHA-256 integrity reporting — 18 December 2026
+
+**Status:** reporting, availability classification and expected-hash verification implemented and CI-verified. Actual IRO WAV payload supply in this checkout remains unresolved.
+
+The sample-corpus index now distinguishes manifest records from unique payload paths, payloads present, payloads indexed, payloads missing, missing records with/without expected SHA-256, present-but-unindexed files, hash-verified files, hash mismatches, unhashed/unverified files and hash read errors. It computes expected-hash comparison against the actual WAV digest; mismatches or hash-read failures make the Windows benchmark exit non-zero. Metadata-only manifest records remain searchable as metadata but are not reported as playable/indexed audio. The Library completion summary and the benchmark JSON/console output expose the separate states.
+
+**Branch-head verification:** [push workflow #50327832580](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50327832580) and [PR workflow #50327844149](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50327844149) both passed on commit `6f014f653381fdaf01f9660f12b59509382bbd0a). Windows and Linux Python 3.10, 3.11, 3.12 and 3.14 each reported **301 passed**. All five job logs were checked; no `Signal source has been deleted`, `QBasicTimer::stop`, fatal Python error or segmentation-fault messages appeared.
+
+**Windows corpus artifact:** [downloaded from workflow #50327832580](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50327832580)
+
+- 94/94 discovered playable audio files indexed; 0 indexing errors.
+- 206 IRO manifest records / 206 unique payload paths.
+- 0 IRO WAV payloads present or indexed in this checkout; all 206 paths are unavailable.
+- 96 missing records declare an expected SHA-256; 110 do not.
+- 0 present payloads to hash-verify, 0 mismatches, 0 hash read errors. This is not a hash-verified IRO corpus: it is an unavailable-payload corpus.
+- Available audio indexing: 3.54 s / 26.52 files per second.
+- Weighted descriptor similarity search median: 13.0 ms; p95: 14.1 ms.
+- SQLite database plus WAL: 3,407,056 bytes.
+- Windows working set after indexing: 107,626,496 bytes; after search: 109,879,296 bytes.
+
+The repository has a global `*.wav` ignore rule. This may reflect intentionally local/release-distributed sample payloads; do not remove or weaken it without confirming the intended asset-distribution policy. No missing audio has been substituted and no WAV source has been modified.
+
+### Remaining M37-A3 decisions
+
+1. Establish which IRO WAV payloads are expected to be present in a clean Git checkout, supplied through a release archive, installed as an optional local pack, or generated locally.
+2. Provide a documented, integrity-checked asset acquisition/install path for payloads expected by the application; preserve metadata-only discovery for records that intentionally have no bundled WAV.
+3. Keep the current report distinction and fail on available-payload SHA mismatch. Do not report unavailable payloads as verified.
+4. After payload distribution is resolved, rerun the full Windows corpus benchmark and validate at least one available, one missing-hashed, one missing-unhashed, one hash-matched and one hash-mismatched fixture (the regression suite already covers the latter categories with temporary files).
+
+This checkpoint accepts the **measurement and reporting implementation**, not the absent IRO audio content as complete.

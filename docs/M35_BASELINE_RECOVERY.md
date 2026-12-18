@@ -159,3 +159,18 @@ The desktop worker shutdown sub-gate has now been implemented and verified on br
 **CI:** [PR #50325705715](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50325705715) and [push #50325691797](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50325691797) both passed Windows and Linux Python 3.10/3.11/3.12/3.14; each environment reported 298 passing tests. The Windows log contains no deleted-signal QRunnable teardown warning.
 
 The overall M35 milestone remains open for target-Windows 30/180-second M25 and M24.5/M24.6 profiling, Pyo matched-level listening, and M27–M34 human listening acceptance. This update closes only the worker-lifecycle recovery sub-gate.
+
+
+## 10. Current-head M35-A1 / M37-A3 regression confirmation — 18 December 2026
+
+The latest code head used for the Windows IRO availability and SHA-256 report also re-ran the full worker shutdown regression.
+
+- Current verification head at this checkpoint: `6f014f653381fdaf01f9660f12b59509382bbd0a`.
+- Push: [#50327832580](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50327832580) — success.
+- PR: [#50327844149](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50327844149) — success.
+- Windows and Linux Python 3.10, 3.11, 3.12 and 3.14 each reported **301 passed**.
+- No Qt deleted-signal, cross-thread timer, fatal Python or segmentation-fault diagnostics appeared in the five job logs.
+
+This reconfirms the automated M35-A1 shutdown-safety sub-gate after the M37 changes. It still does not close target-Windows 30/180-second M25/M24.5/M24.6 profiling, matched-level Pyo listening, manual desktop lifecycle acceptance or M27–M34 human listening.
+
+The same Windows run produced the current M37 corpus artifact: 94/94 discovered audio files indexed; 206 IRO manifest records but zero WAV payloads present in the checkout; 96 missing records have expected SHA-256 values and 110 do not. No present IRO payloads existed to verify. The new M37 reporting also compares actual hashes for available payloads and fails the benchmark on a hash mismatch or hash read error. The exact counts and benchmark timings are recorded in `docs/MILESTONES.md` and the M35–M42 roadmap.

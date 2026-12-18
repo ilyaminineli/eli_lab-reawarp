@@ -625,3 +625,28 @@ The latest Windows corpus artifact [#50325691797](https://github.com/ilyamininel
 **Important limitation:** the same benchmark reports 206 unique IRO manifest payload paths, **0 available and 206 missing** under the checkout's `samples/Iro` root. Those metadata records are not playable audio and are not indexed. This is a source-data availability gap, not an index failure: all 94 available bundled audio files indexed successfully. Restore/mount and verify the actual IRO payload packs before claiming IRO audio coverage, benchmarking IRO descriptors or using IRO material as a similarity result.
 
 M37-A2 Library evidence UI and its 298-test CI gate are complete. M37 as a whole remains open for IRO payload availability and the optional local-embedding evaluation gate. Do not start M38 while the M35-A1 external acceptance and M37 corpus-availability dependencies remain unresolved.
+
+
+## 21. M37-A3 implementation and acceptance checkpoint — 18 December 2026
+
+**Status:** IRO payload availability and hash-integrity reporting implemented and branch-head CI-verified; payload distribution itself remains open.
+
+The sample-corpus index distinguishes source manifest records, unique payload paths, available WAV payloads, indexed payloads, missing entries, missing entries with/without expected hashes, present-but-unindexed payloads, hash-verified payloads, hash mismatches, unhashed/unverified entries and hash-read failures. The benchmark includes these as structured data and in its console summary; it exits non-zero for expected-hash mismatches or hash-read failures. The Library completion summary now distinguishes metadata from playable WAV payloads.
+
+**CI:** [push #50327832580](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50327832580) and [PR #50327844149](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50327844149) passed on `6f014f653381fdaf01f9660f12b59509382bbd0a`. Windows and Linux Python 3.10–3.14 each report **301 passed**. No Qt shutdown-warning/segfault signatures were found in the five job logs.
+
+**Windows evidence:** the benchmark indexes all **94/94** playable files with zero file errors. The IRO manifests contain **206 records / 206 unique payload paths**, but **0 WAV payloads are present or indexed** in this checkout. **96** absent payload records carry expected SHA-256; **110** do not. There are zero hash mismatches because there are zero present payloads to check; do not present this as verified IRO audio. Available audio indexing took 3.54 s (26.52 files/s), descriptor search median was 13.0 ms (p95 14.1 ms), and SQLite plus WAL used 3,407,056 bytes.
+
+The global `*.wav` ignore rule means the asset absence may be due to an intentionally separate local/release pack. Do not change ignore rules or commit large audio blindly. Resolve the distribution contract before treating IRO sample payload availability as complete.
+
+### M37-A3 remaining acceptance
+
+1. Decide the intended distribution for each IRO pack: tracked asset, release archive, optional local pack or generated output.
+2. Document and test an integrity-checked installation/acquisition path where WAV payloads are expected.
+3. Preserve metadata-only states for records without payloads; no implicit sample substitution.
+4. Rerun Windows verification with actual available IRO payloads and confirm both expected-hash matches and a deliberately mismatched fixture.
+5. Only after the deterministic retrieval baseline and representative corpus are complete should optional embeddings be evaluated. Do not introduce a mandatory model or cloud dependency.
+
+### M35-A1 status remains separate
+
+The current head's 301-test matrix reconfirms the automated worker-shutdown sub-gate. M35-A1 still requires target-Windows 30/180-second 48 kHz M25 profiles, M24.5/M24.6 long-run profiles, Pyo listening, repeatable manual close/cancel/restart/project-switch checks and M27–M34 human listening acceptance. The 5-second CI smoke is not a substitute for those target-machine measurements.
