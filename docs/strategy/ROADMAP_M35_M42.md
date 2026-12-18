@@ -715,3 +715,14 @@ These CI checks do not replace target-Windows 30/180-second M24.5/M24.6 profiles
 The Library IRO manifest browser now has regression coverage for an unavailable WAV entry. The record stays discoverable with `INDEX ONLY · WAV MISSING`, exposes manifest metadata without audio descriptors, clears preview, and refuses send-to-Generator. The test asserts that no `sampleSelected` event is emitted and no substitute audio path is created.
 
 **CI:** [push #50332552603](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50332552603) and [PR #50332565205](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50332565205) passed on `546ae845ac62420ff4f5f832679978a7b7302ae4`; all five jobs report **312 passed**. The remaining 206 WAV payloads are still absent in this checkout. They remain metadata-only and are not indexed or previewable until the expected assets are distributed and integrity-checked.
+
+
+## 26. M37-A3 — optional local IRO payload install path
+
+The optional local WAV distribution path is implemented in `scripts/install_iro_assets.py`; see [IRO payload distribution](IRO_PAYLOAD_DISTRIBUTION.md).
+
+The tool accepts an explicit local source root containing the four IRO pack directories. It defaults to a dry-run and requires `--install` to copy. It preserves pack-relative paths, checks expected manifest hashes, reports no-hash copies as unverified, refuses conflicting existing destinations and path escapes, and performs no network access. It does not modify `.gitignore` or upload audio into the repository.
+
+Six unit tests cover dry-run, hash-verified and unverified copy, mismatch rejection, no-overwrite conflict, idempotency and traversal protection. Push workflow #50333592183 passed all five jobs; Windows and Linux Python 3.10/3.11/3.12/3.14 regression matrices were green, with 318 tests on Windows and Python 3.11. PR workflow is to be checked before treating the documentation update as branch-head accepted.
+
+This provides a safe local installation mechanism; it does not resolve which optional packs should be distributed by release or shared separately, nor does it turn manifest records without expected hashes into authenticated content.

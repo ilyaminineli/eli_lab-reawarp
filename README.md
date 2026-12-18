@@ -231,12 +231,13 @@ Benchmark and matched-listening tools live in `scripts/`: generation (M14), soun
 - [Dependency ecosystem](docs/DEPENDENCY_ECOSYSTEM.md) — optional dependencies, platform constraints and licensing.
 - [Sample banks and hybrid composition](docs/SAMPLE_BANKS_HYBRID_COMPOSITION.md) — role banks, switching and hybrid percussion.
 - [IRO integration](docs/IRO_INTEGRATION.md) — shared manifests, source identity and missing-asset policy.
+- [IRO payload distribution](docs/IRO_PAYLOAD_DISTRIBUTION.md) — optional local WAV installation, manifest-hash checks and no-overwrite rules.
 - [IDM field guide](docs/guides/IDM_Field_Guide_for_Composers_Producers_and_Programmers.md).
 - [Composition atlas](docs/guides/IDM_Composition_Atlas_Patterns_Phrases_and_Track_Structures.md).
 - [Sound-design architecture](docs/guides/IDM_Sound_Design_Synthesis_and_Hybrid_Sound_Architecture.md).
 - [Advanced composition appendix](docs/guides/IDM_Advanced_Composition_and_Generation_Appendix.md).
 
-The IRO manifests and indexes are present in this repository, but the IRO WAV payloads are currently absent under `samples/Iro`; those manifest entries are metadata-only until the audio files are supplied.
+The IRO manifests and indexes are present in this repository, but the IRO WAV payloads are not all tracked in a clean checkout. Install an optional local pack with the dry-run-first workflow in [IRO payload distribution](docs/IRO_PAYLOAD_DISTRIBUTION.md); files lacking a manifest SHA remain explicitly unverified.
 
 ## Strategic direction
 

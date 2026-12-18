@@ -507,3 +507,10 @@ The dedicated IRO manifest browser now has a regression that proves a missing WA
 **CI:** [push #50332552603](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50332552603) and [PR #50332565205](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50332565205) passed on `546ae845ac62420ff4f5f832679978a7b7302ae4`. Windows and Linux Python 3.10, 3.11, 3.12 and 3.14 each report **312 passed**. The same five jobs also completed their M24.5/M24.6 CLI smoke paths; no Qt deleted-signal, cross-thread timer, fatal Python or segmentation-fault diagnostics were found.
 
 This verifies the **metadata discovery vs playable material boundary**. It does not resolve the underlying distribution of the absent 206 IRO WAV payloads; the benchmark still reports them as unavailable and the descriptor Library still only indexes actual audio files.
+
+
+## M37-A3 — local IRO payload installation path
+
+Added [IRO payload distribution](IRO_PAYLOAD_DISTRIBUTION.md) and `scripts/install_iro_assets.py`. The utility is dry-run by default and installs only from an explicit local source root. It preserves the manifest's pack-relative paths, verifies expected SHA-256 values where available, labels copies without manifest hashes as unverified, refuses hash mismatches and conflicting destinations, rejects path escapes, and never downloads or overwrites a file. Six installer regressions cover dry-run, verified/unverified copy, hash mismatch, destination conflict, idempotency and traversal protection.
+
+The full push matrix on commit `fc2eb971300612b4db55d47ab0adcda587bfc305` passed Windows and Linux Python 3.10/3.11/3.12/3.14; the Windows and Python 3.11 regression jobs each reported **318 passed**. The matching PR workflow was still running at the time of this checkpoint.
