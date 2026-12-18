@@ -31,3 +31,53 @@ python -m pytest -q tests/test_m36_proposal_kernel.py tests/test_phrase_candidat
 ```
 
 Full CI remains the acceptance gate after this implementation commit.
+
+
+## M36-A2 implementation checkpoint — 18 December 2026
+
+**Status:** first authored-context contract slice implemented on `strategy/intelligent-creative-lab`; CI and broader UI/archive acceptance pending.
+
+### Typed contracts
+
+The existing proposal module now exposes versioned, JSON-round-trippable records:
+
+- `AuthoredValue`: `specified`, `unknown`, `declined`, and `not_applicable` are distinct states. Non-specified states cannot carry a guessed value.
+- `AuthoredIntent`: creator-authored purpose, context, desired effects and named constraints.
+- `IdentitySpec` / `IdentityDimension`: project-specific dimensions with independent `preserve`, `may_vary`, `optional`, `may_break` or `unspecified` permission.
+- `RealisationSpec`: source/provider/method/parameter information, kept separate from identity.
+- `ObservationRecord`: source revision, method, findings, context, uncertainty, limitations, observer and time.
+- `InterpretationRecord`: a sourced interpretation linked to attached observations, with author kind, alternatives and limitations.
+- `DecisionRecord`: the existing explicit approve/reject transaction record, now also carrying `decided_by`.
+
+These contracts supplement rather than replace M28's measurable motif feature vocabulary. A creator-authored dimension set is work-specific; it is not inferred from the global feature list.
+
+### Candidate identity delta and validation
+
+When an IdentitySpec is supplied, the proposal derives a transparent delta with four distinct result groups:
+
+- **changed** — the operation changes a dimension that the creator marked may-vary/optional;
+- **preserved** — M28's operation contract declares the dimension unchanged;
+- **uncertain** — the dimension is not covered by the operation's current feature contract, or its change permission was not specified;
+- **explicitly-broken** — the creator marked the changed dimension may-break.
+
+A change to a dimension marked `preserve` is a validation error. `may_break` is not silently treated as a failure; it is reported as an explicit authored permission. Unknown/declined authored values are retained as-is and are not filled from analysis.
+
+Observation records whose source revision differs from the proposal's current Score produce a warning, not an automatic deletion or overwrite. Interpretations must reference observations attached to the same proposal.
+
+### Provenance and compatibility
+
+The optional `authored_context`, `observations`, `interpretations` and `identity_delta` fields are additive to the existing proposal payload. They use their own nested contract schema version and do not change the canonical Score schema. Applied proposal records remain in Score metadata under `m36_experiment_log`, and the regression slice verifies Score.to_dict()/Score.from_dict() round-trip.
+
+The M36 fingerprint now removes volatile `performance` and `render_provenance` metadata before hashing, matching the M28 Score fingerprint semantics. Authored metadata remains part of the fingerprint.
+
+### Regression coverage added
+
+`tests/test_m36_proposal_kernel.py` now covers state distinctions, contract round-trips, preservation enforcement, explicit identity-breaking, uncertain dimensions, realisation/observation/interpretation separation, orphan observation rejection, decision authorship and stable Score fingerprint behaviour.
+
+### Remaining M36-A2/A3 work
+
+- Run the branch-head regression matrix and fix any failures.
+- Add a focused Library/Workbench/UI presentation for authored intent and identity deltas without exposing unnecessary internal parameters.
+- Ensure reject decisions can be persisted through an explicit project save action (M36-A3); they are not yet written to project history automatically.
+- Complete full project archive export/reopen coverage for applied and rejected experiments, including context and observation references.
+- Add user-facing inspect/export/delete controls for project-scoped review records.
