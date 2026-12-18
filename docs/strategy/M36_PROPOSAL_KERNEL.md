@@ -111,3 +111,18 @@ Repeated identical record requests are idempotent. Unknown log schema versions, 
 `tests/test_m36_review_store.py` covers approve/reject persistence, execution linking, project export/reopen, Score and project-fingerprint immutability, detached exports, explicit deletion, stale decisions and unsupported schema versions.
 
 **Still open for M36-A3:** run the current regression matrix, add UI entry points for inspect/export/delete, test the full desktop save/reopen workflow, and make deletion/export visible and predictable to the creator. The service does not silently auto-save the project; the owning UI/workflow must save/export the project after a review action.
+
+
+### Persistence boundary correction — M36-A3
+
+The earlier M36-A2 checkpoint described the approved proposal record as being appended to Score metadata. That was an intermediate implementation and is superseded.
+
+The current contract is:
+
+- The canonical Score stores M28 phrase freeze/restore structure only.
+- `CreativeProposalService.apply/restore` return detached execution provenance; they do not write authored intent, review decisions or freeform rationale to Score metadata.
+- `M36ReviewStore` is the single persistent owner of full proposal/review context in `ReawarpProject.metadata["m36_review_log"]`.
+- Execution linkage stores only the execution-specific freeze or restoration details, not a second copy of the proposal and decision payload.
+- Explicit deletion removes the only current durable full review record; legacy `m36_experiment_log` values from earlier builds remain legacy data and are not silently rewritten.
+
+This keeps review history project-scoped and deletable without changing the musical Score or its fingerprint.
