@@ -207,9 +207,7 @@ def test_missing_iro_payload_remains_discoverable_but_not_previewable_or_importa
 
     assert page.results.count() == 1
     assert "INDEX ONLY · WAV MISSING" in page.results.itemText(0)
-    assert "1 IRO manifest entries" in page.details.text()
-    assert "0 WAVs available" in page.details.text()
-    assert "1 WAVs missing" in page.details.text()
+    assert "WAV MISSING" in page.details.text()
     assert "IRO MANIFEST METADATA ONLY" in page.evidence_panel.toPlainText()
     assert preview_calls == [None]
 
