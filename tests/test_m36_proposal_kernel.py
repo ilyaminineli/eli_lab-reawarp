@@ -104,3 +104,257 @@ def test_proposal_rejects_unbounded_score_before_candidate_generation():
         service.propose_phrase(
             score, "phrase-a", seed=7, operation="transposition", policy=policy,
         )
+
+
+
+def test_authored_value_distinguishes_unknown_declined_and_not_applicable():
+    from reawarp.composition.m36_proposals import AuthoredValue
+
+    values = (
+        AuthoredValue.unknown(note="not established"),
+        AuthoredValue.declined(note="creator chose not to disclose"),
+        AuthoredValue.not_applicable(note="not relevant to this work"),
+        AuthoredValue.specified("rising contour"),
+    )
+    restored = tuple(AuthoredValue.from_dict(item.to_dict()) for item in values)
+    assert restored == values
+    assert [item.state for item in restored] == [
+        "unknown", "declined", "not_applicable", "specified"
+    ]
+    assert restored[0].value is None
+    assert restored[1].value is None
+    assert restored[2].value is None
+    with pytest.raises(ValueError, match="must not carry an inferred value"):
+        AuthoredValue(state="declined", value="guessed value")
+
+
+def test_authored_identity_contract_rejects_change_to_preserved_dimension():
+    from reawarp.composition.m36_proposals import (
+        AuthoredValue,
+        CreativeProposalService,
+        IdentityDimension,
+        IdentitySpec,
+    )
+
+    score = _score()
+    proposal = CreativeProposalService().propose_phrase(
+        score,
+        "phrase-a",
+        seed=73,
+        operation="transposition",
+        policy=ProposalPolicy(allowed_operations=("transposition",)),
+        identity_spec=IdentitySpec(
+            identity_id="identity-a",
+            subject_ref="phrase-a",
+            authored_by="creator",
+            dimensions=(
+                IdentityDimension(
+                    "pitch",
+                    AuthoredValue.specified("melodic contour"),
+                    permission="preserve",
+                ),
+                IdentityDimension(
+                    "rhythm",
+                    AuthoredValue.specified("uneven pulse"),
+                    permission="preserve",
+                ),
+            ),
+        ),
+    )
+    validation = CreativeProposalService().validate(score, proposal)
+    assert not validation.valid
+    assert any("pitch" in item for item in validation.errors)
+    assert proposal.identity_delta.invariant_violations == ("pitch",)
+    assert proposal.identity_delta.preserved == ("rhythm",)
+
+
+def test_explicit_identity_break_and_unknown_dimensions_are_reported_separately():
+    from reawarp.composition.m36_proposals import (
+        AuthoredValue,
+        CreativeProposalService,
+        IdentityDimension,
+        IdentitySpec,
+    )
+
+    score = _score()
+    proposal = CreativeProposalService().propose_phrase(
+        score,
+        "phrase-a",
+        seed=74,
+        operation="transposition",
+        policy=ProposalPolicy(allowed_operations=("transposition",)),
+        identity_spec=IdentitySpec(
+            identity_id="identity-b",
+            subject_ref="phrase-a",
+            dimensions=(
+                IdentityDimension(
+                    "pitch",
+                    AuthoredValue.specified("melodic contour"),
+                    permission="may_vary",
+                ),
+                IdentityDimension(
+                    "register",
+                    AuthoredValue.specified("middle register"),
+                    permission="may_break",
+                ),
+                IdentityDimension(
+                    "rhythm",
+                    AuthoredValue.unknown(),
+                    permission="preserve",
+                ),
+                IdentityDimension(
+                    "cultural association",
+                    AuthoredValue.declined(),
+                    permission="unspecified",
+                ),
+            ),
+        ),
+    )
+    validation = CreativeProposalService().validate(score, proposal)
+    delta = proposal.identity_delta
+    assert validation.valid
+    assert delta.changed == ("pitch",)
+    assert delta.explicitly_broken == ("register",)
+    assert delta.preserved == ("rhythm",)
+    assert delta.uncertain == ("cultural association",)
+    assert any("cultural association" in item for item in validation.warnings)
+    payload = proposal.to_dict()
+    assert payload["identity_delta"] == delta.to_dict()
+    assert payload["authored_context"]["identity"]["dimensions"][3][
+        "authored_value"
+    ]["state"] == "declined"
+
+
+def test_proposal_keeps_realisation_observation_and_interpretation_distinct():
+    from reawarp.composition.m36_proposals import (
+        AuthoredIntent,
+        AuthoredValue,
+        CreativeProposalService,
+        InterpretationRecord,
+        ObservationRecord,
+        RealisationSpec,
+        score_fingerprint,
+    )
+
+    score = _score()
+    fingerprint = score_fingerprint(score)
+    observation = ObservationRecord(
+        observation_id="obs-a",
+        subject_ref="phrase-a",
+        source_revision=fingerprint,
+        observation_kind="listening",
+        method="contextual A/B audition",
+        findings={"listener_note": "contour remains recognisable"},
+        context=AuthoredValue.specified({
+            "task": "phrase with predecessor and successor",
+            "level_matched": True,
+        }),
+        uncertainty={"listener_note": "single reviewer"},
+        limitations=("one listening session",),
+        observed_by="reviewer-1",
+        observed_at="2026-12-18T15:00:00Z",
+    )
+    intent = AuthoredIntent(
+        intent_id="intent-a",
+        work_ref="project-a",
+        statement=AuthoredValue.specified(
+            "retain the motif's rhythmic identity while changing its register"
+        ),
+        context=AuthoredValue.unknown(note="not supplied"),
+        constraints={
+            "source_audio": AuthoredValue.declined(note="not to be changed")
+        },
+        authored_by="creator",
+    )
+    realisation = RealisationSpec(
+        realisation_id="realisation-a",
+        subject_ref="phrase-a",
+        method=AuthoredValue.specified("FM synthesis"),
+        provider=AuthoredValue.specified({"name": "builtin", "version": "1"}),
+        parameters={"carrier_ratio": 1.5, "modulation_index": 2.0},
+    )
+    interpretation = InterpretationRecord(
+        interpretation_id="interp-a",
+        observation_ids=("obs-a",),
+        statement=AuthoredValue.specified(
+            "the pitch shift is audible, but the rhythm provides continuity"
+        ),
+        author_kind="human_reviewer",
+        authored_by="reviewer-1",
+        context=AuthoredValue.specified("studio headphones"),
+        alternatives=("the repeated contour may be doing more identity work",),
+        limitations=("not tested on speakers",),
+    )
+
+    proposal = CreativeProposalService().propose_phrase(
+        score,
+        "phrase-a",
+        seed=75,
+        operation="transposition",
+        policy=ProposalPolicy(allowed_operations=("transposition",)),
+        authored_intent=intent,
+        realisation=realisation,
+        observations=(observation,),
+        interpretations=(interpretation,),
+    )
+    payload = proposal.to_dict()
+    assert payload["authored_context"]["intent"]["context"]["state"] == "unknown"
+    assert payload["authored_context"]["intent"]["constraints"]["source_audio"][
+        "state"
+    ] == "declined"
+    assert payload["authored_context"]["realisation"]["method"]["value"] == (
+        "FM synthesis"
+    )
+    assert payload["observations"][0]["findings"]["listener_note"].startswith(
+        "contour remains"
+    )
+    assert payload["interpretations"][0]["observation_ids"] == ["obs-a"]
+    assert payload["interpretations"][0]["author_kind"] == "human_reviewer"
+
+    result = CreativeProposalService().apply(
+        score,
+        proposal,
+        CreativeProposalService().decide(
+            score,
+            proposal,
+            decision="approve",
+            decided_at="2026-12-18T15:01:00Z",
+            rationale="apply only the approved phrase transformation",
+        ),
+    )
+    reopened_score = Score.from_dict(result.result_score.to_dict())
+    saved = reopened_score.metadata["m36_experiment_log"][-1]["proposal"]
+    assert saved["authored_context"] == payload["authored_context"]
+    assert saved["observations"] == payload["observations"]
+    assert saved["interpretations"] == payload["interpretations"]
+
+
+def test_interpretation_cannot_reference_an_unattached_observation():
+    from reawarp.composition.m36_proposals import (
+        AuthoredValue,
+        CreativeProposalService,
+        InterpretationRecord,
+    )
+
+    score = _score()
+    with pytest.raises(ValueError, match="missing observation"):
+        CreativeProposalService().propose_phrase(
+            score,
+            "phrase-a",
+            seed=76,
+            operation="transposition",
+            policy=ProposalPolicy(allowed_operations=("transposition",)),
+            interpretations=(
+                InterpretationRecord(
+                    interpretation_id="orphan",
+                    observation_ids=("not-attached",),
+                    statement=AuthoredValue.specified("unsupported inference"),
+                ),
+            ),
+        )
+
+
+def test_proposal_decision_record_is_explicitly_named():
+    from reawarp.composition.m36_proposals import DecisionRecord, ProposalDecision
+
+    assert DecisionRecord is ProposalDecision
