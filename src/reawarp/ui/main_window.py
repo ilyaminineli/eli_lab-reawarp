@@ -347,7 +347,13 @@ class MainWindow(QMainWindow):
         # Keep the complete bundled corpus searchable and feature-indexed;
         # the library worker hashes/analyzes in the background and reuses
         # cached descriptors for unchanged files on later launches.
-        QTimer.singleShot(500, self.library_page._index_sample_corpus)
+        self._library_index_timer = QTimer(self)
+        self._library_index_timer.setSingleShot(True)
+        self._library_index_timer.setInterval(500)
+        self._library_index_timer.timeout.connect(
+            self.library_page._index_sample_corpus
+        )
+        self._library_index_timer.start()
         self._refresh_devices()
 
         # Coalesce rapid mixer changes so the visual analysis is not rebuilt for
@@ -2403,41 +2409,53 @@ class MainWindow(QMainWindow):
         self.activateWindow()
 
     def _shutdown(self) -> None:
-        """Stop all GUI timers and audio, then wait for active offline rendering."""
+        """Cancel every MainWindow-owned render before Qt tears down receivers."""
         self._timer.stop()
         self._preview_refresh_timer.stop()
+        self._library_index_timer.stop()
         self._cancel_generator_preview()
         self.player.stop()
         if self._tray_icon is not None:
             self._tray_icon.hide()
-        workers = (
-            self._worker,
-            self._export_worker,
-            self._vocal_worker,
-            self._variation_batch_worker,
-            self._variation_compare_worker,
-            self._fx_worker,
-            self._fx_variation_worker,
-            self._m32_worker,
-            self._generator_development_worker,
-            self._generator_preview_worker,
+
+        # Keep in sync with CancellableRenderWorker fields initialized in
+        # __init__. Omitting a worker lets a detached render continue against a
+        # closing project/window and can leave signals targeting deleted pages.
+        worker_attributes = (
+            "_worker",
+            "_export_worker",
+            "_vocal_worker",
+            "_m44_auto_worker",
+            "_performance_worker",
+            "_generator_development_worker",
+            "_generator_preview_worker",
+            "_variation_batch_worker",
+            "_variation_compare_worker",
+            "_m32_worker",
+            "_m33_print_worker",
+            "_phrase_batch_worker",
+            "_phrase_audition_worker",
+            "_phrase_compare_worker",
+            "_sound_object_worker",
+            "_fx_worker",
+            "_fx_variation_worker",
         )
-        for worker in workers:
-            if worker is not None:
-                worker.cancel()
+        workers = {
+            id(worker): worker
+            for name in worker_attributes
+            if (worker := getattr(self, name, None)) is not None
+        }
+        for worker in workers.values():
+            worker.cancel()
+
+        # Drop queued jobs only after cancellation is requested. Active jobs
+        # must leave the pool before any widget or receiver is destroyed.
         pool = QThreadPool.globalInstance()
         pool.clear()
         pool.waitForDone(-1)
-        self._worker = None
-        self._export_worker = None
-        self._vocal_worker = None
-        self._variation_batch_worker = None
-        self._variation_compare_worker = None
-        self._fx_worker = None
-        self._fx_variation_worker = None
-        self._m32_worker = None
-        self._generator_development_worker = None
-        self._generator_preview_worker = None
+
+        for name in worker_attributes:
+            setattr(self, name, None)
         self._clear_fx_variation_cache()
 
     def _quit_from_tray(self) -> None:
