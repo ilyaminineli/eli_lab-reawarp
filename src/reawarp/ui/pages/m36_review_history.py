@@ -49,6 +49,9 @@ class _ArchiveExportWorker(QRunnable):
 class M36ReviewHistoryDialog(QDialog):
     """Inspect, export and explicitly delete project-scoped M36 review records."""
 
+    archiveExportFinished = Signal(str)
+    archiveExportFailed = Signal(str)
+
     def __init__(self, project: Any, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.project = project
@@ -225,6 +228,7 @@ class M36ReviewHistoryDialog(QDialog):
         self.status.setText(
             f"Exported restorable Reawarp project archive to {destination}"
         )
+        self.archiveExportFinished.emit(destination)
 
     def _archive_export_failed(self, message: str) -> None:
         self._archive_worker = None
@@ -233,6 +237,7 @@ class M36ReviewHistoryDialog(QDialog):
         self.status.setText(
             "Project archive export failed. The current in-memory review history is unchanged."
         )
+        self.archiveExportFailed.emit(message)
 
     def _delete_selected(self) -> None:
         item = self.review_list.currentItem()
