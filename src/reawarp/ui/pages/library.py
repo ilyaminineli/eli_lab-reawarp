@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QPushButton,
+    QPlainTextEdit,
     QVBoxLayout,
     QWidget,
     QInputDialog,
@@ -178,6 +179,17 @@ class LibraryPage(QWidget):
         self.details.setObjectName("muted")
         self.details.setWordWrap(True)
         layout.addWidget(self.details)
+        evidence_heading = QLabel("RETRIEVAL / ANALYSIS EVIDENCE")
+        evidence_heading.setObjectName("sectionTitle")
+        layout.addWidget(evidence_heading)
+        self.evidence_panel = QPlainTextEdit()
+        self.evidence_panel.setReadOnly(True)
+        self.evidence_panel.setMaximumHeight(132)
+        self.evidence_panel.setPlaceholderText(
+            "Select an indexed asset to inspect index tags, computed descriptors, "
+            "retrieval differences and analysis provenance."
+        )
+        layout.addWidget(self.evidence_panel)
         self.preview = AudioPreview()
         layout.addWidget(self.preview, 1)
         self._refresh_collections()
@@ -455,25 +467,60 @@ class LibraryPage(QWidget):
 
     @staticmethod
     def _asset_evidence_text(asset: Any) -> str:
-        """Format transparent retrieval and analysis provenance for the UI."""
+        """Separate index metadata from computed analysis and retrieval evidence."""
         lines: list[str] = []
+        tags = tuple(getattr(asset, "tags", ()) or ())
+        if tags:
+            lines.append("INDEX TAGS · " + ", ".join(str(item) for item in tags))
+        role = getattr(asset, "role", None)
+        if role:
+            lines.append(f"INDEXED ROLE · {role}")
+        metadata = getattr(asset, "metadata", {})
+        if isinstance(metadata, dict):
+            source_meta = {
+                key: metadata.get(key)
+                for key in (
+                    "pack",
+                    "family",
+                    "articulation",
+                    "relative_path",
+                    "corpus_root",
+                )
+                if metadata.get(key) not in (None, "")
+            }
+            if source_meta:
+                lines.append(
+                    "SOURCE / MANIFEST METADATA · "
+                    + " · ".join(
+                        f"{key.replace('_', ' ')}: {value}"
+                        for key, value in source_meta.items()
+                    )
+                )
+
         evidence = getattr(asset, "retrieval_evidence", None)
         if isinstance(evidence, dict):
+            reference_id = str(evidence.get("reference_asset_id", "unknown"))
+            method = str(evidence.get("method", "unknown"))
             lines.append(
-                f"DESCRIPTOR PROXIMITY · {float(asset.similarity or 0.0):.4f} "
-                f"· distance {float(evidence.get('distance', 0.0)):.4f}"
+                f"RETRIEVAL METHOD · {method} · reference asset {reference_id}"
             )
             lines.append(
-                "This is weighted descriptor proximity, not an artistic-quality rating."
+                f"DESCRIPTOR PROXIMITY · similarity "
+                f"{float(getattr(asset, 'similarity', 0.0) or 0.0):.4f} "
+                f"· weighted distance {float(evidence.get('distance', 0.0)):.4f}"
+            )
+            lines.append(
+                "INTERPRETATION LIMIT · descriptor proximity only; "
+                "not material identity, creator intent or artistic quality."
             )
             dimensions = evidence.get("dimensions", {})
             labels = {
                 "duration_seconds": ("duration", "s"),
-                "spectral_centroid_hz": ("centroid", "Hz"),
-                "spectral_flatness": ("flatness", ""),
+                "spectral_centroid_hz": ("spectral centroid", "Hz"),
+                "spectral_flatness": ("spectral flatness", ""),
                 "spectral_rolloff85_hz": ("rolloff 85%", "Hz"),
                 "rms_dbfs": ("RMS", "dBFS"),
-                "zero_crossing_rate": ("zero crossings", ""),
+                "zero_crossing_rate": ("zero-crossing rate", ""),
                 "onset_density_per_second": ("onset density", "/s"),
                 "onset_interval_cv": ("onset interval CV", ""),
                 "rhythm_histogram_l1": ("rhythm histogram L1", ""),
@@ -485,28 +532,52 @@ class LibraryPage(QWidget):
                 if value is None:
                     continue
                 deltas.append(
-                    f"{name}: Δ {float(value):.3f}{(' ' + unit) if unit else ''}"
+                    f"{name}: Δ {float(value):.3f}"
+                    f"{(' ' + unit) if unit else ''}"
                 )
             if deltas:
-                lines.append("REFERENCE DIFFERENCES · " + " · ".join(deltas))
-        features = getattr(asset, "features", {})
-        analysis_io = (
-            features.get("analysis_io", {})
-            if isinstance(features, dict)
-            else {}
-        )
-        if isinstance(analysis_io, dict) and analysis_io:
-            decoder = str(analysis_io.get("decoder", "unknown"))
-            decoder_version = analysis_io.get("decoder_version")
-            resampler = str(analysis_io.get("resampler", "unknown"))
-            resampler_version = analysis_io.get("resampler_version")
+                lines.append("PER-DIMENSION DIFFERENCES · " + " · ".join(deltas))
+        else:
             lines.append(
-                "SOURCE IO · "
-                f"{decoder}{(' ' + str(decoder_version)) if decoder_version else ''} · "
-                f"{resampler}{(' ' + str(resampler_version)) if resampler_version else ''} · "
-                f"{analysis_io.get('source_sample_rate', '?')} → "
-                f"{analysis_io.get('target_sample_rate', '?')} Hz"
+                "RETRIEVAL · No similarity comparison is active for this asset."
             )
+
+        features = getattr(asset, "features", {})
+        if isinstance(features, dict):
+            descriptor_labels = (
+                ("spectral_centroid_hz", "centroid", "Hz"),
+                ("spectral_flatness", "flatness", ""),
+                ("spectral_rolloff85_hz", "rolloff 85%", "Hz"),
+                ("rms_dbfs", "RMS", "dBFS"),
+                ("onset_density_per_second", "onset density", "/s"),
+                ("tempo_bpm", "tempo", "BPM"),
+            )
+            descriptors = []
+            for key, label, unit in descriptor_labels:
+                value = features.get(key)
+                if value is None:
+                    continue
+                descriptors.append(
+                    f"{label} {float(value):.3f}"
+                    f"{(' ' + unit) if unit else ''}"
+                )
+            if descriptors:
+                lines.append("COMPUTED DESCRIPTORS · " + " · ".join(descriptors))
+
+            analysis_io = features.get("analysis_io", {})
+            if isinstance(analysis_io, dict) and analysis_io:
+                decoder = str(analysis_io.get("decoder", "unknown"))
+                decoder_version = analysis_io.get("decoder_version")
+                resampler = str(analysis_io.get("resampler", "unknown"))
+                resampler_version = analysis_io.get("resampler_version")
+                lines.append(
+                    "SOURCE IO · "
+                    f"{decoder}{(' ' + str(decoder_version)) if decoder_version else ''} · "
+                    f"{resampler}{(' ' + str(resampler_version)) if resampler_version else ''} · "
+                    f"{analysis_io.get('source_sample_rate', '?')} → "
+                    f"{analysis_io.get('target_sample_rate', '?')} Hz"
+                )
+
         provenance = getattr(asset, "analysis_provenance", None)
         if isinstance(provenance, dict):
             backends = provenance.get("analysis_backends", [])
@@ -516,7 +587,7 @@ class LibraryPage(QWidget):
                 for name in backends
             ) or "none recorded"
             lines.append(
-                "ANALYSIS · "
+                "ANALYSIS PROVENANCE · "
                 f"{provenance.get('extractor', 'unknown')} "
                 f"v{provenance.get('extractor_version', '?')} · "
                 f"config {str(provenance.get('analysis_config_sha256', ''))[:12]} · "
@@ -551,6 +622,7 @@ class LibraryPage(QWidget):
         if assets:
             self.results.setCurrentIndex(0)
         else:
+            self.evidence_panel.setPlainText("No matching indexed assets.")
             self.preview.set_audio(None)
 
     def _search(self, similar_to: str | None = None) -> None:
@@ -578,6 +650,7 @@ class LibraryPage(QWidget):
                 assets, "similar asset(s)" if similar_to else "matching asset(s)"
             )
         except Exception as exc:
+            self.evidence_panel.setPlainText("Retrieval evidence is unavailable.")
             self.details.setText(f"Library search failed: {exc}")
 
     def _search_similar(self) -> None:
@@ -670,6 +743,7 @@ class LibraryPage(QWidget):
     def _preview_selected(self, *_args: Any) -> None:
         asset_id = self.results.currentData()
         if not asset_id:
+            self.evidence_panel.clear()
             return
         if self._result_source == "bundled":
             asset = self._bundled_assets.get(str(asset_id))
@@ -680,6 +754,10 @@ class LibraryPage(QWidget):
                 f"Role {asset.role} · source file is read-only"
             )
             self.details.setText(detail)
+            self.evidence_panel.setPlainText(
+                "BUNDLED CATALOG ENTRY · role and path are catalog metadata. "
+                "No descriptor comparison has been run for this browser-only entry."
+            )
             try:
                 self.preview.set_audio(read_sample(asset.path, 48_000), 48_000)
             except Exception as exc:
@@ -709,9 +787,17 @@ class LibraryPage(QWidget):
             if not asset.available:
                 self.details.setText(
                     detail + f"\nWAV MISSING: {asset.relative_path}")
+                self.evidence_panel.setPlainText(
+                    "IRO MANIFEST METADATA ONLY · source audio is missing, so "
+                    "no audio descriptors or similarity comparison are available."
+                )
                 self.preview.set_audio(None)
                 return
             self.details.setText(detail)
+            self.evidence_panel.setPlainText(
+                "IRO MANIFEST METADATA · pack, family and articulation describe "
+                "the source manifest, not measured similarity or artistic quality."
+            )
             try:
                 self.preview.set_audio(read_sample(asset.path, 48_000), 48_000)
             except Exception as exc:
@@ -728,14 +814,12 @@ class LibraryPage(QWidget):
             if asset is None:
                 return
             detail_lines = [
-                f"{asset.file_name} · {asset.asset_type} · {asset.role or 'unassigned'}",
+                f"{asset.file_name} · {asset.asset_type}",
                 f"{asset.duration_seconds:.2f}s · "
-                f"{asset.features.get('spectral_centroid_hz', 0.0):.0f} Hz centroid",
+                f"{asset.analysis_sample_rate} Hz analysis sample rate",
             ]
-            evidence_text = self._asset_evidence_text(asset)
-            if evidence_text:
-                detail_lines.append(evidence_text)
             self.details.setText("\n".join(detail_lines))
+            self.evidence_panel.setPlainText(self._asset_evidence_text(asset))
             self.preview.set_audio(
                 read_sample(asset.path, asset.analysis_sample_rate),
                 asset.analysis_sample_rate,
