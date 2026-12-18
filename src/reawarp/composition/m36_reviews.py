@@ -199,12 +199,21 @@ class M36ReviewStore:
             raise ValueError("execution belongs to a different proposal")
         if record["source_fingerprint"] != execution.source_fingerprint:
             raise ValueError("execution source does not match the approved review")
+        execution_provenance = dict(execution.provenance)
+        # Proposal and decision payloads already live in the enclosing review
+        # record. Store only the execution-specific structural lineage here.
         record["execution"] = {
             "state": execution.state,
             "source_fingerprint": execution.source_fingerprint,
             "result_fingerprint": execution.result_fingerprint,
-            "provenance": _json_copy(
-                dict(execution.provenance), "execution provenance"
+            "freeze": _json_copy(
+                execution_provenance.get("freeze", {}),
+                "execution freeze provenance",
+            ),
+            "restoration": (
+                _json_copy(execution_provenance, "restoration provenance")
+                if execution.state == "restored"
+                else None
             ),
         }
         records[index] = record
