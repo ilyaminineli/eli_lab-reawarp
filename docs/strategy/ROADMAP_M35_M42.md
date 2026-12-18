@@ -402,3 +402,21 @@ Use engineering/product measures that do not masquerade as artistic quality:
 - qualitative human report on identity, surprise, context, pacing and usefulness.
 
 The success criterion is not that the system makes the most music. It is that it makes creative exploration more deliberate, legible, reusable and surprising while leaving artistic decisions with the creator.
+
+ 
+## 16. M35 status update — 18 December 2026
+
+**Automated recovery gate: passed on the current strategy branch head.** Commit `42c02d0c7844cc81b1b6064c943db714b3ca9225` has two green branch-head runs: [push #50196329503](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50196329503) and [PR #50196337687](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50196337687). Both completed Linux Python 3.10–3.14 and Windows regression; the configured smoke jobs include non-zero regression, compile, IRO/phrase validation, generation/DSP runners, M25 archive/reopen, routing and desktop/CLI smoke. Windows also passed the M37 corpus benchmark and M25 48 kHz archive/export/reopen check.
+
+The previous 14 December failure (276 collected; 275 passed; one stale 13-vs-14 workspace count assertion) is superseded by subsequent commits and current-head success. Historical Qt worker `Signal source has been deleted` teardown warnings remain an audit lead, not a current red CI result.
+
+**M35 remains open for M35-A1:** target-Windows 30/180-second M25 and M24.5/M24.6 resource profiles, matched-level Pyo and real-material listening, M27–M34 human acceptance and Qt worker lifecycle stress. Do not start M38 or M40 yet. M36/M37 implementation remains bounded by their own explicit completion gates below.
+
+### M35-A1 — desktop reliability and target-system acceptance
+
+1. Audit MainWindow-owned QRunnable references and WorkerSignals ownership until completion.
+2. Test close-while-running, cancellation, repeated start/cancel, project replacement and stale completion callbacks; no signal may target a deleted QObject/widget.
+3. Run target-Windows 30/180-second 48 kHz generation/archive/reopen with recorded hardware, dependency versions, elapsed time, real-time factor and peak memory.
+4. Run target-Windows M24.5/M24.6 30/180-second profiles with bounded tail, CPU and memory evidence.
+5. Record matched-level Pyo and M27–M34 listening results separately from automated test evidence.
+6. Update the source → consumer → tests → platform → human-acceptance matrix and close each gap explicitly.
