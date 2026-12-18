@@ -35,7 +35,7 @@ Full CI remains the acceptance gate after this implementation commit.
 
 ## M36-A2 implementation checkpoint — 18 December 2026
 
-**Status:** first authored-context contract slice implemented on `strategy/intelligent-creative-lab`; CI and broader UI/archive acceptance pending.
+**Status:** M36-A2 contract slice implemented and CI-verified on `strategy/intelligent-creative-lab`; UI/archive acceptance continues in M36-A3.
 
 ### Typed contracts
 
@@ -81,3 +81,13 @@ The M36 fingerprint now removes volatile `performance` and `render_provenance` m
 - Ensure reject decisions can be persisted through an explicit project save action (M36-A3); they are not yet written to project history automatically.
 - Complete full project archive export/reopen coverage for applied and rejected experiments, including context and observation references.
 - Add user-facing inspect/export/delete controls for project-scoped review records.
+
+
+### M36-A2 CI acceptance — 18 December 2026
+
+Branch-head PR workflow [#50317799924](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50317799924) completed successfully on `7c7d8dd3640eaa78cb17158b36c2adba1d700a0e`.
+
+- Windows regression: passed.
+- Linux Python 3.10, 3.11, 3.12 and 3.14: passed.
+- Python 3.12 full regression: **286 passed**.
+- This verifies compile, regression and configured smoke steps on the tested branch head. It does not claim user-facing UI integration or full review-log export/delete acceptance; those remain M36-A3.
