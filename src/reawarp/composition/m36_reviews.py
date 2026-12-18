@@ -202,15 +202,26 @@ class M36ReviewStore:
                 raise ValueError("execution source does not match the approved review")
         else:
             prior_execution = record.get("execution")
+            expected_phrase_id = record.get("proposal", {}).get("phrase_id")
+            restored_phrase_id = execution.provenance.get("phrase_id")
             if (
                 not isinstance(prior_execution, dict)
                 or prior_execution.get("state") != "applied"
-                or prior_execution.get("result_fingerprint")
-                != execution.source_fingerprint
             ):
                 raise ValueError(
-                    "restoration source does not match the prior applied result"
+                    "restoration requires a previously applied proposal"
                 )
+            if (
+                not expected_phrase_id
+                or restored_phrase_id != expected_phrase_id
+            ):
+                raise ValueError(
+                    "restoration phrase does not match the approved proposal"
+                )
+            # The exact M28 freeze record and proposal ID are the structural
+            # guard. The source fingerprint is retained below for audit but
+            # may differ from the pre-render applied Score after renderer-only
+            # metadata (timings, render report) has been attached.
         execution_provenance = dict(execution.provenance)
         # Proposal and decision payloads already live in the enclosing review
         # record. Store only execution-specific structural lineage here.
