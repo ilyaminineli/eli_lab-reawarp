@@ -84,16 +84,23 @@ def test_approved_proposal_applies_only_target_phrase_and_restores():
     assert changed["kick-a"].to_dict() == next(
         event.to_dict() for event in score.events if event.event_id == "kick-a"
     )
-    assert execution.result_score.metadata["m36_experiment_log"][-1]["decision"]["decision"] == "approve"
+    assert execution.provenance["decision"]["decision"] == "approve"
+    assert execution.provenance["decision"]["rationale"] == (
+        "retain the contour, shift register"
+    )
+    assert "m36_experiment_log" not in execution.result_score.metadata
 
     restored = service.restore(execution.result_score, "phrase-a", rationale="undo the experiment")
     assert restored.state == "restored"
+    assert restored.provenance["state"] == "restored"
+    assert restored.provenance["rationale"] == "undo the experiment"
+    assert "m36_experiment_log" not in restored.result_score.metadata
     restored_events = {event.event_id: event for event in restored.result_score.events}
     original_events = {event.event_id: event for event in score.events}
     assert restored_events["lead-a"].to_dict() == original_events["lead-a"].to_dict()
     assert restored_events["lead-b"].to_dict() == original_events["lead-b"].to_dict()
     assert restored_events["kick-a"].to_dict() == original_events["kick-a"].to_dict()
-    assert len(restored.result_score.metadata["m36_experiment_log"]) == 2
+    assert "m36_experiment_log" not in restored.result_score.metadata
 
 
 def test_proposal_rejects_unbounded_score_before_candidate_generation():
@@ -323,7 +330,9 @@ def test_proposal_keeps_realisation_observation_and_interpretation_distinct():
         ),
     )
     reopened_score = Score.from_dict(result.result_score.to_dict())
-    saved = reopened_score.metadata["m36_experiment_log"][-1]["proposal"]
+    assert reopened_score.to_dict() == result.result_score.to_dict()
+    assert "m36_experiment_log" not in reopened_score.metadata
+    saved = result.provenance["proposal"]
     assert saved["authored_context"] == payload["authored_context"]
     assert saved["observations"] == payload["observations"]
     assert saved["interpretations"] == payload["interpretations"]
