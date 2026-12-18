@@ -251,3 +251,29 @@ The M35–M42 strategy is proposed, not implemented. Its order is deliberate:
 **Gate:** M36–M39 must prove a useful audio-only proposal-to-audition-to-decision loop before M40 begins. M41 and M42 remain research/deployment gates, not committed feature promises.
 
 See [M35–M42 strategic roadmap](strategy/ROADMAP_M35_M42.md), [intelligent creative laboratory vision](strategy/INTELLIGENT_CREATIVE_LAB_VISION.md), [intelligence architecture](strategy/INTELLIGENCE_ARCHITECTURE.md) and [development prompts](../docs/prompts/README.md).
+
+ 
+## M35 acceptance update — 18 December 2026
+
+**Strategy branch head:** `42c02d0c7844cc81b1b6064c943db714b3ca9225`  
+**Status:** automated baseline recovery and configured CI matrix passed; target-machine and human-listening acceptance remain open.
+
+The earlier 14 December workflow failures are superseded by two successful workflows on the current strategy head:
+
+- [Push workflow #50196329503](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50196329503)
+- [PR workflow #50196337687](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50196337687)
+
+Both report successful Linux Python 3.10, 3.11, 3.12 and 3.14 jobs plus Windows regression. The completed sequence includes non-zero pytest regression, package compilation, IRO catalog/phrase-grammar validation, short generation, M24.1–M24.4 and M24.6 benchmark/listening artifact runners, M25 archive/manifest/export/reopen checks, routing and CLI/desktop smoke checks. Windows additionally completed the bundled/IRO material-library benchmark and M25 48 kHz archive/export/reopen smoke.
+
+This closes the previously documented **test collection and CI runner recovery** gate. Do not claim full M35 closure: the configured CI includes a short M25 fixture, not the required target-Windows 30/180-second profiling; CI also does not substitute for Pyo audition, M24.5/M24.6 real-material listening, or the outstanding M27–M34 musical acceptance sessions.
+
+The 14 December failing run #49420643061 collected 276 tests (275 passed, one stale workspace-count assertion failed). Subsequent commits corrected the test expectation and the 18 December current-head matrix passed. Its Qt worker teardown log contained `Signal source has been deleted` warnings during test shutdown; these are not reported as a current failing test, but worker/signal lifetime should remain a tracked desktop reliability audit item rather than silently ignored.
+
+### Remaining M35 acceptance tasks
+
+1. Run `scripts/benchmark_m25.py --durations 30 180 --sample-rate 48000` on the actual target Windows system; record hardware/software versions, render time, real-time factor, peak memory and agreed budgets.
+2. Benchmark M24.5/M24.6 30/180-second workloads on target Windows and record bounded memory/CPU/tail behaviour.
+3. Perform matched-level Pyo listening for M22/M26 routes and exports.
+4. Record human listening reviews for M15, M18–M24 and M28–M33, prioritising phrase identity, attention/figure-ground, transitions/endings, sound-object layering, critical-listening usefulness and print suitability.
+5. Reconcile the detailed M27–M34 source/consumer/test/human-acceptance matrix against the current branch head.
+6. Audit the Qt worker teardown warnings under repeatable open/close/cancel scenarios; preserve ownership of worker and signal objects until completion and avoid callbacks into deleted widgets.
