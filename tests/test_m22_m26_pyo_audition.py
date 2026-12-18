@@ -110,12 +110,19 @@ def test_m22_m26_audition_contract_uses_renderer_and_keeps_source_immutable(
         result,
         tmp_path / "audition",
         sample_rate,
-        {"backend": "deterministic test stand-in", "real_pyo_verified": False},
+        {
+            "backend": "deterministic test stand-in",
+            "real_pyo_verified": False,
+            "routing_snapshot": routing,
+            "automation_snapshot": {"schema_version": 1, "lanes": {}},
+        },
     )
     assert report.is_file()
     assert (report.parent / "master_dry_reference.wav").is_file()
     assert (report.parent / "master_pyo_rms_matched.wav").is_file()
     assert (report.parent / "stems_pyo" / "melody.wav").is_file()
+    assert (report.parent / "fx_routing_used.json").is_file()
+    assert (report.parent / "fx_automation_used.json").is_file()
 
 
 def test_audition_refuses_to_claim_pyo_when_no_pyo_path_is_enabled():
