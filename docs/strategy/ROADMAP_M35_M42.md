@@ -443,3 +443,20 @@ THE UNFIXED is now an explicit philosophy reference for Reawarp's creative-intel
 **M40 — Audiovisual Scene Adapter.** Maintain separate authored visual intent and measured audio/visual observations. Map exact Score phrases and roles to visual realisations without treating a spectral feature or audience inference as the identity of the work. No replacement of eli_lab AVTranslator.
 
 M41 and M42 remain deployment/research gates. They do not move forward merely because the architecture could support them.
+
+
+## THE UNFIXED alignment and next milestone order
+
+THE UNFIXED is a governing methodological reference for authorship, identity, presentation, perception and context. The alignment does not prescribe androgyny, ambiguity or a gendered musical aesthetic. Keep creator intent distinct from observations and interpretation; material identity separate from its realisation; preserve unknown/declined states, disagreement and work-specific invariants; allow explicit identity-breaking when the creator intends it; and prohibit personal identity profiling.
+
+The continuation sequence is:
+
+1. **M35-A1 — Desktop reliability and target-system acceptance:** Qt worker lifecycle, target-Windows 30/180-second profiling, and existing human listening gates. This remains the current gate.
+2. **M36-A2 — Authorship, Identity and Interpretation Contracts:** extend the existing M36 proposal kernel. Represent creator-authored intent, project-specific identity dimensions, realisation, contextual observations, interpretations, uncertainty and decisions as distinct types. Show changed/preserved/uncertain/explicitly-broken dimensions. Inference cannot overwrite authored fields.
+3. **M36-A3 — Persistent Review and Provenance:** persist accepted and rejected proposals, observation context and rationale in project archives; keep records project-scoped with inspect/export/delete controls.
+4. **M37-A2 — Contextual Material Retrieval:** complete mixed-folder/bundled/IRO indexing, expose retrieval evidence in the Library UI, and keep creator tags, source metadata, computed descriptors and listener observations distinct. Similarity is not identity or quality.
+5. **M38 — Hierarchical Creative Director:** extend authored identity and permission contracts across event/phrase/section levels, including preservation, controlled variation and intentional identity-breaking.
+6. **M39 — Experiment Memory:** preserve candidate genealogy, contextual listening, conflicting observations and authored rationale without constructing a personal taste or identity profile.
+7. **M40 — Audiovisual Scene Adapter:** keep authored visual intent separate from measured audio/visual observations; map Score phrases and roles to visual realisations without treating spectral features as the identity of the work.
+
+M41 and M42 remain conditional deployment/research gates. None of these updates authorises starting them early.

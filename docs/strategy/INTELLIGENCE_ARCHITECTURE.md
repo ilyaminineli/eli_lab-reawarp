@@ -472,3 +472,8 @@ The design principles from THE UNFIXED are applied here as general authorship an
 - **Privacy and retention:** project-scoped memory is opt-in, inspectable, exportable and deletable. No personal identity profiling is permitted.
 
 A provider may return a structured observation with uncertainty and limitations. It may not claim authority over what the work or its creator “really is.”
+
+
+## Philosophy alignment
+
+The system must distinguish creator-authored intent, material identity, computed observation, contextual interpretation and human decision. Unknown and declined values must not be coerced into guessed labels. Listener and model outputs cannot overwrite creator intent. See [UNFIXED_ALIGNMENT.md](UNFIXED_ALIGNMENT.md) for detailed contracts.

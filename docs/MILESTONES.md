@@ -292,3 +292,10 @@ Reawarp's creative-intelligence direction now explicitly adopts THE UNFIXED as a
 - Keep creative memory project-scoped and creator-controlled.
 
 The detailed principles and implications are recorded in [the Intelligent Creative Laboratory vision](strategy/INTELLIGENT_CREATIVE_LAB_VISION.md), [intelligence architecture](strategy/INTELLIGENCE_ARCHITECTURE.md) and [M35–M42 roadmap](strategy/ROADMAP_M35_M42.md).
+
+
+## THE UNFIXED philosophy alignment
+
+The governing relationship is documented in [UNFIXED_ALIGNMENT.md](strategy/UNFIXED_ALIGNMENT.md). In short: authored intent is distinct from perception; object identity is distinct from realisation; neutrality is not a midpoint; ambiguity is optional, not compulsory; uncertainty and disagreement are preserved; and the creator may explicitly author identity-breaking transformations. Reawarp must not infer personal identity from creative material.
+
+The next strategic stages are M35-A1 reliability/target-system acceptance, M36-A2 authorship and identity contracts, M36-A3 persistent review, M37-A2 contextual retrieval, then M38–M40. See the updated strategic roadmap for acceptance criteria.

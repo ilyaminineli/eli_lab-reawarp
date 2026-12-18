@@ -403,3 +403,8 @@ THE UNFIXED is a governing design reference for how Reawarp models creative iden
 ### Practical review questions
 
 For every new intelligence or evaluation feature ask: Whose definition of identity is represented? Which layer is measured, interpreted or authored? What context is missing? Which alternatives or disagreements are being hidden? Can the creator decline a label? Can they state that an invariant may intentionally be broken? Is the result reversible and attributable to the exact source revision?
+
+
+## Philosophy alignment
+
+See [THE UNFIXED × Reawarp — Philosophy Alignment](UNFIXED_ALIGNMENT.md) for the detailed cross-project interpretation and review checklist. THE UNFIXED informs authorship, epistemic humility, context and plural creative possibilities; it does not impose a gendered music aesthetic or a universal ambiguity requirement.
