@@ -277,3 +277,18 @@ The 14 December failing run #49420643061 collected 276 tests (275 passed, one st
 4. Record human listening reviews for M15, M18–M24 and M28–M33, prioritising phrase identity, attention/figure-ground, transitions/endings, sound-object layering, critical-listening usefulness and print suitability.
 5. Reconcile the detailed M27–M34 source/consumer/test/human-acceptance matrix against the current branch head.
 6. Audit the Qt worker teardown warnings under repeatable open/close/cancel scenarios; preserve ownership of worker and signal objects until completion and avoid callbacks into deleted widgets.
+
+ 
+## Philosophy alignment — THE UNFIXED (18 December 2026)
+
+Reawarp's creative-intelligence direction now explicitly adopts THE UNFIXED as a methodological reference. This does not imply a gendered or androgynous music aesthetic.
+
+- Keep creator-authored intent distinct from computed descriptors, listener perception and model inference.
+- Model material identity separately from its current sound realisation, role and presentation.
+- Treat neutrality as plural; do not assume a midpoint or default balanced style.
+- Permit clear/stable identity, ambiguity, fluidity, asymmetry, contrast, repetition and intentional identity-breaking as authored directions.
+- Preserve uncertainty, contextual limitations and conflicting observations.
+- Never infer the creator's personal identity or treat listener consensus as proof of intent.
+- Keep creative memory project-scoped and creator-controlled.
+
+The detailed principles and implications are recorded in [the Intelligent Creative Laboratory vision](strategy/INTELLIGENT_CREATIVE_LAB_VISION.md), [intelligence architecture](strategy/INTELLIGENCE_ARCHITECTURE.md) and [M35–M42 roadmap](strategy/ROADMAP_M35_M42.md).
