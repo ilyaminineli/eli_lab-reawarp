@@ -341,8 +341,6 @@ def test_index_directory_indexes_mixed_assets_and_project_stems(tmp_path, monkey
 def test_index_sample_corpus_preserves_bundled_and_iro_manifest_identity(
     tmp_path, monkeypatch
 ):
-    from reawarp.samples import iro as iro_module
-
     root = tmp_path / "samples"
     drums = root / "Drums"
     iro_folder = root / "Iro" / "sound-fx-211"
@@ -362,9 +360,11 @@ def test_index_sample_corpus_preserves_bundled_and_iro_manifest_identity(
         source_feature_index=9,
         metadata={"source_asset": "fixture", "transformation": "grain"},
     )
-    monkeypatch.setattr(iro_module, "load_iro_assets", lambda: [iro_record])
-
-    with SampleLibrary(":memory:", analyzer=_fake_analysis) as library:
+    with SampleLibrary(
+        ":memory:",
+        analyzer=_fake_analysis,
+        iro_asset_loader=lambda: [iro_record],
+    ) as library:
         report = library.index_sample_corpus(root)
         assert report["discovered"] == 2
         assert report["indexed"] == 2
