@@ -321,3 +321,18 @@ Full authored proposal context, approve/reject decisions and listening/review co
 ### M36-A3 Phrase Workbench integration
 
 The M36 review service is now connected to the existing Phrase Workbench. **FREEZE SELECTED** records explicit approval and executes the selected M28 candidate; **REJECT CANDIDATE** records rejection and rationale without changing the Score; **RESTORE BASE** appends a restoration event to the same approved review when an M36 lineage exists. The implementation reuses the current phrase candidate lifecycle and active project context. CI and desktop archive acceptance are pending.
+
+
+## M36-A3 acceptance — 18 December 2026
+
+M36-A3 is implemented and its configured CI gate passed on branch head 76e0ef89b6eb36b64ae06d6d2470e481a2172580 via [PR workflow #50323317442](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50323317442). Windows and Linux Python 3.10/3.11/3.12/3.14 each reported **293 passed**.
+
+Delivered:
+- Project-scoped approve/reject review persistence in ReawarpProject metadata under m36_review_log.
+- Phrase Workbench approval, rejection and restore integration.
+- Project Review History inspector with JSON export and explicit per-record deletion.
+- Asynchronous full project archive export, with archive reopen coverage.
+- Single-source provenance: the Score keeps M28 structural freeze/restore lineage; full M36 review data lives only in project metadata.
+- Instance-local M37 analyzer/provenance/IRO providers, eliminating process-wide monkeypatch interference with background corpus indexing.
+
+Manual desktop acceptance remains, along with M35-A1 target-Windows 30/180-second performance profiling and human listening. Next feature implementation: **M37-A2 — Contextual Material Retrieval UI**, using the deterministic descriptor baseline and exposing per-dimension evidence without treating similarity as identity or artistic quality.

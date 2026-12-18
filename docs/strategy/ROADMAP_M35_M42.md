@@ -468,7 +468,7 @@ M41 and M42 remain conditional deployment/research gates. None of these updates 
 
 The existing M36 proposal kernel now carries versioned `AuthoredIntent`, `IdentitySpec`, `RealisationSpec`, `ObservationRecord`, `InterpretationRecord` and `DecisionRecord` contracts. It distinguishes specified, unknown, declined and not-applicable values. Identity dimensions are work-specific and have explicit mutation permissions. Candidate validation rejects changes to `preserve` dimensions, records `may_break` as explicitly broken, reports unsupported dimension mappings as uncertain, and leaves authored data untouched by observations or interpretation.
 
-The proposal payload records the four-way identity delta, while applied records continue through the canonical Score metadata and Score JSON round-trip. The M36 test module covers these invariants and contextual provenance. **CI acceptance:** PR workflow [#50317799924](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50317799924) passed on branch head `7c7d8dd3640eaa78cb17158b36c2adba1d700a0e`: Windows regression and Linux Python 3.10/3.11/3.12/3.14 all passed; Python 3.12 reported 286 passing tests.
+The proposal payload records the four-way identity delta. Execution returns detached provenance; full proposals and decisions are persisted in project metadata by M36-A3, while the Score retains only M28 structural freeze/restore lineage. The M36 test module covers these invariants and contextual provenance. **CI acceptance:** PR workflow [#50317799924](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50317799924) passed on branch head `7c7d8dd3640eaa78cb17158b36c2adba1d700a0e`: Windows regression and Linux Python 3.10/3.11/3.12/3.14 all passed; Python 3.12 reported 286 passing tests.
 
 **Next:** finish regression/CI, then proceed to **M36-A3 — Persistent Review and Provenance**. M36-A3 must persist both accepted and rejected decisions with context, allow inspection/export/deletion, and verify full project-archive round-trip. Do not add a global taste/creator profile, and do not start M37-A2 retrieval UI until the M36 project-history boundary is clear.
 
@@ -482,13 +482,13 @@ Proceed to M36-A3. Do not claim its project-history UI, rejected-decision persis
 
 ## 19. M36-A3 — Persistent Review and Provenance: implementation checkpoint
 
-**Status:** project-scoped review store service and archive tests implemented; CI and UI acceptance pending.
+**Status:** project-scoped review store, Phrase Workbench approval/rejection/restore wiring, History inspector and archive export implemented; configured CI passed. Manual desktop review remains.
 
 The first A3 slice stores approve/reject decisions, proposal/identity context, validation, caller-supplied listening context and optional execution lineage under `ReawarpProject.metadata["m36_review_log"]`. It uses the existing `project.json` metadata channel and does not mutate the canonical Score or its fingerprint. The service provides list/get/export/delete and links execution to an exact approved review. Duplicate identical decisions are idempotent; stale revisions, mismatched execution and unsupported log schemas are rejected.
 
 Tests cover full project export/reopen, accepted and rejected decisions, execution provenance, Score/project fingerprint stability, detached exports and explicit deletion. Current CI must pass before this slice is considered verified.
 
-**Remaining A3 work:** desktop Workbench/UI integration, explicit save feedback, user-facing inspect/export/delete controls, and end-to-end reopen tests through the actual desktop workflow. Only after these gates should M37-A2 contextual retrieval UI begin.
+**Remaining A3 acceptance:** manual desktop review of the Workbench and History dialog on target Windows. Automated Qt tests cover the review inspector, JSON export, confirmed deletion, project archive export and reopen. The next feature milestone is M37-A2 contextual retrieval UI, while the separate M35-A1 target-machine/listening gates remain open.
 
 
 ### M36-A3 persistence boundary correction
@@ -501,3 +501,20 @@ Full M36 proposal and decision records are now owned solely by `ReawarpProject.m
 The Phrase Workbench now records explicit rejection through `REJECT CANDIDATE`. `FREEZE SELECTED` is the M36 approval + M28 apply path, and `RESTORE BASE` appends restoration provenance to the same approved review lineage. No new workspace, candidate database or Score-level review log is introduced. Context includes the selected audition mode and whether a comparison render was present; it does not claim a level-matched listening outcome unless the workflow can verify it.
 
 New UI regression: `tests/test_m36_review_workbench_ui.py`. Branch-head regression, end-to-end desktop render/save/reopen, and visible review export/delete inspector are still open.
+
+
+## 20. M36-A3 acceptance and M37-A2 handoff — 18 December 2026
+
+M36-A3's project-scoped review store and UI integration have passed the configured branch-head matrix. PR workflow [#50323317442](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50323317442) passed Windows regression and Linux Python 3.10/3.11/3.12/3.14, each reporting 293 passed tests. It also completed the configured M25 archive/export/reopen, DSP, routing, IRO/catalog, CLI and desktop smoke steps.
+
+The new project Review History dialog provides inspection, JSON export, explicit per-review deletion and background Reawarp project archive export. A round-trip regression reopens the resulting archive and confirms that deleted history remains deleted. Manual desktop acceptance on the target Windows environment is still recommended.
+
+### M37-A1 reliability correction
+
+SampleLibrary now accepts instance-local analyzer, provenance-provider and IRO-manifest-loader dependencies. M37 tests use these injections instead of monkeypatching module-wide functions that can also be observed by a concurrently running MainWindow corpus-index worker. This removes the race behind the Windows-only bundled-file call-counter failures without weakening descriptor-cache assertions or archive validation.
+
+### M37-A2 — next implementation slice
+
+Expose descriptor retrieval evidence in the existing Library UI: show why a material was retrieved (per-dimension differences, reference asset and descriptor-method provenance), keep creator tags separate from computed features, and make clear that descriptor proximity is not artistic quality or identity. Complete mixed-folder/bundled/IRO acceptance before evaluating optional local embeddings.
+
+M35-A1's 30/180-second target-Windows profiling and M27–M34 listening acceptance remain separate external gates; their status is not changed by M36 CI.

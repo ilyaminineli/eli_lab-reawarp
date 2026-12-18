@@ -19,8 +19,9 @@ This slice wraps the existing M28 phrase candidate generator and immutable Score
 - No LLM, embedding model, external network or new runtime dependency.
 - The canonical Score remains authoritative; phrase spans remain references into it.
 - Existing source assets and dry stems are not rewritten.
-- UI integration and full archive round-trip are follow-up slices.
-- A rejection is retained in the returned decision record; persistence of rejected records into the project experiment log needs a caller-owned save action and is not yet wired into the UI.
+- Phrase Workbench approval/rejection and a project Review History dialog are now wired through M36ReviewStore.
+- Full decision context lives in ReawarpProject metadata under m36_review_log; a Reawarp project archive export persists it to disk.
+- The Score retains M28 structural freeze/restore data and a lightweight proposal reference only.
 
 ## Verification
 
@@ -76,11 +77,9 @@ The M36 fingerprint now removes volatile `performance` and `render_provenance` m
 
 ### Remaining M36-A2/A3 work
 
-- Run the branch-head regression matrix and fix any failures.
-- Add a focused Library/Workbench/UI presentation for authored intent and identity deltas without exposing unnecessary internal parameters.
-- Ensure reject decisions can be persisted through an explicit project save action (M36-A3); they are not yet written to project history automatically.
-- Complete full project archive export/reopen coverage for applied and rejected experiments, including context and observation references.
-- Add user-facing inspect/export/delete controls for project-scoped review records.
+- The typed authored-context API and identity validation are implemented; a dedicated creator-facing editor for composing AuthoredIntent and IdentitySpec directly in Phrase Workbench remains a usability follow-on.
+- Manual desktop review of the approval/rejection, History inspector and archive-export workflow remains desirable in addition to the automated offscreen Qt tests.
+- M35-A1 target-Windows profiling and human-listening gates remain separate from M36 completion.
 
 
 ### M36-A2 CI acceptance — 18 December 2026
@@ -95,7 +94,7 @@ Branch-head PR workflow [#50317799924](https://github.com/ilyaminineli/eli_lab-r
 
 ## M36-A3 implementation checkpoint — project-scoped review store
 
-**Status:** persistence service and regression coverage implemented; branch-head CI and user-facing integration pending.
+**Status:** project-scoped persistence, Phrase Workbench integration, Review History inspector and archive export implemented; configured CI passed on 18 December 2026. Manual desktop acceptance remains.
 
 `src/reawarp/composition/m36_reviews.py` adds `M36ReviewStore`. Review records are kept under `project.metadata["m36_review_log"]`, which the existing project archive already serializes in `project.json`. The musical Score remains unchanged when a review is recorded, linked, listed, exported or deleted; this avoids invalidating phrase candidates just because a review note changed.
 
@@ -110,7 +109,7 @@ Repeated identical record requests are idempotent. Unknown log schema versions, 
 
 `tests/test_m36_review_store.py` covers approve/reject persistence, execution linking, project export/reopen, Score and project-fingerprint immutability, detached exports, explicit deletion, stale decisions and unsupported schema versions.
 
-**Still open for M36-A3:** run the current regression matrix, add UI entry points for inspect/export/delete, test the full desktop save/reopen workflow, and make deletion/export visible and predictable to the creator. The service does not silently auto-save the project; the owning UI/workflow must save/export the project after a review action.
+**M36-A3 implementation now delivered:** review inspection, JSON export, explicit per-record deletion, and asynchronous Reawarp project archive export are available from the existing Stem Matrix. The archive reopens with review metadata intact. The UI makes clear that deleting a review changes the in-memory project until a new project archive is exported.
 
 
 ### Persistence boundary correction — M36-A3
@@ -139,3 +138,28 @@ The existing `FREEZE SELECTED` action is now the explicit approval path: create 
 The UI's audition context and whether a comparison render is present are saved as context metadata. The system does not infer that a listening comparison was level-matched or completed merely because a review was recorded.
 
 A focused offscreen test is added at `tests/test_m36_review_workbench_ui.py`. Full branch-head CI and end-to-end desktop save/reopen acceptance remain the gate.
+
+
+## M36-A3 acceptance checkpoint — 18 December 2026
+
+**Automated implementation gate: passed.** Current branch head 76e0ef89b6eb36b64ae06d6d2470e481a2172580 passed PR workflow [#50323317442](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50323317442).
+
+| Job | Result |
+|---|---|
+| Windows regression | Passed — 293 tests |
+| Linux Python 3.10 | Passed — 293 tests |
+| Linux Python 3.11 | Passed — 293 tests |
+| Linux Python 3.12 | Passed — 293 tests |
+| Linux Python 3.14 | Passed — 293 tests |
+
+The configured run also completed package compilation, IRO/catalog and phrase-grammar checks, DSP/listening artifact smoke steps, M25 archive/export/reopen, routing and desktop/CLI entry-point checks.
+
+### M37 analyzer-isolation correction
+
+The same verified head adds instance-local dependency injection to SampleLibrary for the audio analyzer, provenance provider and IRO manifest loader. This prevents a test or optional analysis provider from replacing module-level functions used concurrently by the desktop's bundled-corpus indexer. M37 regression tests now pass injected dependencies to each in-memory library instance rather than monkeypatching process-wide functions.
+
+### Remaining acceptance
+
+- A manual desktop session is still needed to review the new Workbench and History dialog interactions on the target Windows environment.
+- M35-A1 target-Windows 30/180-second performance profiling and the existing matched-level listening work remain open; CI smoke does not close those gates.
+- A more dedicated creator-facing editor for entering AuthoredIntent/IdentitySpec in the Workbench remains a usability follow-on; the versioned API and validation are implemented.
