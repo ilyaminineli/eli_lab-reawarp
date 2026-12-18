@@ -11,11 +11,21 @@ from __future__ import annotations
 import csv
 import hashlib
 import json
+import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Iterable, Mapping
 
-IRO_ROOT = Path(__file__).resolve().parents[3] / "samples" / "Iro"
+def _resolve_iro_root(environ: Mapping[str, str] | None = None) -> Path:
+    """Resolve the local IRO payload root from an optional environment override."""
+    environment = os.environ if environ is None else environ
+    override = str(environment.get("REAWARP_IRO_ROOT", "")).strip()
+    if override:
+        return Path(override).expanduser().resolve()
+    return Path(__file__).resolve().parents[3] / "samples" / "Iro"
+
+
+IRO_ROOT = _resolve_iro_root()
 DRUM_PACK = IRO_ROOT / "experimental-drum-kit-211"
 SOUND_FX_PACK = IRO_ROOT / "sound-fx-211"
 SOUND_LAB_PACK = IRO_ROOT / "sound-lab-211"

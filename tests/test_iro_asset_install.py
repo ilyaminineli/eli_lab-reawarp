@@ -175,3 +175,19 @@ def test_path_traversal_is_rejected(tmp_path):
 
     assert report["summary"]["unsafe_source_path"] == 1
     assert report["error_count"] == 1
+
+
+def test_iro_root_environment_override_controls_all_manifest_loaders(tmp_path):
+    from reawarp.samples.iro import _resolve_iro_root
+
+    custom_root = tmp_path / "managed" / "iro-assets"
+    resolved = _resolve_iro_root({"REAWARP_IRO_ROOT": str(custom_root)})
+    assert resolved == custom_root.resolve()
+
+
+def test_iro_root_defaults_to_repository_sample_location_when_unset():
+    from reawarp.samples.iro import _resolve_iro_root
+
+    resolved = _resolve_iro_root({})
+    assert resolved.name == "Iro"
+    assert resolved.parent.name == "samples"

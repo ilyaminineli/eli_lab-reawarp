@@ -4,6 +4,14 @@
 
 Reawarp tracks the IRO pack manifests and metadata, but the corresponding WAV payloads are not all present in a clean repository checkout. The repository-wide `*.wav` ignore rule is retained: installing large sample libraries must not silently alter the repository or upload private/local material.
 
+All IRO loaders use the same root. By default it is the checkout's `samples/Iro` directory. To keep large assets outside the Git checkout, set `REAWARP_IRO_ROOT` to a dedicated local folder before launching both the installer and Reawarp:
+
+```powershell
+$env:REAWARP_IRO_ROOT = "D:\Reawarp-IRO"
+```
+
+This setting is read by the IRO module when the process starts. Use the same environment setting for indexing, verification and the desktop application.
+
 The installer copies from a user-supplied local directory. It does not download assets, fetch an external URL, generate substitute audio, rewrite manifests, or overwrite an existing WAV.
 
 ## Expected source layout
@@ -44,7 +52,7 @@ A single pack can be selected by repeating `--pack`:
 python scripts/install_iro_assets.py --source-root "D:\IRO-Payloads" --pack experimental-drum-kit-211 --install --report output/iro-drum-install.json
 ```
 
-Other pack names are `sound-fx-211`, `sound-lab-211` and `entities`. The default destination is the repository's `samples/Iro` directory. `--destination-root` can be used for a separate test fixture or managed local asset root.
+Other pack names are `sound-fx-211`, `sound-lab-211` and `entities`. The destination is the active `IRO_ROOT`: the repository's `samples/Iro` directory by default, or the folder configured through `REAWARP_IRO_ROOT`.
 
 ## Integrity and overwrite rules
 

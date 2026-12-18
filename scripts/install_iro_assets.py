@@ -258,12 +258,6 @@ def main() -> int:
         help="local directory containing the four IRO pack folders",
     )
     parser.add_argument(
-        "--destination-root",
-        type=Path,
-        default=IRO_ROOT,
-        help=f"IRO install root (default: {IRO_ROOT})",
-    )
-    parser.add_argument(
         "--pack",
         action="append",
         choices=sorted(PACK_LAYOUTS),
@@ -288,7 +282,7 @@ def main() -> int:
     report = install_iro_assets(
         assets,
         source_root=args.source_root,
-        destination_root=args.destination_root,
+        destination_root=IRO_ROOT,
         apply=args.install,
     )
     encoded = json.dumps(report, ensure_ascii=False, indent=2)
