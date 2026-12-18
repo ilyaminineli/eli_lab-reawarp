@@ -316,3 +316,8 @@ The first M36-A3 service slice is implemented in `src/reawarp/composition/m36_re
 ### M36-A3 persistence boundary
 
 Full authored proposal context, approve/reject decisions and listening/review context have one canonical owner: `ReawarpProject.metadata["m36_review_log"]`. The Score retains only M28's structural phrase freeze/restore data. M36 execution returns detached provenance and does not duplicate human review history into Score metadata. This preserves Score fingerprint stability and makes per-review deletion meaningful.
+
+
+### M36-A3 Phrase Workbench integration
+
+The M36 review service is now connected to the existing Phrase Workbench. **FREEZE SELECTED** records explicit approval and executes the selected M28 candidate; **REJECT CANDIDATE** records rejection and rationale without changing the Score; **RESTORE BASE** appends a restoration event to the same approved review when an M36 lineage exists. The implementation reuses the current phrase candidate lifecycle and active project context. CI and desktop archive acceptance are pending.
