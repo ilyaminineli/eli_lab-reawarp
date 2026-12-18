@@ -9,7 +9,7 @@ import sqlite3
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Iterable
+from typing import Any, Callable, Iterable
 
 from reawarp.library.features import (
     SUPPORTED_AUDIO_SUFFIXES,
@@ -178,7 +178,20 @@ class LibraryAsset:
 class SampleLibrary:
     """Index audio assets in SQLite and search them by text or audio similarity."""
 
-    def __init__(self, database: str | Path | None = None) -> None:
+    def __init__(
+        self,
+        database: str | Path | None = None,
+        *,
+        analyzer: Callable[[Path], Any] | None = None,
+    ) -> None:
+        """Create a library with an optional instance-local audio analyzer.
+
+        The default remains the deterministic production analyzer. Injecting
+        an analyzer is useful for isolated tests and optional analysis providers;
+        it must not replace the process-wide module function used by unrelated
+        library instances.
+        """
+        self._analyze_audio_file = analyzer or analyze_audio_file
         selected = str(
             database if database is not None else default_database_path())
         if selected != ":memory:":
@@ -405,7 +418,7 @@ class SampleLibrary:
             features = json.loads(prior["feature_json"])
             duration = float(prior["duration_seconds"])
         else:
-            source_info, descriptors = analyze_audio_file(source)
+            source_info, descriptors = self._analyze_audio_file(source)
             source_rate = int(source_info["source_sample_rate"])
             channels = int(source_info["channels"])
             analysis_rate = int(source_info["analysis_sample_rate"])
