@@ -304,7 +304,7 @@ main{{max-width:1480px;margin:0 auto;padding:30px 22px 64px}}h1{{font-size:clamp
 @media(max-width:640px){{main{{padding:22px 12px 40px}}.family-metrics{{grid-template-columns:1fr}}.sample-head{{align-items:flex-start}}}}
 </style></head><body><main>
 <header class="hero">
-<div class="eyebrow">ELI LAB · REAWARP / 再変形 · CHEM-03</div>
+<div class="eyebrow">eli_lab · REAWARP / 再変形 · CHEM-03</div>
 <h1>Break Family Audition Matrix</h1>
 <p>One fixed analysis profile across the selected source recordings. Six level-matched listens per source, with fragment maps and source lineage one click away.</p>
 <div class="meta">{len(sources)} selected · {sum(item['status'] == 'rendered' for item in sources)} rendered · {html.escape(selection_text)} · root seed {html.escape(str(selection['seed']))}</div>

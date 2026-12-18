@@ -214,7 +214,7 @@ table{width:100%;border-collapse:collapse;font-size:12px}th,td{text-align:left;p
 <body>
 <main>
 <header class="hero">
-<div class="eyebrow">ELI LAB · REAWARP / 再変形 · CHEM-03</div>
+<div class="eyebrow">eli_lab · REAWARP / 再変形 · CHEM-03</div>
 <h1>Source Break Listening Lab</h1>
 <p class="subtle">One source break. Six level-matched listens. Trace every fragment and handoff back to its original frames, then record what actually works.</p>
 <div class="meta" id="lab-meta"></div>

@@ -19,7 +19,7 @@ This document records verified repository facts, interpretations and accepted st
 4. **Correct the M27 status description.** The Generator intent editor is connected to the actual MainWindow generation, project metadata and load/restore paths. The remaining M27 boundary is the distinction between generation-level `GenerationConfig` mutation and scheduled event/pattern/phrase/section-local mutation. The latter is not delivered by the current adapter.
 5. **Keep deterministic material analysis first.** Reuse `library/features.py` and `library/store.py`; do not install a learned embedding model until it beats the existing transparent retrieval baseline on a curated Reawarp evaluation set.
 6. **Make M36 a minimal phrase-level proposal-to-audition-to-decision slice.** Reuse M28 candidates and M32 context/audition services. Build only the validation, revision and approval transaction needed to make that workflow safe.
-7. **Make M40 an offline Score-to-visual-form study.** Map frozen phrase/section/attention relationships to a small visual scene plan. Do not begin with live FFT-reactive visuals, video diffusion, a general NLE or a replacement for ELI LAB AVTranslator.
+7. **Make M40 an offline Score-to-visual-form study.** Map frozen phrase/section/attention relationships to a small visual scene plan. Do not begin with live FFT-reactive visuals, video diffusion, a general NLE or a replacement for eli_lab AVTranslator.
 8. **Treat rejected work as valuable history, not as a permanent user profile.** Store explicit experiment context and human decisions, with opt-out, archive/export and deletion/retention controls.
 
 ## 2. Repository snapshot and scope

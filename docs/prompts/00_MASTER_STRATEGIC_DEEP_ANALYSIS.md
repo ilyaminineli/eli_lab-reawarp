@@ -1,6 +1,6 @@
 # 00 — Master strategic deep analysis
 
-You are conducting a deep strategic and technical analysis of ELI LAB Reawarp.
+You are conducting a deep strategic and technical analysis of eli_lab Reawarp.
 
 Repository: https://github.com/ilyaminineli/eli_lab-reawarp
 Strategy documents:

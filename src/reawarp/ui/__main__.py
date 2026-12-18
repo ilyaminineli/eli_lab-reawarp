@@ -12,7 +12,7 @@ from reawarp.ui.main_window import MainWindow
 def main() -> int:
     app = QApplication(sys.argv)
     app.setApplicationName("Reawarp")
-    app.setOrganizationName("ELI LAB")
+    app.setOrganizationName("eli_lab")
     window = MainWindow()
     # Closing Reawarp must always terminate the Qt event loop, even with a tray available.
     app.setQuitOnLastWindowClosed(True)

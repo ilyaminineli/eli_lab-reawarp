@@ -9,7 +9,7 @@ description = "Deterministic mathematical IDM composition, break transformation,
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
-authors = [{ name = "ELI LAB" }]
+authors = [{ name = "eli_lab" }]
 dependencies = ["numpy>=1.24"]
 
 [project.optional-dependencies]
