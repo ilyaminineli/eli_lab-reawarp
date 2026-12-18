@@ -74,7 +74,7 @@ def render_sidechain_case(
         lambda: render_fx_routing(stems, sample_rate, routing)
     )
     processed, metadata = rendered
-    summary = metadata["sidechains"][0]
+    summary = metadata["sidechain_summaries"][0]
     if summary.get("bypassed"):
         raise RuntimeError("M24.5 benchmark sidechain unexpectedly bypassed")
     if float(summary["max_reduction_db"]) <= 0.0:
