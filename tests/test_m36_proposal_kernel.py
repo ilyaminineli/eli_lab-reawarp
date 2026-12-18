@@ -397,6 +397,7 @@ def test_authored_contract_records_round_trip_without_collapsing_states():
     realisation = RealisationSpec(
         realisation_id="realisation-roundtrip",
         subject_ref="motif-1",
+        role="target",
         method=AuthoredValue.specified("granular resynthesis"),
         provider=AuthoredValue.declined(),
         parameters={"grain_ms": 35},
@@ -469,3 +470,15 @@ def test_proposal_decision_records_who_made_the_decision():
     )
     assert decision.decided_by == "creator"
     assert decision.to_dict()["decided_by"] == "creator"
+
+
+def test_realisation_role_is_validated_as_current_target_or_reference():
+    from reawarp.composition.m36_proposals import AuthoredValue, RealisationSpec
+
+    with pytest.raises(ValueError, match="current, target or reference"):
+        RealisationSpec(
+            realisation_id="invalid-role",
+            subject_ref="motif-1",
+            role="guess",
+            method=AuthoredValue.specified("sample playback"),
+        )
