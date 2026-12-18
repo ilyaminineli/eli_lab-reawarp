@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QDialog,
     QFileDialog,
@@ -88,7 +89,7 @@ class M36ReviewHistoryDialog(QDialog):
             item = QListWidgetItem(
                 f"{status} · {phrase_id} · {operation}{suffix}"
             )
-            item.setData(256, record["review_id"])
+            item.setData(Qt.ItemDataRole.UserRole, record["review_id"])
             self.review_list.addItem(item)
             if record["review_id"] == selected_id:
                 self.review_list.setCurrentItem(item)
@@ -107,7 +108,7 @@ class M36ReviewHistoryDialog(QDialog):
             self.details.clear()
             self.delete_button.setEnabled(False)
             return
-        review_id = str(item.data(256))
+        review_id = str(item.data(Qt.ItemDataRole.UserRole))
         record = self.store.get_review(self.project, review_id)
         if record is None:
             self.details.setPlainText("This review record is no longer available.")
