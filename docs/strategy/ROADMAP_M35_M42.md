@@ -489,3 +489,8 @@ The first A3 slice stores approve/reject decisions, proposal/identity context, v
 Tests cover full project export/reopen, accepted and rejected decisions, execution provenance, Score/project fingerprint stability, detached exports and explicit deletion. Current CI must pass before this slice is considered verified.
 
 **Remaining A3 work:** desktop Workbench/UI integration, explicit save feedback, user-facing inspect/export/delete controls, and end-to-end reopen tests through the actual desktop workflow. Only after these gates should M37-A2 contextual retrieval UI begin.
+
+
+### M36-A3 persistence boundary correction
+
+Full M36 proposal and decision records are now owned solely by `ReawarpProject.metadata["m36_review_log"]`. `CreativeProposalService.apply/restore` return provenance but no longer append the full review to Score metadata. The Score retains only M28 structural phrase freeze/restore lineage. This is required so review deletion does not leave a duplicate full record in Score metadata and review edits do not invalidate musical candidates.
