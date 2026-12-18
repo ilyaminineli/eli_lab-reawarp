@@ -304,6 +304,7 @@ class LibraryPage(QWidget):
         if catalog:
             self.results.setCurrentIndex(0)
         else:
+            self.evidence_panel.setPlainText("No bundled samples match this filter.")
             self.preview.set_audio(None)
 
     def _search_iro(self) -> None:
@@ -361,6 +362,7 @@ class LibraryPage(QWidget):
         if catalog:
             self.results.setCurrentIndex(0)
         else:
+            self.evidence_panel.setPlainText("No IRO manifest entries match this filter.")
             self.preview.set_audio(None)
 
     def _verify_iro(self) -> None:
@@ -812,6 +814,9 @@ class LibraryPage(QWidget):
                 with SampleLibrary() as library:
                     asset = library.get_asset(str(asset_id))
             if asset is None:
+                self.evidence_panel.setPlainText(
+                    "The indexed asset is no longer available in the library database."
+                )
                 return
             detail_lines = [
                 f"{asset.file_name} · {asset.asset_type}",
@@ -825,4 +830,7 @@ class LibraryPage(QWidget):
                 asset.analysis_sample_rate,
             )
         except Exception as exc:
+            self.evidence_panel.setPlainText(
+                "Descriptor evidence could not be loaded for this asset."
+            )
             self.details.setText(f"Preview failed: {exc}")
