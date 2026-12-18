@@ -126,3 +126,16 @@ The current contract is:
 - Explicit deletion removes the only current durable full review record; legacy `m36_experiment_log` values from earlier builds remain legacy data and are not silently rewritten.
 
 This keeps review history project-scoped and deletable without changing the musical Score or its fingerprint.
+
+
+### Phrase Workbench integration — M36-A3
+
+The current Phrase Workbench now exposes an explicit `REJECT CANDIDATE` action. It records the selected M28 candidate and creator rationale in the active project's M36 review log without changing Score.
+
+The existing `FREEZE SELECTED` action is now the explicit approval path: create an M36 proposal around the selected M28 candidate, validate it against the current Score, record the creator's approval, execute the bounded phrase operation, link the execution to the review, and render the returned Score through the existing project path. It does not create a parallel candidate store or bypass M28.
+
+`RESTORE BASE` uses M36 restoration provenance. Where the freeze has an M36 proposal reference, restoration is appended to the same review's execution history rather than replacing the approval or applied result.
+
+The UI's audition context and whether a comparison render is present are saved as context metadata. The system does not infer that a listening comparison was level-matched or completed merely because a review was recorded.
+
+A focused offscreen test is added at `tests/test_m36_review_workbench_ui.py`. Full branch-head CI and end-to-end desktop save/reopen acceptance remain the gate.
