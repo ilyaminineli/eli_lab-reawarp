@@ -299,3 +299,10 @@ The detailed principles and implications are recorded in [the Intelligent Creati
 The governing relationship is documented in [UNFIXED_ALIGNMENT.md](strategy/UNFIXED_ALIGNMENT.md). In short: authored intent is distinct from perception; object identity is distinct from realisation; neutrality is not a midpoint; ambiguity is optional, not compulsory; uncertainty and disagreement are preserved; and the creator may explicitly author identity-breaking transformations. Reawarp must not infer personal identity from creative material.
 
 The next strategic stages are M35-A1 reliability/target-system acceptance, M36-A2 authorship and identity contracts, M36-A3 persistent review, M37-A2 contextual retrieval, then M38–M40. See the updated strategic roadmap for acceptance criteria.
+
+
+## M36-A2 progress — 18 December 2026
+
+The first authored-context implementation is committed on the strategy branch. It introduces explicit intent, work-specific identity permissions, sound realisation, contextual observation, sourced interpretation and decision authorship contracts. Unknown, declined and not-applicable are distinct states. Identity changes are classified as changed, preserved, uncertain or explicitly broken; a change to a creator-marked invariant is rejected. See [M36 Proposal Kernel](strategy/M36_PROPOSAL_KERNEL.md) and [THE UNFIXED alignment](strategy/UNFIXED_ALIGNMENT.md).
+
+Automated acceptance is pending for this implementation. M36-A3 remains responsible for complete project archive persistence—including rejected experiments—and user-facing inspect/export/delete controls.
