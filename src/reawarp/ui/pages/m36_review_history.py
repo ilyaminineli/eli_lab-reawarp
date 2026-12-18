@@ -24,9 +24,6 @@ from PySide6.QtWidgets import (
 from reawarp.composition.m36_reviews import M36ReviewStore
 
 
-
-
-
 class _ArchiveExportSignals(QObject):
     finished = Signal(str)
     failed = Signal(str)
@@ -67,7 +64,7 @@ class M36ReviewHistoryDialog(QDialog):
         root.addWidget(heading)
         self.status = QLabel(
             "Reviews are stored in this project's metadata. Deletion changes the "
-            "current in-memory project; export the project to persist that change."
+            "current in-memory project; export a project archive to persist that change."
         )
         self.status.setWordWrap(True)
         self.status.setObjectName("muted")
@@ -241,7 +238,7 @@ class M36ReviewHistoryDialog(QDialog):
         item = self.review_list.currentItem()
         if item is None:
             return
-        review_id = str(item.data(256))
+        review_id = str(item.data(Qt.ItemDataRole.UserRole))
         record = self.store.get_review(self.project, review_id)
         if record is None:
             self._refresh()
