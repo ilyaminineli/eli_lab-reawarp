@@ -44,7 +44,7 @@ The existing proposal module now exposes versioned, JSON-round-trippable records
 - `AuthoredValue`: `specified`, `unknown`, `declined`, and `not_applicable` are distinct states. Non-specified states cannot carry a guessed value.
 - `AuthoredIntent`: creator-authored purpose, context, desired effects and named constraints.
 - `IdentitySpec` / `IdentityDimension`: project-specific dimensions with independent `preserve`, `may_vary`, `optional`, `may_break` or `unspecified` permission.
-- `RealisationSpec`: source/provider/method/parameter information, kept separate from identity.
+- `RealisationSpec`: source/provider/method/parameter information plus an explicit `current`, `target` or `reference` role, kept separate from identity.
 - `ObservationRecord`: source revision, method, findings, context, uncertainty, limitations, observer and time.
 - `InterpretationRecord`: a sourced interpretation linked to attached observations, with author kind, alternatives and limitations.
 - `DecisionRecord`: the existing explicit approve/reject transaction record, now also carrying `decided_by`.
