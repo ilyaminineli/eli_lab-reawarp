@@ -6,7 +6,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 from fractions import Fraction
 
-from PySide6.QtCore import QEventLoop
+from PySide6.QtCore import QEventLoop, QTimer
 from PySide6.QtWidgets import QApplication, QFileDialog, QMessageBox
 
 from reawarp.composition.m36_proposals import (
@@ -105,12 +105,10 @@ def test_review_history_dialog_lists_exports_and_deletes_project_review(
         "getExistingDirectory",
         lambda *_args, **_kwargs: str(tmp_path),
     )
-    dialog._export_archive()
-    worker = dialog._archive_worker
-    assert worker is not None
     loop = QEventLoop()
-    worker.signals.finished.connect(lambda *_args: loop.quit())
-    worker.signals.failed.connect(lambda *_args: loop.quit())
+    dialog.archiveExportFinished.connect(lambda *_args: loop.quit())
+    dialog.archiveExportFailed.connect(lambda *_args: loop.quit())
+    QTimer.singleShot(0, dialog._export_archive)
     loop.exec()
 
     archives = list(tmp_path.glob("*_Reawarp_Project*"))
