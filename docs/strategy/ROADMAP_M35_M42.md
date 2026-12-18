@@ -669,3 +669,25 @@ For the target Windows run use:
 python scripts/benchmark_m25.py --durations 30 180 --sample-rate 48000 --output output/m25-target-windows.json
 ```
 Add the optional resource flags after agreeing target-device limits. Keep the generated JSON report as the M14/M25 acceptance artifact. M35-A1 remains open for those 30/180-second results, M24.5/M24.6 profiling, Pyo audition, manual worker lifecycle checks and M27–M34 human listening.
+
+
+## 23. M35-A1 — M24.5 / M24.6 long-run profiling tooling
+
+Two target-machine runners now accompany the M25 archive benchmark.
+
+- **M24.5:** `scripts/benchmark_m24_5_sidechain.py` runs the real offline FX routing sidechain path on deterministic kick/ambience stems. It verifies positive gain reduction, immutable detector source, changed target and finite output. It records processing RTF, peak RSS and route diagnostics.
+- **M24.6:** `scripts/benchmark_m24_6_feedback_network.py` accepts several durations, configurable bounded tail, optional RSS/processing-time budgets, and records stability/tail diagnostics and processing RTF.
+- **Shared budget helper:** `scripts/_common.py::resource_budget_violations` is shared by M25/M24.5/M24.6; an optional wall limit is evaluated independently for each duration, and RSS is measured over the process run.
+
+**CI:** [push #50330686614](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50330686614) and [PR #50330696854](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50330696854) passed. All five jobs report **310 passed** (Windows plus Linux Python 3.10–3.14). No Qt shutdown warning or crash diagnostics appeared in push logs.
+
+### Target-Windows acceptance commands
+
+```powershell
+python scripts/benchmark_m24_5_sidechain.py --durations 30 180 --sample-rate 48000 --output output/m24-5-target-windows.json
+python scripts/benchmark_m24_6_feedback_network.py --durations 30 180 --sample-rate 48000 --max-tail-seconds 6 --output output/m24-6-target-windows.json
+```
+
+The M24.6 command profiles the normal 6-second bounded tail; use another cap only when testing a deliberately different tail policy. Append `--max-rss-gb` and `--max-wall-seconds` after agreeing target hardware budgets. No arbitrary threshold is bundled into the defaults.
+
+These scripts make M24.5/M24.6 target testing reproducible but do not mark either processor accepted. M35-A1 is open until actual target-Windows reports and matched-level Pyo/listening records are attached.

@@ -191,3 +191,25 @@ The unit tests cover per-duration wall budgets, RSS over-budget, unavailable RSS
 **Branch-head CI:** [push #50329101113](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50329101113) — success. Windows and Linux Python 3.10/3.11/3.12/3.14 each reported **306 passed**. Windows M25 archive/export/reopen and CLI/benchmark smoke checks also passed. Its 5-second M25 result is not a substitute for target-hardware long-run evidence.
 
 **Still required to close M35-A1:** execute the documented 30/180-second M25 profile on the actual target Windows device with agreed limits; profile M24.5/M24.6 at long durations; capture Pyo listening notes; manually test cancellation, restart, project switch and shutdown during active work; complete the M27–M34 listening/acceptance matrix.
+
+
+## 12. M35-A1 — M24.5 / M24.6 target profiling tooling verified — 18 December 2026
+
+The resource-budget helper was extracted to `scripts/_common.py` and is shared by M25, M24.5 and M24.6.
+
+- `scripts/benchmark_m24_5_sidechain.py` now profiles the actual offline FX routing sidechain path over multiple durations, verifies target reduction and source immutability, and records processing RTF, RSS and route diagnostics.
+- `scripts/benchmark_m24_6_feedback_network.py` now profiles multiple durations, verifies finite output and the feedback stability margin, supports a configurable bounded tail, and records processing RTF, RSS and tail diagnostics.
+- Both accept optional process peak-RSS and per-duration processing-wall budgets. With no limits they record measurements only; with limits they write violations to JSON and exit non-zero.
+
+**CI:** push [#50330686614](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50330686614) and PR [#50330696854](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50330696854) both passed on `3daea8e16d0d91c9349bd930a6fc0e4ca27e0634`. Windows and Python 3.10/3.11/3.12/3.14 each report **310 passed**. The tests execute a short M24.5 sidechain route and a short M24.6 bounded feedback render; these are regression fixtures, not 30/180-second acceptance.
+
+**Target Windows runs:**
+
+```powershell
+python scripts/benchmark_m24_5_sidechain.py --durations 30 180 --sample-rate 48000 --output output/m24-5-target-windows.json
+python scripts/benchmark_m24_6_feedback_network.py --durations 30 180 --sample-rate 48000 --max-tail-seconds 6 --output output/m24-6-target-windows.json
+```
+
+Add `--max-rss-gb` and `--max-wall-seconds` only after agreeing hardware-specific budgets. The M24.6 command uses a 6-second tail cap to exercise the processor's normal bounded tail; the script's short-CI default remains 0.15 seconds.
+
+M35-A1 remains open until the actual Windows 30/180-second reports, matched-level listening, Pyo route audition and manual worker lifecycle acceptance are recorded.

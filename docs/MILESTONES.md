@@ -433,3 +433,49 @@ python scripts/benchmark_m25.py --durations 30 180 --sample-rate 48000 --output 
 Add `--max-rss-gb` and `--max-wall-seconds` once the memory and per-duration round-trip budgets have been agreed. The report records the actual environment, peak memory, generation/export/reopen times and RTF values. Keep the JSON report as the M14/M25 acceptance artifact.
 
 **M35-A1 remains open:** this tooling and CI verification do not replace target-Windows 30/180-second results, M24.5/M24.6 long-run profiles, matched-level Pyo audition, manual close/cancel/restart/project-switch checks, or M27–M34 human listening acceptance.
+
+
+## M35-A1 — M24.5 / M24.6 long-duration DSP profiling runners — 18 December 2026
+
+The target-Windows profiling path now covers M25 archive durability, M24.5 sidechain routing and M24.6 feedback-network processing with a shared budget helper.
+
+### M24.5 — sidechain envelope routing
+
+Added `scripts/benchmark_m24_5_sidechain.py`:
+- multi-duration synthetic kick detector and ambience target at a selectable sample rate;
+- actual project FX routing path with one-way sidechain gain control;
+- validates that the kick detector source remains unchanged, the target ambience is reduced, all outputs remain finite and source stems are not mutated;
+- records peak RSS, processing wall time, real-time factor, maximum reduction and route parameters;
+- optional `--max-rss-gb` and per-duration `--max-wall-seconds` limits.
+
+### M24.6 — bounded feedback delay network
+
+Upgraded `scripts/benchmark_m24_6_feedback_network.py`:
+- accepts multiple durations in one run;
+- configurable `--max-tail-seconds` (the benchmark default remains 0.15 seconds to retain the short CI smoke profile; use 6 seconds to exercise the processor's normal maximum-tail budget);
+- checks finite output, feedback gain bound and stability margin;
+- records peak RSS, processing time/RTF, output length and tail diagnostics;
+- supports the same optional RSS and per-duration processing-time budgets.
+
+The shared `resource_budget_violations` helper now lives in `scripts/_common.py` and is also used by M25.
+
+### Verification
+
+- Push workflow [#50330686614](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50330686614) — success.
+- PR workflow [#50330696854](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50330696854) — success.
+- Both verify commit `3daea8e16d0d91c9349bd930a6fc0e4ca27e0634`.
+- Windows and Linux Python 3.10, 3.11, 3.12 and 3.14 each report **310 passed**.
+- No Qt deleted-signal, cross-thread timer, fatal Python or segmentation-fault diagnostics were present in the five push job logs.
+
+### Target-Windows commands
+
+Run on the actual target device:
+
+```powershell
+python scripts/benchmark_m24_5_sidechain.py --durations 30 180 --sample-rate 48000 --output output/m24-5-target-windows.json
+python scripts/benchmark_m24_6_feedback_network.py --durations 30 180 --sample-rate 48000 --max-tail-seconds 6 --output output/m24-6-target-windows.json
+```
+
+Once target-device limits are agreed, append `--max-rss-gb` and `--max-wall-seconds` to each command. These scripts record measurements without asserting a universal performance threshold when limits are omitted. Keep both JSON files as the M24.5/M24.6 target-machine evidence.
+
+**Acceptance remains open:** CI exercises short benchmark fixtures and deterministic DSP contracts, not target-Windows 30/180-second performance or artistic listening. M35-A1 still requires those target runs, matched-level Pyo audition for M22/M26, manual desktop lifecycle checks and M27–M34 human listening acceptance.
