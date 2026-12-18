@@ -84,6 +84,21 @@ def test_review_store_round_trips_approved_rejected_and_execution_records(
         small_project, approved_record["review_id"], execution
     )
     assert linked_record["execution"]["state"] == "applied"
+    assert "proposal" not in linked_record["execution"]
+    assert "freeze" in linked_record["execution"]
+    assert "m36_experiment_log" not in execution.result_score.metadata
+    duplicate = store.record_decision(
+        small_project,
+        approved_proposal,
+        approved,
+        context={
+            "task": "phrase A/B",
+            "scope": "predecessor + phrase + successor",
+            "level_matched": True,
+        },
+    )
+    assert duplicate["review_id"] == approved_record["review_id"]
+    assert len(store.list_reviews(small_project)) == 1
 
     rejected_proposal = _proposal(score, 1202)
     rejected = service.decide(
@@ -154,6 +169,7 @@ def test_review_store_deletes_only_the_selected_record_and_exports_detached_data
 
     assert store.delete_review(small_project, records[0]["review_id"]) is True
     assert store.delete_review(small_project, records[0]["review_id"]) is False
+    assert store.get_review(small_project, records[0]["review_id"]) is None
     remaining = store.list_reviews(small_project)
     assert len(remaining) == 1
     assert remaining[0]["review_id"] == records[1]["review_id"]
