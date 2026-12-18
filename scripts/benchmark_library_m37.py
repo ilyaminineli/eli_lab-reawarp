@@ -105,7 +105,7 @@ def _iro_manifest_availability(indexing: dict[str, Any]) -> dict[str, Any]:
         "hash_verified": len(hash_verified),
         "hash_mismatched": len(hash_mismatched),
         "hash_unverified": len(hash_unverified),
-        "hash_errors": len(hash_errors),
+        "hash_error_count": len(hash_errors),
         "missing_paths": missing,
         "missing_with_expected_sha256_paths": missing_with_hash,
         "missing_without_expected_sha256_paths": missing_without_hash,
@@ -314,11 +314,11 @@ def main() -> int:
         )
     if args.require_windows and not report["environment"]["is_windows"]:
         raise RuntimeError("Windows benchmark unexpectedly ran on a non-Windows host")
-    if iro["hash_mismatched"] or iro["hash_errors"]:
+    if iro["hash_mismatched"] or iro["hash_error_count"]:
         print(
             "ERROR: IRO payload integrity check failed; "
             f"{iro['hash_mismatched']} expected-hash mismatch(es), "
-            f"{iro['hash_errors']} hash read error(s). Details are in {args.output}"
+            f"{iro['hash_error_count']} hash read error(s). Details are in {args.output}"
         )
         return 3
     if corpus["index_errors"]:

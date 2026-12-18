@@ -737,5 +737,6 @@ def test_m37_benchmark_labels_manifest_metadata_separately_from_audio():
     assert summary["hash_verified"] == 1
     assert summary["hash_mismatched"] == 1
     assert summary["hash_unverified"] == 1
-    assert summary["hash_errors"] == 0
+    assert summary["hash_error_count"] == 0
+    assert summary["hash_errors"] == []
     assert "not proof" in summary["interpretation"]
