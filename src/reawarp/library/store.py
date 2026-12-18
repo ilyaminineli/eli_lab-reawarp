@@ -183,15 +183,19 @@ class SampleLibrary:
         database: str | Path | None = None,
         *,
         analyzer: Callable[[Path], Any] | None = None,
+        provenance_provider: Callable[..., dict[str, Any]] | None = None,
     ) -> None:
-        """Create a library with an optional instance-local audio analyzer.
+        """Create a library with instance-local analysis dependencies.
 
-        The default remains the deterministic production analyzer. Injecting
-        an analyzer is useful for isolated tests and optional analysis providers;
-        it must not replace the process-wide module function used by unrelated
-        library instances.
+        The default remains the deterministic production analyzer and
+        provenance builder. Injected providers are scoped to this library
+        instance, so background corpus indexing cannot be affected by a
+        test or another workspace temporarily replacing module globals.
         """
         self._analyze_audio_file = analyzer or analyze_audio_file
+        self._provenance_provider = (
+            provenance_provider or analysis_provenance_for
+        )
         selected = str(
             database if database is not None else default_database_path())
         if selected != ":memory:":
@@ -380,7 +384,7 @@ class SampleLibrary:
             if isinstance(cached_provenance, dict)
             else ("numpy",)
         )
-        expected_provenance = analysis_provenance_for(
+        expected_provenance = self._provenance_provider(
             digest,
             cached_backends,
             source_sample_rate=(
@@ -438,7 +442,7 @@ class SampleLibrary:
                 "analysis_provenance": (
                     cached_provenance
                     if cache_matches
-                    else analysis_provenance_for(
+                    else self._provenance_provider(
                         digest,
                         tuple(features.get("analysis_backends", ["numpy"])),
                         source_sample_rate=source_rate,
