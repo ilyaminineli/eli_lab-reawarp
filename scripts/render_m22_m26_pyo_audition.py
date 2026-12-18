@@ -320,9 +320,24 @@ def write_audition_bundle(
         for name, audio in collection.items():
             write_wav(destination / f"{name}.wav", audio, sample_rate)
     payload = dict(report)
+    routing_snapshot = payload.get("routing_snapshot")
+    automation_snapshot = payload.get("automation_snapshot")
+    if isinstance(routing_snapshot, dict):
+        write_report(output / "fx_routing_used.json", routing_snapshot)
+    if isinstance(automation_snapshot, dict):
+        write_report(output / "fx_automation_used.json", automation_snapshot)
     payload["pyo_paths"] = result["pyo_paths"]
     payload["render_metadata"] = result["metadata"]
     payload["level_match"] = result["level_match"]
+    payload["files"] = {
+        "routing_snapshot": (
+            "fx_routing_used.json" if isinstance(routing_snapshot, dict) else None
+        ),
+        "automation_snapshot": (
+            "fx_automation_used.json"
+            if isinstance(automation_snapshot, dict) else None
+        ),
+    }
     return write_report(output / "m22_m26_pyo_audition_report.json", payload)
 
 
@@ -362,6 +377,8 @@ def main() -> int:
         "automation_loaded": automation is not None,
         "peak_ceiling": float(args.peak_ceiling),
         "source_stems": list(project.stems),
+        "routing_snapshot": routing,
+        "automation_snapshot": automation,
     }
     report_path = write_audition_bundle(
         result, args.output.expanduser(), project.sample_rate, report
