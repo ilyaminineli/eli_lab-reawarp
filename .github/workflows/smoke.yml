@@ -264,6 +264,14 @@ jobs:
           if-no-files-found: error
       - name: Smoke-test M24.6 feedback network on Windows
         run: python scripts/benchmark_m24_6_feedback_network.py --duration 0.15 --sample-rate 48000 --max-tail-seconds 0.15 --output reawarp-m24-6-windows-smoke.json
+      - name: Render matched-level M24.6 listening pair on Windows
+        run: python scripts/render_m24_6_listening_example.py --duration 2.8 --sample-rate 48000 --max-tail-seconds 1.8 --output reawarp-m24-6-listening
+      - name: Upload M24.6 matched-level listening pair
+        uses: actions/upload-artifact@v4
+        with:
+          name: reawarp-m24-6-matched-level-listening-windows
+          path: reawarp-m24-6-listening/
+          if-no-files-found: error
       - name: Benchmark full bundled and IRO material library on Windows (M37)
         run: python scripts/benchmark_library_m37.py --require-windows --repeats 5 --search-limit 25 --output reawarp-m37-library-windows.json
       - name: Upload M37 Windows library benchmark evidence

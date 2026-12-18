@@ -12,7 +12,7 @@ import numpy as np
 from reawarp.export.wav import write_wav
 
 from benchmark_m24_5_sidechain import render_sidechain_case
-from _common import write_report
+from _common import match_rms_pair, write_report
 
 
 def _sum_stems(stems: dict[str, np.ndarray]) -> np.ndarray:
@@ -27,13 +27,6 @@ def _sum_stems(stems: dict[str, np.ndarray]) -> np.ndarray:
     return np.sum(np.stack(arrays, axis=0), axis=0, dtype=np.float32)
 
 
-def _rms(audio: np.ndarray) -> float:
-    value = np.asarray(audio, dtype=np.float64)
-    if value.size == 0:
-        return 0.0
-    return float(np.sqrt(np.mean(np.square(value))))
-
-
 def build_matched_level_pair(
     *,
     sample_rate: int,
@@ -43,8 +36,6 @@ def build_matched_level_pair(
     """Render dry/processed mixes and match RMS without independent limiting."""
     if not math.isfinite(duration_seconds) or duration_seconds <= 0.0:
         raise ValueError("duration_seconds must be finite and positive")
-    if not math.isfinite(peak_ceiling) or not 0.1 <= peak_ceiling <= 1.0:
-        raise ValueError("peak_ceiling must be between 0.1 and 1.0")
 
     processed_stems, sidechain_summary, originals, processing_seconds = (
         render_sidechain_case(
@@ -52,49 +43,11 @@ def build_matched_level_pair(
             duration_seconds=duration_seconds,
         )
     )
-    reference = _sum_stems(originals)
-    processed = _sum_stems(processed_stems)
-    if reference.shape != processed.shape:
-        raise RuntimeError("M24.5 dry and processed mixes are not frame-aligned")
-    if not np.isfinite(reference).all() or not np.isfinite(processed).all():
-        raise RuntimeError("M24.5 listening mixes contain non-finite samples")
-
-    reference_rms = _rms(reference)
-    processed_rms_before = _rms(processed)
-    if reference_rms <= 0.0 or processed_rms_before <= 0.0:
-        raise RuntimeError("M24.5 listening mix must have non-zero RMS")
-
-    match_gain = reference_rms / processed_rms_before
-    matched_processed = np.asarray(
-        processed * np.float32(match_gain), dtype=np.float32
+    reference_out, processed_out, level_match = match_rms_pair(
+        _sum_stems(originals),
+        _sum_stems(processed_stems),
+        peak_ceiling=peak_ceiling,
     )
-    reference_peak_before = float(np.max(np.abs(reference)))
-    processed_peak_after_match = float(np.max(np.abs(matched_processed)))
-    common_peak = max(reference_peak_before, processed_peak_after_match)
-    common_safety_gain = (
-        min(1.0, peak_ceiling / common_peak) if common_peak > 0.0 else 1.0
-    )
-
-    # Apply the same safety gain to both signals: no independent peak
-    # normalisation, limiting, or dynamics change is introduced by export.
-    reference_out = np.ascontiguousarray(
-        reference * np.float32(common_safety_gain), dtype=np.float32
-    )
-    processed_out = np.ascontiguousarray(
-        matched_processed * np.float32(common_safety_gain), dtype=np.float32
-    )
-    reference_rms_final = _rms(reference_out)
-    processed_rms_final = _rms(processed_out)
-    rms_delta_db = 20.0 * math.log10(
-        max(processed_rms_final, 1e-12) / max(reference_rms_final, 1e-12)
-    )
-    final_peak = max(
-        float(np.max(np.abs(reference_out))),
-        float(np.max(np.abs(processed_out))),
-    )
-    if final_peak > peak_ceiling + 1e-6:
-        raise RuntimeError("M24.5 matched-level pair exceeded its peak ceiling")
-
     report = {
         "benchmark": "m24_5_matched_level_listening_pair",
         "schema_version": 1,
@@ -105,27 +58,9 @@ def build_matched_level_pair(
             float(processing_seconds) / float(duration_seconds)
         ),
         "route": sidechain_summary,
-        "level_match": {
-            "reference_rms_before": reference_rms,
-            "processed_rms_before": processed_rms_before,
-            "processed_match_gain_linear": float(match_gain),
-            "processed_match_gain_db": 20.0 * math.log10(match_gain),
-            "common_safety_gain_linear": float(common_safety_gain),
-            "common_safety_gain_db": (
-                20.0 * math.log10(common_safety_gain)
-                if common_safety_gain > 0.0 else None
-            ),
-            "reference_rms_after": reference_rms_final,
-            "processed_rms_after": processed_rms_final,
-            "rms_delta_db_after": float(rms_delta_db),
-            "reference_peak_after": float(np.max(np.abs(reference_out))),
-            "processed_peak_after": float(np.max(np.abs(processed_out))),
-            "peak_ceiling": float(peak_ceiling),
-            "common_gain_applied_to_both": True,
-        },
+        "level_match": level_match,
     }
     return reference_out, processed_out, report
-
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
