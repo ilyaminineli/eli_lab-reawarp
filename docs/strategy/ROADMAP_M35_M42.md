@@ -420,3 +420,26 @@ The previous 14 December failure (276 collected; 275 passed; one stale 13-vs-14 
 4. Run target-Windows M24.5/M24.6 30/180-second profiles with bounded tail, CPU and memory evidence.
 5. Record matched-level Pyo and M27–M34 listening results separately from automated test evidence.
 6. Update the source → consumer → tests → platform → human-acceptance matrix and close each gap explicitly.
+
+ 
+## 17. THE UNFIXED alignment and next milestone order — 18 December 2026
+
+THE UNFIXED is now an explicit philosophy reference for Reawarp's creative-intelligence work. Its influence is methodological: separate identity, presentation, perception and representation; prefer creator self-definition; make neutrality plural rather than a midpoint; preserve cultural/contextual limits; and do not force uncertain or conflicting evidence into one label. This does not create gender-coded sound categories or a mandatory ambiguous aesthetic.
+
+### Revised continuation sequence
+
+**M35-A1 — Desktop reliability and target-system acceptance (current gate).** Complete Qt worker lifecycle audit, target-Windows 30/180-second profiling and existing human listening acceptance. No scope expansion until this is recorded.
+
+**M36-A2 — Authorship, Identity and Interpretation Contracts (next design/implementation slice after M35-A1).** Extend the existing M36 proposal kernel rather than create a parallel engine. Add explicit typed distinctions for creator-authored intent, material identity specification, realisation, contextual observation, interpretation, uncertainty and human decision. Unknown/declined are representable; inference cannot overwrite authored fields. Proposals state changed/preserved/uncertain/explicitly-broken dimensions.
+
+**M36-A3 — Persistent Review and Provenance.** Persist accepted and rejected proposal decisions, listening observations and their contexts in project archive round-trip. Keep them detached from any global user profile. Export, inspect and delete controls are required.
+
+**M37-A2 — Contextual Material Retrieval.** Complete mixed-folder/bundled/IRO indexing and expose per-dimension retrieval evidence in the Library UI. Separate creator tags, source metadata, computed descriptors and listener observations. Similarity remains retrieval evidence, never an identity or quality verdict. Keep optional embedding evaluation gated by a curated baseline and local/offline constraints.
+
+**M38 — Hierarchical Creative Director.** Extend creator-authored identity/permission contracts across event, phrase and section scales; support deliberate identity preservation, controlled ambiguity, strong contrast, or intentional identity-breaking as distinct modes. No one-size-fits-all profile.
+
+**M39 — Experiment Memory.** Keep experiment context, candidate genealogy, conflicting observations and human-authored rationale retrievable. No inferred personality/taste profile; retention and deletion are creator-controlled.
+
+**M40 — Audiovisual Scene Adapter.** Maintain separate authored visual intent and measured audio/visual observations. Map exact Score phrases and roles to visual realisations without treating a spectral feature or audience inference as the identity of the work. No replacement of eli_lab AVTranslator.
+
+M41 and M42 remain deployment/research gates. They do not move forward merely because the architecture could support them.
