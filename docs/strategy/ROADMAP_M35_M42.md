@@ -494,3 +494,10 @@ Tests cover full project export/reopen, accepted and rejected decisions, executi
 ### M36-A3 persistence boundary correction
 
 Full M36 proposal and decision records are now owned solely by `ReawarpProject.metadata["m36_review_log"]`. `CreativeProposalService.apply/restore` return provenance but no longer append the full review to Score metadata. The Score retains only M28 structural phrase freeze/restore lineage. This is required so review deletion does not leave a duplicate full record in Score metadata and review edits do not invalidate musical candidates.
+
+
+### M36-A3 UI integration checkpoint
+
+The Phrase Workbench now records explicit rejection through `REJECT CANDIDATE`. `FREEZE SELECTED` is the M36 approval + M28 apply path, and `RESTORE BASE` appends restoration provenance to the same approved review lineage. No new workspace, candidate database or Score-level review log is introduced. Context includes the selected audition mode and whether a comparison render was present; it does not claim a level-matched listening outcome unless the workflow can verify it.
+
+New UI regression: `tests/test_m36_review_workbench_ui.py`. Branch-head regression, end-to-end desktop render/save/reopen, and visible review export/delete inspector are still open.
