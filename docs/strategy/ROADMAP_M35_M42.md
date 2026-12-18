@@ -589,3 +589,39 @@ No embedding model, network requirement or quality-ranking model was introduced.
 ### Next gate
 
 M35-A1's external target-machine/listening evidence remains a prerequisite for moving into M38 — Hierarchical Creative Director. Keep local embedding evaluation research-gated until the deterministic retrieval corpus and benchmark evidence are sufficient.
+
+
+### M37 Windows corpus benchmark — 18 December 2026
+
+Artifact: [reawarp-m37-library-windows-benchmark](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50325691797)
+
+Environment: GitHub-hosted Windows 10 runner, Python 3.11.9, NumPy 2.4.6. This is a hosted Windows baseline, not the creator's target workstation.
+
+| Measure | Result |
+|---|---:|
+| Available bundled audio discovered | 94 |
+| Bundled audio successfully indexed | 94 / 94 |
+| Index errors | 0 |
+| Indexed role counts | 85 break · 4 hat · 3 kick · 2 snare |
+| Index time | 2.954 s |
+| Index throughput | 31.82 assets/s |
+| Temporary SQLite + WAL | 3,407,056 bytes |
+| Descriptor similarity search median | 9.883 ms |
+| Descriptor similarity search p95 / max | 11.123 ms |
+| Working set before → after indexing → after search | 38.3 → 107.3 → 109.5 MB |
+| Private bytes before → after indexing → after search | 129.6 → 288.6 → 290.7 MB |
+
+The benchmark used a disposable database, repeated the same descriptor query five times with stable result ordering, and did not modify source audio.
+
+**IRO payload availability is a separate unresolved source-data gate:** the manifest described 206 unique IRO payload paths, but the benchmark checkout found **0 available / 0 indexed / 206 missing**. The manifest metadata is not counted as playable audio. The report includes the missing paths; the actual IRO WAV packs must be restored or mounted at the expected `samples/Iro` roots before any IRO indexing/descriptor benchmark or IRO-based similarity claim can be accepted.
+
+This is not an indexing-code failure: the 94 available bundled files indexed without error. It is also not evidence that IRO packs are corrupt; they were absent from this runner's sample root. Keep the M37 corpus-availability gate open until the expected pack files are present and verified.
+
+
+## 22. M37 benchmark qualification — IRO source payloads remain unavailable
+
+The latest Windows corpus artifact [#50325691797](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50325691797) confirms the deterministic Library baseline on the hosted Windows runner: 94/94 available bundled audio files indexed with zero errors, 31.82 assets/s, temporary SQLite/WAL size 3,407,056 bytes, and 9.883 ms median / 11.123 ms p95 descriptor search over five repeats. The artifact records Windows 10, Python 3.11.9 and NumPy 2.4.6, with private memory rising from 129.6 MB to 288.6 MB after indexing and 290.7 MB after search.
+
+**Important limitation:** the same benchmark reports 206 unique IRO manifest payload paths, **0 available and 206 missing** under the checkout's `samples/Iro` root. Those metadata records are not playable audio and are not indexed. This is a source-data availability gap, not an index failure: all 94 available bundled audio files indexed successfully. Restore/mount and verify the actual IRO payload packs before claiming IRO audio coverage, benchmarking IRO descriptors or using IRO material as a similarity result.
+
+M37-A2 Library evidence UI and its 298-test CI gate are complete. M37 as a whole remains open for IRO payload availability and the optional local-embedding evaluation gate. Do not start M38 while the M35-A1 external acceptance and M37 corpus-availability dependencies remain unresolved.
