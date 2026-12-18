@@ -30,7 +30,14 @@ def _score():
         MusicalEvent("lead-a", "lead", Fraction(0), Fraction(1, 4), "note", pitch=60),
         MusicalEvent("lead-b", "lead", Fraction(3, 2), Fraction(1, 4), "note", pitch=64),
     )
-    score = Score(title="M36 inspector fixture", events=events)
+    score = Score(
+        title="M36 inspector fixture",
+        events=events,
+        metadata={
+            "sample_rate": 22_050,
+            "render_stems": ["kick"],
+        },
+    )
     phrase = PhraseSpan(
         phrase_id="phrase-a",
         start_beats=Fraction(0),
