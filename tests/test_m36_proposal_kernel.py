@@ -358,3 +358,114 @@ def test_proposal_decision_record_is_explicitly_named():
     from reawarp.composition.m36_proposals import DecisionRecord, ProposalDecision
 
     assert DecisionRecord is ProposalDecision
+
+
+def test_authored_contract_records_round_trip_without_collapsing_states():
+    from reawarp.composition.m36_proposals import (
+        AuthoredIntent,
+        AuthoredValue,
+        IdentityDimension,
+        IdentitySpec,
+        InterpretationRecord,
+        ObservationRecord,
+        RealisationSpec,
+    )
+
+    intent = AuthoredIntent(
+        intent_id="intent-roundtrip",
+        work_ref="work-1",
+        statement=AuthoredValue.declined(note="intentionally withheld"),
+        context=AuthoredValue.unknown(),
+        constraints={"ending": AuthoredValue.not_applicable()},
+    )
+    identity = IdentitySpec(
+        identity_id="identity-roundtrip",
+        subject_ref="motif-1",
+        dimensions=(
+            IdentityDimension(
+                "rhythm",
+                AuthoredValue.specified("offbeat accents"),
+                permission="preserve",
+            ),
+            IdentityDimension(
+                "spectral grain",
+                AuthoredValue.unknown(),
+                permission="unspecified",
+            ),
+        ),
+    )
+    realisation = RealisationSpec(
+        realisation_id="realisation-roundtrip",
+        subject_ref="motif-1",
+        method=AuthoredValue.specified("granular resynthesis"),
+        provider=AuthoredValue.declined(),
+        parameters={"grain_ms": 35},
+    )
+    observation = ObservationRecord(
+        observation_id="observation-roundtrip",
+        subject_ref="motif-1",
+        source_revision="score-revision-1",
+        observation_kind="descriptor",
+        method="reawarp.numpy/2",
+        findings={"onset_density_per_second": 4.5},
+        context=AuthoredValue.unknown(),
+        uncertainty={"tempo_bpm": "ambiguous octave fold"},
+        limitations=("short source fragment",),
+    )
+    interpretation = InterpretationRecord(
+        interpretation_id="interpretation-roundtrip",
+        observation_ids=("observation-roundtrip",),
+        statement=AuthoredValue.specified("onset density is locally high"),
+        author_kind="rule_provider",
+        authored_by="reawarp-descriptor-review",
+        context=AuthoredValue.specified({"span": "phrase-only"}),
+        alternatives=("density may be caused by a short transient cluster",),
+    )
+
+    assert AuthoredIntent.from_dict(intent.to_dict()) == intent
+    assert IdentitySpec.from_dict(identity.to_dict()) == identity
+    assert RealisationSpec.from_dict(realisation.to_dict()) == realisation
+    assert ObservationRecord.from_dict(observation.to_dict()) == observation
+    assert InterpretationRecord.from_dict(interpretation.to_dict()) == interpretation
+
+
+def test_proposal_score_fingerprint_ignores_only_volatile_render_metadata():
+    from reawarp.composition.m36_proposals import score_fingerprint
+
+    score = _score()
+    with_render_metadata = replace(
+        score,
+        metadata={
+            **score.metadata,
+            "performance": {"last_progress": 0.85},
+            "render_provenance": {"render_id": "temporary-render"},
+        },
+    )
+    with_authored_change = replace(
+        score,
+        metadata={**score.metadata, "creator_note": "new intent"},
+    )
+    assert score_fingerprint(score) == score_fingerprint(with_render_metadata)
+    assert score_fingerprint(score) != score_fingerprint(with_authored_change)
+
+
+def test_proposal_decision_records_who_made_the_decision():
+    score = _score()
+    service = CreativeProposalService()
+    proposal = service.propose_phrase(
+        score,
+        "phrase-a",
+        seed=77,
+        operation="transposition",
+        policy=ProposalPolicy(allowed_operations=("transposition",)),
+    )
+    decision = service.decide(
+        score,
+        proposal,
+        decision="approve",
+        decided_at="2026-12-18T15:02:00Z",
+        rationale="explicit creator approval",
+        decided_by="creator",
+    )
+    assert decision.decided_by == "creator"
+    assert decision.to_dict()["decided_by"] == "creator"
