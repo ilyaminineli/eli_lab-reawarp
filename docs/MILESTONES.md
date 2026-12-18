@@ -353,3 +353,14 @@ The existing Library now exposes source/index tags, source-manifest metadata, re
 The new retrieval UI tests and the complete branch-head matrix passed in the same 18 December workflows above. This verifies the UI evidence slice, not all of M37. The current Windows corpus benchmark indexes every discovered playable file (94/94), but its 206 IRO manifest records have no corresponding WAV payloads in the GitHub-tracked sample tree. Treat those as manifest metadata-only/unavailable records, not as indexed playable material.
 
 **Next material-intelligence slice: M37-A3 — Corpus Payload Availability and Integrity.** Report manifest-record count, playable payload availability, missing payloads, expected-hash coverage and index errors as separate dimensions. Keep metadata-only assets discoverable but unplayable, do not substitute another sample, and do not claim that IRO audio payloads were indexed when the files are absent. Confirm the intended release/local-pack distribution before changing the repository's `*.wav` ignore policy.
+
+
+## M35-A1 / M37-A2 progress — 18 December 2026
+
+The latest strategy head `3f4da4216786ce31afd64f0422c5888360f2f65d` passed [PR workflow #50325705715](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50325705715) and [push workflow #50325691797](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50325691797). Windows and Linux Python 3.10/3.11/3.12/3.14 each reported **298 passed**. Windows also completed the M37 bundled/IRO benchmark and M25 archive/export/reopen smoke. Its log contains no deleted-signal QRunnable teardown warning.
+
+**M35-A1 worker lifecycle sub-gate:** the bundled sample index timer is MainWindow-owned and stopped on shutdown; all MainWindow-owned CancellableRenderWorkers are cancelled; queued work is cleared; active work is drained before receiver teardown; preview-worker ownership is retained until the pool has finished. New test coverage is in `tests/test_worker_shutdown.py`. Target-Windows 30/180-second resource profiles, Pyo listening and historical M27–M34 human listening are still open.
+
+**M37-A2 Library evidence UI:** the existing Library now displays index tags/source metadata separately from computed descriptors and contextual retrieval evidence. Similarity results show their method, reference asset, distance and per-dimension differences, with the explicit limitation that descriptor proximity is not material identity, creator intent or artistic quality. Normal search does not fabricate similarity. New UI coverage is in `tests/test_m37_library_retrieval_ui.py`; the full suite includes 298 passing tests per configured environment.
+
+The next feature milestone is M38 — Hierarchical Creative Director, but its M35 external acceptance dependencies remain a gate. Optional semantic embeddings remain research-only pending evaluation against the deterministic baseline.
