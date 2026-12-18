@@ -650,3 +650,22 @@ The global `*.wav` ignore rule means the asset absence may be due to an intentio
 ### M35-A1 status remains separate
 
 The current head's 301-test matrix reconfirms the automated worker-shutdown sub-gate. M35-A1 still requires target-Windows 30/180-second 48 kHz M25 profiles, M24.5/M24.6 long-run profiles, Pyo listening, repeatable manual close/cancel/restart/project-switch checks and M27–M34 human listening acceptance. The 5-second CI smoke is not a substitute for those target-machine measurements.
+
+
+## 22. M35-A1 — target-machine benchmark budget tooling verified — 18 December 2026
+
+M25 now reports generation RTF and full generate/export/reopen RTF. It accepts optional:
+- `--max-rss-gb` — process peak resident memory across the run (Windows via PSAPI peak working set; Unix via `resource`);
+- `--max-wall-seconds` — complete round-trip wall-time limit applied independently to each requested duration.
+
+No universal threshold is imposed. An unbudgeted run records measurements; a budgeted run serialises configured limits and violations and exits non-zero if any fail. Requesting an RSS budget on a platform without an available measurement also fails closed.
+
+Regression coverage is in `tests/test_m25_benchmark_budgets.py`.
+
+**Acceptance evidence:** [push #50329101113](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50329101113) passed all five jobs. Windows and Linux Python 3.10–3.14 each report **306 passed**; Windows also passed archive/export/reopen and CLI smoke checks. The 5-second M25 fixture is smoke evidence only, not long-run target-device acceptance.
+
+For the target Windows run use:
+```powershell
+python scripts/benchmark_m25.py --durations 30 180 --sample-rate 48000 --output output/m25-target-windows.json
+```
+Add the optional resource flags after agreeing target-device limits. Keep the generated JSON report as the M14/M25 acceptance artifact. M35-A1 remains open for those 30/180-second results, M24.5/M24.6 profiling, Pyo audition, manual worker lifecycle checks and M27–M34 human listening.

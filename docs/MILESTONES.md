@@ -194,7 +194,7 @@ CI currently targets Ubuntu/Python 3.10–3.12 and Windows/Python 3.11. It runs 
    python scripts/benchmark_m25.py --durations 30 180 --sample-rate 48000 --output output/m25-target-windows.json
    ```
 
-   Add agreed `--max-rss-gb` and `--max-wall-seconds` limits for explicit pass/fail budget checks. This closes the shared M14/M25 long-run acceptance gap.
+   The benchmark now supports optional `--max-rss-gb` and `--max-wall-seconds` limits for explicit pass/fail budget checks. `--max-rss-gb` compares process peak resident memory (Windows peak working set via PSAPI); `--max-wall-seconds` applies to each duration's full generation/export/reopen round trip. Without limits, the script records measurements without inventing a pass/fail budget. This closes the tooling gap, not the shared M14/M25 target-machine acceptance gap.
 
 2. Install `.[pyo]` on the target Windows setup and audition M22/M26 role inserts, sends, returns, complete mixes and export renders at matched level, in mono and at low monitoring level.
 3. Complete human listening acceptance for M15, M18–M24 and M28–M33. Prioritise M24.1–M24.6 matched-level processor comparisons, M24.5/6 real-material use, M28 phrase identity, M29 figure/ground, M30 transitions/endings, M31 object layers, M32 contextual checks and M33 dry-print suitability. CI does not certify musical identity, masking, negative space or taste.
@@ -407,3 +407,29 @@ The repository has a global `*.wav` ignore rule. This may reflect intentionally 
 4. After payload distribution is resolved, rerun the full Windows corpus benchmark and validate at least one available, one missing-hashed, one missing-unhashed, one hash-matched and one hash-mismatched fixture (the regression suite already covers the latter categories with temporary files).
 
 This checkpoint accepts the **measurement and reporting implementation**, not the absent IRO audio content as complete.
+
+
+## M35-A1 — M25 long-run resource-budget tooling — 18 December 2026
+
+The M25 benchmark now supports resource budgets without imposing universal hardware thresholds:
+
+- `--max-rss-gb` optionally caps peak process resident memory across the run. On Windows the shared measurement helper uses `psapi.GetProcessMemoryInfo` / `PeakWorkingSetSize`; Linux/macOS continue to use `resource.getrusage`.
+- `--max-wall-seconds` optionally caps each requested duration's complete generation → project export → archive reopen round trip.
+- Reports now include generation and round-trip real-time factors, the configured budget values, a `budget_passed` result and explicit `budget_violations`.
+- Without optional limits the benchmark remains measurement-only. If an RSS limit is requested but the platform cannot measure RSS, the budget fails closed rather than claiming success.
+
+The budget helper and Windows memory-measurement contract are covered by `tests/test_m25_benchmark_budgets.py`.
+
+**CI:** push workflow [#50329101113](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50329101113) passed on `83949f11aed0862e6f31b71e858efe7abdae7dce`. Windows and Linux Python 3.10/3.11/3.12/3.14 each reported **306 passed**. Windows also passed the 48 kHz M25 archive/export/reopen smoke; its 5-second fixture generated, exported and reopened seven stems (generation RTF 0.083; complete round-trip 0.71 s, RTF 0.143). This is CI smoke evidence, not the target-machine 30/180-second sign-off.
+
+### Target-Windows M25 acceptance command
+
+Run on the actual target device after agreeing limits appropriate to its hardware:
+
+```powershell
+python scripts/benchmark_m25.py --durations 30 180 --sample-rate 48000 --output output/m25-target-windows.json
+```
+
+Add `--max-rss-gb` and `--max-wall-seconds` once the memory and per-duration round-trip budgets have been agreed. The report records the actual environment, peak memory, generation/export/reopen times and RTF values. Keep the JSON report as the M14/M25 acceptance artifact.
+
+**M35-A1 remains open:** this tooling and CI verification do not replace target-Windows 30/180-second results, M24.5/M24.6 long-run profiles, matched-level Pyo audition, manual close/cancel/restart/project-switch checks, or M27–M34 human listening acceptance.

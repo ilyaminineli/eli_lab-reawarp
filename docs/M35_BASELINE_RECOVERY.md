@@ -174,3 +174,20 @@ The latest code head used for the Windows IRO availability and SHA-256 report al
 This reconfirms the automated M35-A1 shutdown-safety sub-gate after the M37 changes. It still does not close target-Windows 30/180-second M25/M24.5/M24.6 profiling, matched-level Pyo listening, manual desktop lifecycle acceptance or M27–M34 human listening.
 
 The same Windows run produced the current M37 corpus artifact: 94/94 discovered audio files indexed; 206 IRO manifest records but zero WAV payloads present in the checkout; 96 missing records have expected SHA-256 values and 110 do not. No present IRO payloads existed to verify. The new M37 reporting also compares actual hashes for available payloads and fails the benchmark on a hash mismatch or hash read error. The exact counts and benchmark timings are recorded in `docs/MILESTONES.md` and the M35–M42 roadmap.
+
+
+## 11. M35-A1 — resource-budget benchmark tooling verified — 18 December 2026
+
+The target-machine M25 benchmark has been upgraded to report generation and full round-trip real-time factors and accept optional resource limits:
+
+- `--max-rss-gb`: process peak RSS/working-set budget across the command.
+- `--max-wall-seconds`: per-duration generation/export/reopen wall-time budget.
+- If no budgets are given, the runner records measurements without asserting a performance pass.
+- If an RSS budget is given but memory cannot be measured, the budget fails closed.
+- Windows memory measurement uses PSAPI peak working-set data; Unix uses `resource.getrusage`.
+
+The unit tests cover per-duration wall budgets, RSS over-budget, unavailable RSS measurement and measurement-only operation.
+
+**Branch-head CI:** [push #50329101113](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50329101113) — success. Windows and Linux Python 3.10/3.11/3.12/3.14 each reported **306 passed**. Windows M25 archive/export/reopen and CLI/benchmark smoke checks also passed. Its 5-second M25 result is not a substitute for target-hardware long-run evidence.
+
+**Still required to close M35-A1:** execute the documented 30/180-second M25 profile on the actual target Windows device with agreed limits; profile M24.5/M24.6 at long durations; capture Pyo listening notes; manually test cancellation, restart, project switch and shutdown during active work; complete the M27–M34 listening/acceptance matrix.
