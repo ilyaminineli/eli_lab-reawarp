@@ -98,6 +98,41 @@ def timed(call: Callable[[], Any]) -> tuple[Any, float]:
     return result, time.perf_counter() - started
 
 
+def resource_budget_violations(
+    results: list[dict[str, Any]],
+    *,
+    peak_rss: int | None,
+    max_rss_gb: float | None,
+    max_wall_seconds: float | None,
+    wall_time_key: str = "roundtrip_wall_seconds",
+    wall_time_label: str = "round-trip",
+) -> list[str]:
+    """Evaluate optional per-item wall-time and process peak-RSS budgets."""
+    violations: list[str] = []
+    if max_wall_seconds is not None:
+        for item in results:
+            measured = float(item[wall_time_key])
+            if measured > max_wall_seconds:
+                violations.append(
+                    f"{item['duration_seconds']:g}s {wall_time_label} took "
+                    f"{measured:.2f}s (budget {max_wall_seconds:.2f}s)"
+                )
+    if max_rss_gb is not None:
+        if peak_rss is None:
+            violations.append(
+                "peak RSS measurement is unavailable; cannot evaluate "
+                f"{max_rss_gb:.2f} GiB budget"
+            )
+        else:
+            budget_bytes = max_rss_gb * (1024 ** 3)
+            if peak_rss > budget_bytes:
+                violations.append(
+                    f"peak RSS was {peak_rss / (1024 ** 3):.2f} GiB "
+                    f"(budget {max_rss_gb:.2f} GiB)"
+                )
+    return violations
+
+
 def write_report(path: str | Path, payload: dict[str, Any]) -> Path:
     destination = Path(path).expanduser()
     destination.parent.mkdir(parents=True, exist_ok=True)

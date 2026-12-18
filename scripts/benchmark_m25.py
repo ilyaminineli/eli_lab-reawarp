@@ -15,40 +15,13 @@ from reawarp.config import GenerationConfig
 from reawarp.core.engine import ReawarpEngine
 from reawarp.core.project import ReawarpProject
 
-from _common import environment_record, peak_rss_bytes, timed, write_report
-
-
-def resource_budget_violations(
-    results: list[dict[str, Any]],
-    *,
-    peak_rss: int | None,
-    max_rss_gb: float | None,
-    max_wall_seconds: float | None,
-) -> list[str]:
-    """Evaluate optional per-duration round-trip and process RSS budgets."""
-    violations: list[str] = []
-    if max_wall_seconds is not None:
-        for item in results:
-            measured = float(item["roundtrip_wall_seconds"])
-            if measured > max_wall_seconds:
-                violations.append(
-                    f"{item['duration_seconds']:g}s round-trip took "
-                    f"{measured:.2f}s (budget {max_wall_seconds:.2f}s)"
-                )
-    if max_rss_gb is not None:
-        if peak_rss is None:
-            violations.append(
-                "peak RSS measurement is unavailable; cannot evaluate "
-                f"{max_rss_gb:.2f} GiB budget"
-            )
-        else:
-            budget_bytes = max_rss_gb * (1024 ** 3)
-            if peak_rss > budget_bytes:
-                violations.append(
-                    f"peak RSS was {peak_rss / (1024 ** 3):.2f} GiB "
-                    f"(budget {max_rss_gb:.2f} GiB)"
-                )
-    return violations
+from _common import (
+    environment_record,
+    peak_rss_bytes,
+    resource_budget_violations,
+    timed,
+    write_report,
+)
 
 
 def main() -> int:
