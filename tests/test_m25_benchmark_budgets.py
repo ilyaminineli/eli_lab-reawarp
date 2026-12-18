@@ -16,16 +16,16 @@ from benchmark_m25 import resource_budget_violations
 def test_m25_roundtrip_wall_budget_is_evaluated_per_duration():
     results = [
         {"duration_seconds": 30.0, "roundtrip_wall_seconds": 42.0},
-        {"duration_seconds": 180.0, "roundtrip_wall_seconds": 55.0},
+        {"duration_seconds": 180.0, "roundtrip_wall_seconds": 190.0},
     ]
     failures = resource_budget_violations(
         results,
         peak_rss=1_000_000_000,
         max_rss_gb=2.0,
-        max_wall_seconds=60.0,
+        max_wall_seconds=180.0,
     )
     assert len(failures) == 1
-    assert failures[0].startswith("30s round-trip took")
+    assert failures[0].startswith("180s round-trip took")
 
 
 def test_m25_peak_rss_budget_fails_when_exceeded():
