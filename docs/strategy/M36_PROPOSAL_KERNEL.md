@@ -91,3 +91,23 @@ Branch-head PR workflow [#50317799924](https://github.com/ilyaminineli/eli_lab-r
 - Linux Python 3.10, 3.11, 3.12 and 3.14: passed.
 - Python 3.12 full regression: **286 passed**.
 - This verifies compile, regression and configured smoke steps on the tested branch head. It does not claim user-facing UI integration or full review-log export/delete acceptance; those remain M36-A3.
+
+
+## M36-A3 implementation checkpoint — project-scoped review store
+
+**Status:** persistence service and regression coverage implemented; branch-head CI and user-facing integration pending.
+
+`src/reawarp/composition/m36_reviews.py` adds `M36ReviewStore`. Review records are kept under `project.metadata["m36_review_log"]`, which the existing project archive already serializes in `project.json`. The musical Score remains unchanged when a review is recorded, linked, listed, exported or deleted; this avoids invalidating phrase candidates just because a review note changed.
+
+The service provides:
+- `record_decision`: validates the exact current project Score revision and persists approve/reject, the proposal contract, validation report and caller-supplied review context.
+- `list_reviews` / `get_review`: detached read-only inspection.
+- `link_execution`: links applied/restored execution provenance to one exact approved review.
+- `export_reviews`: returns a portable JSON export with no embedded audio.
+- `delete_review`: explicitly deletes one selected review record.
+
+Repeated identical record requests are idempotent. Unknown log schema versions, malformed records, stale proposals and mismatched executions fail explicitly. The store is project-scoped; no global creator profile or inferred preference model is introduced.
+
+`tests/test_m36_review_store.py` covers approve/reject persistence, execution linking, project export/reopen, Score and project-fingerprint immutability, detached exports, explicit deletion, stale decisions and unsupported schema versions.
+
+**Still open for M36-A3:** run the current regression matrix, add UI entry points for inspect/export/delete, test the full desktop save/reopen workflow, and make deletion/export visible and predictable to the creator. The service does not silently auto-save the project; the owning UI/workflow must save/export the project after a review action.
