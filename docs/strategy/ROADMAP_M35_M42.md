@@ -691,3 +691,20 @@ python scripts/benchmark_m24_6_feedback_network.py --durations 30 180 --sample-r
 The M24.6 command profiles the normal 6-second bounded tail; use another cap only when testing a deliberately different tail policy. Append `--max-rss-gb` and `--max-wall-seconds` after agreeing target hardware budgets. No arbitrary threshold is bundled into the defaults.
 
 These scripts make M24.5/M24.6 target testing reproducible but do not mark either processor accepted. M35-A1 is open until actual target-Windows reports and matched-level Pyo/listening records are attached.
+
+
+## 24. M24.5 / M24.6 benchmark workflow integration — 18 December 2026
+
+The new DSP profiling runners are now exercised by normal CI:
+
+- Linux Python matrix runs M24.5 sidechain and M24.6 feedback-network 0.15-second fixtures.
+- Windows regression runs both M24.5 and M24.6 at 48 kHz.
+- M24.6 retains the legacy `--duration` option required by the pre-existing smoke workflow and supports `--durations` for target profiling.
+
+[Push #50331491336](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50331491336) and [PR #50331495968](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50331495968) passed all five jobs on `1afc422b4c2f0adf59ba6cad4e32544f6f4e88b3`; each reports **311 passed**. The short synthetic sidechain fixture reports 11.98 dB max reduction; M24.6 respects its 0.15-second smoke tail cap.
+
+### IRO missing-payload discoverability boundary
+
+Missing IRO payload records remain searchable in the dedicated manifest browser as metadata-only entries. The browser marks them `INDEX ONLY · WAV MISSING`, displays their pack/family/articulation metadata and does not enable preview or send-to-Generator. They are not descriptor-search results in `SampleLibrary.search()` until a corresponding playable WAV is installed and indexed. Do not conflate manifest discoverability with audio retrieval.
+
+These CI checks do not replace target-Windows 30/180-second M24.5/M24.6 profiles or human listening acceptance.

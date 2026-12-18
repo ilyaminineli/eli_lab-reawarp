@@ -479,3 +479,16 @@ python scripts/benchmark_m24_6_feedback_network.py --durations 30 180 --sample-r
 Once target-device limits are agreed, append `--max-rss-gb` and `--max-wall-seconds` to each command. These scripts record measurements without asserting a universal performance threshold when limits are omitted. Keep both JSON files as the M24.5/M24.6 target-machine evidence.
 
 **Acceptance remains open:** CI exercises short benchmark fixtures and deterministic DSP contracts, not target-Windows 30/180-second performance or artistic listening. M35-A1 still requires those target runs, matched-level Pyo audition for M22/M26, manual desktop lifecycle checks and M27–M34 human listening acceptance.
+
+
+## M24.5 / M24.6 profiling runner CI integration — 18 December 2026
+
+The short M24.5 and M24.6 benchmark commands are now part of the standard smoke workflow, including explicit Windows 48 kHz runs. The M24.6 legacy singular `--duration` CLI option remains supported and is covered by a JSON-report regression test.
+
+**Current branch-head CI:** [push #50331491336](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50331491336) and [PR #50331495968](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50331495968) both passed on `1afc422b4c2f0adf59ba6cad4e32544f6f4e88b3`. All five jobs (Windows and Python 3.10/3.11/3.12/3.14) report **311 passed**. The M24.5 and M24.6 commands passed on all four Linux interpreters; both passed in the Windows regression job at 48 kHz. The synthetic M24.5 route reports 11.98 dB maximum ducking in the short fixture; M24.6 short smoke respects the 0.15-second tail cap. These are deterministic path/contract checks, not musical acceptance.
+
+### M37 IRO availability wording
+
+The dedicated Library **IRO manifest browser** can search manifest records even when WAV payloads are missing. It labels those entries `INDEX ONLY · WAV MISSING`, displays pack/family/articulation metadata, provides no preview or audio descriptors, and refuses send-to-Generator. They are not entries in the descriptor-based `SampleLibrary.search()` until a playable WAV is available and indexed. The 206 metadata-only records reported by the Windows corpus benchmark are therefore discoverable in the IRO manifest browser, but are not playable or descriptor-indexed.
+
+The M37-A3 benchmark's manifest/payload/hash counts remain separate from the descriptor-search corpus. No missing audio is substituted.

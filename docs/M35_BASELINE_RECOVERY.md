@@ -213,3 +213,16 @@ python scripts/benchmark_m24_6_feedback_network.py --durations 30 180 --sample-r
 Add `--max-rss-gb` and `--max-wall-seconds` only after agreeing hardware-specific budgets. The M24.6 command uses a 6-second tail cap to exercise the processor's normal bounded tail; the script's short-CI default remains 0.15 seconds.
 
 M35-A1 remains open until the actual Windows 30/180-second reports, matched-level listening, Pyo route audition and manual worker lifecycle acceptance are recorded.
+
+
+## 13. Current-head M24.5/M24.6 CLI smoke confirmation — 18 December 2026
+
+The standard workflow now invokes the M24.5 sidechain benchmark on Linux and invokes both M24.5 and M24.6 at 48 kHz on Windows. M24.6 retains the existing `--duration` singular alias for the existing smoke invocation while also accepting `--durations` for multi-duration profiles.
+
+- Push [#50331491336](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50331491336) — success.
+- PR [#50331495968](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50331495968) — success.
+- Commit: `1afc422b4c2f0adf59ba6cad4e32544f6f4e88b3`.
+- Windows and Linux Python 3.10/3.11/3.12/3.14 each report **311 passed**.
+- All new Linux and Windows M24.5/M24.6 benchmark steps passed.
+
+This verifies CLI wiring and short render contracts only. Target-Windows 30/180-second processing profiles, RSS/time budgets, matched-level Pyo auditions and human listening remain open.
