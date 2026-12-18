@@ -580,3 +580,23 @@ M24.5's synthetic kick-to-ambience route produces 11.9796 dB maximum and 3.6370 
 **CI:** push [#50335823260](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335823260) and PR [#50335837599](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335837599) passed on `60333bb92b1fae65a3fa191cd24425b49fc02fc7`. All five jobs (Windows and Linux Python 3.10/3.11/3.12/3.14) report **325 passed**. Both renderers and both Windows artifacts succeeded. No Qt deleted-signal, cross-thread timer, fatal Python or segmentation-fault diagnostics appeared.
 
 **Acceptance boundary:** these are reproducible synthetic A/B fixtures. Their mathematical level match is verified; their artistic suitability is not. Human listening of both pairs and a representative project remains open. M35-A1 still requires target-Windows 30/180-second M24.5/M24.6/M25 profiles, matched-level Pyo M22/M26 audition, manual worker lifecycle checks and the M27–M34 listening matrix.
+
+
+## M35-A1 / M22 / M26 — opt-in real-Pyo project audition tool — 18 December 2026
+
+Added `scripts/render_m22_m26_pyo_audition.py` and [the audition instructions](M22_M26_PYO_AUDITION.md).
+
+The command is intentionally opt-in and requires `python -m pip install -e ".[pyo]"`. It preflights both Pyo and SoundFile before loading the project; it does not silently fall back to the NumPy DSP reference. It loads an exported Reawarp project, reads its saved `fx_routing.json` and optional `fx_automation.json`, and calls the existing `render_fx_routing()` path that uses Pyo for serial inserts and wet auxiliary returns.
+
+It refuses to run if no non-bypassed Pyo insert or wet SPACE/ECHO return is enabled. The output bundle includes:
+- dry reference master retaining project gain/pan/mute/solo while bypassing inserts, sends, returns and sidechains;
+- actual Pyo-routed master, RMS-matched to the dry control with a common safety gain;
+- dry and processed stems, Pyo SPACE/ECHO returns;
+- `fx_routing_used.json` and optional `fx_automation_used.json` snapshots;
+- `m22_m26_pyo_audition_report.json` containing Pyo/SoundFile versions, route source, active Pyo paths, render meters/tails and match results.
+
+Tests verify the route selection, Pyo renderer invocation point, source immutability, bundle and refusal when no Pyo path is enabled. The Pyo function is replaced by an explicitly named deterministic stand-in in those tests; they validate the application contract, not actual Pyo DSP quality.
+
+**CI:** push [#50338144876](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50338144876) and PR [#50338152559](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50338152559) passed on `d8340b9397071edc02c9271c5caa0c0fb1a7f556`. Windows and Linux Python 3.10/3.11/3.12/3.14 each report **328 passed**, with no Qt deleted-signal, cross-thread timer, fatal Python or segmentation-fault diagnostics. This is portable contract coverage; the default workflow does not install Pyo.
+
+**Human/backend acceptance remains open.** Run the command on the target Windows machine with `.[pyo]` installed, inspect the Pyo version and report, listen to dry/Pyo masters at matched level, and record a human keep/revise/reject decision for M22/M26. M35-A1 also still requires target-Windows 30/180-second M24.5/M24.6/M25 profiles, manual worker lifecycle checks and the M27–M34 listening matrix.

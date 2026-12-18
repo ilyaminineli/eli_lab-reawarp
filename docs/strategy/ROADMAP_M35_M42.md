@@ -757,3 +757,18 @@ The M24.5 renderer uses the same kick/ambience material before and after ducking
 - [M24.6 feedback pair](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335823260/artifacts/17242694027) — 48 kHz mono, 4.0238 s including 1.2238 s feedback tail, ~0.000000013 dB exported RMS mismatch.
 
 The files are reproducible and level-matched. They still need a human musical judgement. Record the listening result before changing any detector, attack/release, feedback or wet/dry parameters. Target-Windows 30/180-second benchmarks, Pyo M22/M26 audition, manual worker lifecycle acceptance and the M27–M34 listening matrix remain open.
+
+
+## 29. M22/M26 — opt-in real-Pyo project audition tooling — 18 December 2026
+
+Added `scripts/render_m22_m26_pyo_audition.py` plus [M22/M26 Pyo audition instructions](../M22_M26_PYO_AUDITION.md).
+
+The command is intentionally separate from portable CI and requires `python -m pip install -e ".[pyo]"`. It preflights the real Pyo and SoundFile modules, loads an exported Reawarp project and its saved FX route/automation, checks that at least one Pyo insert or wet auxiliary route is active, then invokes the actual `render_fx_routing()` Pyo pipeline. It never labels a sidechain-only/NumPy-only pass as a Pyo audition.
+
+It writes an RMS-matched dry-reference / Pyo-routed master pair, dry and processed stems, wet SPACE/ECHO returns, the exact normalized route/automation snapshot and a report of backend versions, active Pyo paths, meters, tails and level matching. The source project is not altered.
+
+Portable tests use a named deterministic stand-in solely to validate that the app calls the Pyo rendering entry point, keeps source stems immutable, generates the expected bundle and refuses a no-Pyo route. This is not a backend-quality test.
+
+**CI:** push [#50338144876](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50338144876) and PR [#50338152559](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50338152559) passed; all five jobs (Windows + Python 3.10/3.11/3.12/3.14) report **328 passed**. CI does not install the optional Pyo backend.
+
+**Next acceptance:** install `.[pyo]` on the target Windows device, run the new tool on a representative M22/M26 project, listen to the matched-level dry/Pyo masters and record the result. Do not close M22/M26 until that real-backend render and human listening have occurred. M35-A1 target-Windows 30/180-second profiles and manual worker lifecycle checks also remain open.

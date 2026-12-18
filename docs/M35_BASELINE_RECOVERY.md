@@ -267,3 +267,18 @@ The exported 24-bit PCM pairs were inspected: M24.5 is 2.8 seconds / 48 kHz ster
 **CI:** push [#50335823260](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335823260) and PR [#50335837599](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335837599) passed on `60333bb92b1fae65a3fa191cd24425b49fc02fc7`; all five jobs reported **325 passed**. Both matched-level audio-generation steps and Windows artifact uploads passed. No Qt shutdown warnings/crash signatures were found.
 
 This closes the reusable RMS-match/export regression sub-gate, not artistic acceptance. The next human step is to audition M24.5 and M24.6 A/B pairs, then compare representative material. M35-A1 also still requires actual target-Windows 30/180-second performance reports, matched-level Pyo audition for M22/M26, manual close/cancel/restart/project-switch checks and M27–M34 human listening.
+
+
+## 17. M22/M26 — reproducible opt-in Pyo audition tool added — 18 December 2026
+
+Added `scripts/render_m22_m26_pyo_audition.py` and `docs/M22_M26_PYO_AUDITION.md`.
+
+This command requires the optional `.[pyo]` extra and explicitly imports Pyo and SoundFile before doing any render. It loads an exported Reawarp project, honours its saved routing and optional automation, and invokes the existing project FX-routing pipeline. It rejects projects without an active non-bypassed Pyo insert or a send feeding a wet SPACE/ECHO return; sidechain-only/NumPy-only work is not described as Pyo.
+
+The output is an RMS-matched dry-reference/Pyo-routed master pair, dry and processed stems, Pyo return renders, exact normalized routing/automation snapshots and a report of backend versions, active paths, route/meter/tail data and level match. Original project buffers/files are not modified.
+
+The portable contract tests monkeypatch the Pyo entry point with a deterministic stand-in to verify route invocation, source immutability, active-path detection, matched bundle and no-active-Pyo refusal. They do **not** verify the Pyo backend's rendered audio.
+
+**CI:** push #50338144876 and PR #50338152559 passed on `d8340b9397071edc02c9271c5caa0c0fb1a7f556`; Windows and Python 3.10/3.11/3.12/3.14 each report **328 passed**. Default CI does not install `.[pyo]`.
+
+**Still open:** run the audition on the actual Windows/Pyo environment with a representative project, then listen and record human acceptance. M22/M26 remain Pyo/human-listening open; this tool is preparation for that evidence, not the evidence itself. M35-A1 also remains open for target-Windows 30/180-second M24.5/M24.6/M25 profiles and desktop lifecycle checks.
