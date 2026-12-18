@@ -197,8 +197,20 @@ class M36ReviewStore:
             raise ValueError("only an approved review can receive an execution")
         if record["proposal_id"] != execution.proposal_id:
             raise ValueError("execution belongs to a different proposal")
-        if record["source_fingerprint"] != execution.source_fingerprint:
-            raise ValueError("execution source does not match the approved review")
+        if execution.state == "applied":
+            if record["source_fingerprint"] != execution.source_fingerprint:
+                raise ValueError("execution source does not match the approved review")
+        else:
+            prior_execution = record.get("execution")
+            if (
+                not isinstance(prior_execution, dict)
+                or prior_execution.get("state") != "applied"
+                or prior_execution.get("result_fingerprint")
+                != execution.source_fingerprint
+            ):
+                raise ValueError(
+                    "restoration source does not match the prior applied result"
+                )
         execution_provenance = dict(execution.provenance)
         # Proposal and decision payloads already live in the enclosing review
         # record. Store only execution-specific structural lineage here.
