@@ -543,3 +543,40 @@ Measured from the downloaded 48 kHz, 24-bit PCM WAVs:
 **Verification:** push [#50334883552](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50334883552) and PR [#50334898687](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50334898687) passed on `bdccf611f564d711c61dfec8f363d1e163fdbffb`. All five jobs (Windows and Linux Python 3.10/3.11/3.12/3.14) report **321 passed**. All four Linux jobs rendered the pair at 22.05 kHz; Windows rendered and uploaded the 48 kHz pair. No Qt deleted-signal, cross-thread timer, fatal Python or segmentation-fault diagnostics appeared in the job logs.
 
 **Acceptance boundary:** this closes the matched-level render/export reproducibility sub-gate. It does not certify the sidechain's artistic suitability; listen to the two WAVs and record a human decision. M35-A1 still requires target-Windows 30/180-second profiles, matched-level Pyo M22/M26 audition, manual worker lifecycle checks and M27–M34 human listening acceptance.
+
+
+## M35-A1 — shared matched-level DSP listening artifacts for M24.5/M24.6 — 18 December 2026
+
+Extracted `match_rms_pair()` into `scripts/_common.py` and applied the same A/B matching contract to M24.5 and M24.6:
+
+- aligns different-length outputs by zero-padding the shorter reference, preserving tails;
+- matches the processed output's RMS to the reference;
+- applies only one additional common peak-safety gain to both files when required;
+- records pre/post RMS, processed match gain, common safety gain, peaks, ceiling and frame count;
+- rejects silent or non-finite inputs rather than manufacturing a misleading match.
+
+M24.5 keeps its 2.8-second kick/ambience reference and sidechain mix. M24.6 keeps the full feedback output and its tail, with the dry reference padded to the same output duration.
+
+**Windows artifacts from current CI:**
+- [M24.5 A/B listening pair](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335823260/artifacts/17242728963)
+- [M24.6 A/B listening pair](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335823260/artifacts/17242694027)
+
+**Exported WAV verification:**
+
+| Measurement | M24.5 sidechain | M24.6 feedback |
+|---|---:|---:|
+| Sample rate | 48 kHz | 48 kHz |
+| Duration | 2.800 s | 4.0238 s |
+| Channels | Stereo | Mono |
+| Reference RMS | 0.0933252542 | 0.1736466897 |
+| Processed RMS | 0.0933252556 | 0.1736466899 |
+| RMS delta after 24-bit export | ~0.00000014 dB | ~0.000000013 dB |
+| Reference peak | 0.801951 | 0.529997 |
+| Processed peak | 0.784495 | 0.511178 |
+| Peak ceiling | 0.98 | 0.98 |
+
+M24.5's synthetic kick-to-ambience route produces 11.9796 dB maximum and 3.6370 dB mean reduction. M24.6 retains the full **1.2238-second** feedback tail without truncation, with feedback gain 0.72 and stability margin 0.28.
+
+**CI:** push [#50335823260](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335823260) and PR [#50335837599](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335837599) passed on `60333bb92b1fae65a3fa191cd24425b49fc02fc7`. All five jobs (Windows and Linux Python 3.10/3.11/3.12/3.14) report **325 passed**. Both renderers and both Windows artifacts succeeded. No Qt deleted-signal, cross-thread timer, fatal Python or segmentation-fault diagnostics appeared.
+
+**Acceptance boundary:** these are reproducible synthetic A/B fixtures. Their mathematical level match is verified; their artistic suitability is not. Human listening of both pairs and a representative project remains open. M35-A1 still requires target-Windows 30/180-second M24.5/M24.6/M25 profiles, matched-level Pyo M22/M26 audition, manual worker lifecycle checks and the M27–M34 listening matrix.

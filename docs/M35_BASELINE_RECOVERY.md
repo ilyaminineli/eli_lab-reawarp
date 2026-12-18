@@ -250,3 +250,20 @@ The downloaded WAVs were inspected after export: 48 kHz stereo, 2.8 seconds, 134
 **CI:** push #50334883552 and PR #50334898687 both succeeded on `bdccf611f564d711c61dfec8f363d1e163fdbffb`. All five jobs report **321 passed** (Windows + Python 3.10/3.11/3.12/3.14); Linux and Windows pair-render steps passed. The downloaded audio is reproducibly level-matched, but a human still needs to judge whether the ducking sounds right.
 
 The next M24.5 acceptance is human listening to this pair and, preferably, a representative real project. M35-A1 remains open for target-Windows 30/180-second performance profiles, M24.6/ M25 long-run evidence, Pyo audition of M22/M26, desktop worker lifecycle acceptance and the M27–M34 listening matrix.
+
+
+## 16. M35-A1 — shared M24.5/M24.6 matched-level listening contract verified — 18 December 2026
+
+The shared `scripts/_common.py::match_rms_pair()` helper now aligns A/B material with zero padding, matches processed RMS to reference RMS, then applies one common safety gain to both. It does not independently peak-normalise or limit either version. Reports contain RMS, gain, peaks, frame count and configured ceiling.
+
+M24.5 and M24.6 both use this helper. M24.6 preserves its bounded feedback tail and pads the dry reference to the processed duration rather than discarding the tail.
+
+**Current Windows artifacts:**
+- [M24.5 listening pair, artifact #17242728963](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335823260/artifacts/17242728963)
+- [M24.6 listening pair, artifact #17242694027](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335823260/artifacts/17242694027)
+
+The exported 24-bit PCM pairs were inspected: M24.5 is 2.8 seconds / 48 kHz stereo with ~0.00000014 dB RMS mismatch; M24.6 is 4.0238 seconds / 48 kHz mono, including a 1.2238-second tail, with ~0.000000013 dB RMS mismatch. Neither pair required additional common safety attenuation.
+
+**CI:** push [#50335823260](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335823260) and PR [#50335837599](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335837599) passed on `60333bb92b1fae65a3fa191cd24425b49fc02fc7`; all five jobs reported **325 passed**. Both matched-level audio-generation steps and Windows artifact uploads passed. No Qt shutdown warnings/crash signatures were found.
+
+This closes the reusable RMS-match/export regression sub-gate, not artistic acceptance. The next human step is to audition M24.5 and M24.6 A/B pairs, then compare representative material. M35-A1 also still requires actual target-Windows 30/180-second performance reports, matched-level Pyo audition for M22/M26, manual close/cancel/restart/project-switch checks and M27–M34 human listening.

@@ -737,3 +737,23 @@ This provides a safe local installation mechanism; it does not resolve which opt
 The actual exported WAVs were inspected: 48 kHz stereo, 2.8 seconds / 134,400 frames. RMS delta after 24-bit PCM export is ~0.00000014 dB; peaks are 0.801951 (reference) and 0.784495 (processed). The sidechain reports 11.9796 dB maximum and 3.6370 dB mean reduction. All five push and PR jobs passed at 321 tests each (Windows, Python 3.10/3.11/3.12/3.14); no Qt shutdown crash/warning signatures were observed.
 
 This closes the repeatable, matched-level render/export sub-gate only. Human listening remains open. Record whether the kick-to-ambience duck is musically useful, too strong, too slow, or too obvious before changing the route parameters. M35-A1 also remains open for real target-Windows 30/180-second M24.5/M24.6/M25 profiles, Pyo M22/M26 audition, manual worker lifecycle checks and the wider human listening matrix.
+
+
+## 28. Shared matched-level A/B listening contract for M24.5/M24.6 — 18 December 2026
+
+The shared `scripts/_common.py::match_rms_pair()` helper now handles RMS matching for M24.5 and M24.6. It:
+- validates finite mono/stereo buffers and non-zero RMS;
+- zero-pads the shorter render so feedback tails remain audible and aligned;
+- scales the processed variant to reference RMS;
+- applies one common peak-safety gain to both variants (never independent normalisation);
+- returns a structured report with RMS, gains, peaks, ceiling and frame count.
+
+The M24.5 renderer uses the same kick/ambience material before and after ducking. The M24.6 renderer pads the dry reference to the full feedback render, including the tail.
+
+**CI:** [push #50335823260](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335823260) and [PR #50335837599](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335837599) passed, with **325 passed** in each of Windows and Linux Python 3.10/3.11/3.12/3.14. No Qt deleted-signal, timer-thread, fatal Python or segmentation-fault messages were found.
+
+**Windows A/B artifacts:**
+- [M24.5 sidechain pair](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335823260/artifacts/17242728963) — 48 kHz stereo, 2.8 s, 11.98 dB maximum duck, ~0.00000014 dB exported RMS mismatch.
+- [M24.6 feedback pair](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335823260/artifacts/17242694027) — 48 kHz mono, 4.0238 s including 1.2238 s feedback tail, ~0.000000013 dB exported RMS mismatch.
+
+The files are reproducible and level-matched. They still need a human musical judgement. Record the listening result before changing any detector, attack/release, feedback or wet/dry parameters. Target-Windows 30/180-second benchmarks, Pyo M22/M26 audition, manual worker lifecycle acceptance and the M27–M34 listening matrix remain open.
