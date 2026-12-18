@@ -311,3 +311,8 @@ The first authored-context implementation is committed on the strategy branch. I
 ## M36-A3 progress — project-scoped review persistence
 
 The first M36-A3 service slice is implemented in `src/reawarp/composition/m36_reviews.py`. Reviews are stored in project metadata, not in a global user profile or the canonical Score. It supports approve/reject records, contextual notes, execution links, listing, export and explicit deletion. The project archive already serializes this metadata in `project.json`; regression tests now cover export/reopen and Score immutability. CI and user-facing Workbench integration remain open.
+
+
+### M36-A3 persistence boundary
+
+Full authored proposal context, approve/reject decisions and listening/review context have one canonical owner: `ReawarpProject.metadata["m36_review_log"]`. The Score retains only M28's structural phrase freeze/restore data. M36 execution returns detached provenance and does not duplicate human review history into Score metadata. This preserves Score fingerprint stability and makes per-review deletion meaningful.
