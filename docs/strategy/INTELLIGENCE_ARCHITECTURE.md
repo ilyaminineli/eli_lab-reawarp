@@ -456,3 +456,19 @@ A change is ready only when:
 - tests cover invariants and round-trip;
 - a human can compare the artistic result in context;
 - no new abstraction exists only to anticipate hypothetical future domains.
+
+ 
+## 9. THE UNFIXED alignment — interpretation and authorship contracts
+
+The design principles from THE UNFIXED are applied here as general authorship and epistemic rules, not as a gender-specific musical aesthetic.
+
+- **Authored intent vs inferred observation:** store creator-authored identity/intent separately from system-computed descriptors and listener observations. Never overwrite authored fields with inferred values.
+- **Unknown is a first-class value:** unknown, not supplied, not applicable and explicitly declined are distinct states where the workflow needs them. Do not coerce missing identity or intent into a default label.
+- **Realisation is not identity:** source material, motif/object identity, role, instrument/patch, processing, spatial presentation and contextual function remain separate references.
+- **Observations are contextual:** every perceptual or descriptor observation records method/configuration, context, language or domain where relevant, source revision and limitations. Similarity is not identity; confidence is not correctness.
+- **Plural review:** candidate review may retain multiple observations and conflicting notes. A vector of declared dimensions and authored priorities is allowed; one opaque universal quality score is not.
+- **Explicitly permitted identity change:** mutation contracts distinguish required invariants, allowed variations, optional dimensions and dimensions the creator has authorised to replace or break.
+- **Creator control:** all proposals remain detached, bounded and reversible. No inferred profile or learned preference silently changes generation behaviour.
+- **Privacy and retention:** project-scoped memory is opt-in, inspectable, exportable and deletable. No personal identity profiling is permitted.
+
+A provider may return a structured observation with uncertainty and limitations. It may not claim authority over what the work or its creator “really is.”
