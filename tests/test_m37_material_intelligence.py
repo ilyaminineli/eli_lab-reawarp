@@ -424,7 +424,8 @@ def test_library_evidence_formatter_explains_descriptor_proximity():
     )
     text = LibraryPage._asset_evidence_text(asset)
     assert "DESCRIPTOR PROXIMITY" in text
-    assert "not an artistic-quality rating" in text
+    assert "not material identity" in text
+    assert "not artistic quality" in text
     assert "centroid: Δ 230.000 Hz" in text
     assert "tempo: Δ 4.000 BPM" in text
     assert "config aaaaaaaaaaaa" in text
