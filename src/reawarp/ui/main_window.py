@@ -23,6 +23,7 @@ import secrets
 import shutil
 import tempfile
 from dataclasses import replace
+from datetime import datetime, timezone
 from fractions import Fraction
 from pathlib import Path
 from typing import Any
@@ -134,10 +135,14 @@ from reawarp.composition.phrases import (
     MotifFamily,
     build_phrase_candidate_batch,
     branch_phrase_candidate,
-    freeze_phrase_candidate,
-    restore_phrase_base,
     phrase_context_events,
 )
+from reawarp.composition.m36_proposals import (
+    CreativeProposal,
+    CreativeProposalService,
+    ProposalPolicy,
+)
+from reawarp.composition.m36_reviews import M36ReviewStore
 from reawarp.export.project_archive import export_project_package
 from reawarp.export.wav import write_wav
 from reawarp.fx_routing import (
@@ -430,6 +435,8 @@ class MainWindow(QMainWindow):
             self._phrase_batch_requested)
         self.phrase_workbench.freezeRequested.connect(
             self._phrase_freeze_requested)
+        self.phrase_workbench.rejectRequested.connect(
+            self._phrase_reject_requested)
         self.phrase_workbench.branchRequested.connect(
             self._phrase_branch_requested)
         self.phrase_workbench.restoreRequested.connect(
@@ -4526,6 +4533,58 @@ class MainWindow(QMainWindow):
                 f"Phrase candidate generation failed: {message}"
             )
 
+    def _m36_phrase_candidate_review(
+        self,
+        candidate,
+        *,
+        decision: str,
+        rationale: str,
+    ) -> tuple[CreativeProposal, Any, dict[str, Any]]:
+        """Create and persist a creator-authored decision for one M28 candidate."""
+        if self.project is None:
+            raise ValueError("Load a Reawarp project before reviewing a candidate.")
+        score = self.project.to_score()
+        proposal = CreativeProposal(
+            proposal_id=f"m36-{candidate.candidate_id}",
+            phrase_id=candidate.phrase_id,
+            source_fingerprint=candidate.base_score_fingerprint,
+            candidate=candidate,
+            policy=ProposalPolicy(
+                allowed_operations=(candidate.operation,),
+                max_events=4096,
+            ),
+            created_by="phrase-workbench",
+        )
+        service = CreativeProposalService()
+        decision_record = service.decide(
+            score,
+            proposal,
+            decision=decision,
+            decided_at=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
+            rationale=rationale,
+            decided_by="creator",
+        )
+        review_context = {
+            "workflow": "phrase_workbench",
+            "phrase_id": candidate.phrase_id,
+            "candidate_id": candidate.candidate_id,
+            "operation": candidate.operation,
+            "seed": candidate.seed,
+            "audition_context": str(
+                self.phrase_workbench.audition_context.currentData()
+            ),
+            "comparison_rendered": bool(
+                self.phrase_workbench._comparison_buffers
+            ),
+        }
+        record = M36ReviewStore().record_decision(
+            self.project,
+            proposal,
+            decision_record,
+            context=review_context,
+        )
+        return proposal, decision_record, record
+
     def _phrase_freeze_requested(self, candidate_id: str, selection_note: str) -> None:
         if self.project is None:
             return
@@ -4537,30 +4596,72 @@ class MainWindow(QMainWindow):
                 "Use FREEZE SELECTION in Arrangement Editor; the M33 timeline owns the selected material now."
             )
             return
-        try:
-            frozen, _record = freeze_phrase_candidate(
-                self.project.to_score(),
-                candidate,
-                selection_note=selection_note,
-            )
-        except Exception as exc:
-            self.phrase_workbench.set_error(
-                f"Could not freeze candidate: {exc}")
-            return
         if self._worker is not None or self._export_worker is not None:
             self.phrase_workbench.set_error(
                 "Wait for the active render or export to finish before freezing phrase material."
             )
             return
+        try:
+            score = self.project.to_score()
+            service = CreativeProposalService()
+            proposal, decision, review = self._m36_phrase_candidate_review(
+                candidate,
+                decision="approve",
+                rationale=selection_note,
+            )
+            execution = service.apply(score, proposal, decision)
+            M36ReviewStore().link_execution(
+                self.project, review["review_id"], execution
+            )
+        except Exception as exc:
+            self.phrase_workbench.set_error(
+                f"Could not approve or freeze candidate: {exc}"
+            )
+            return
         base_project = self.project
         self._run_render(
             lambda cancel_event: self._render_score_automation_project(
-                base_project, frozen, cancel_event=cancel_event
+                base_project, execution.result_score, cancel_event=cancel_event
             ),
-            f"Freezing {candidate_id} into the project and rendering its Score events…",
+            f"Applying approved phrase candidate {candidate_id} and rendering its Score events…",
         )
         self.statusBar().showMessage(
-            f"Committing frozen phrase {candidate.phrase_id} · original source and restore lineage are preserved.",
+            f"Approved {candidate.phrase_id} · review {review['review_id']} · "
+            "M28 freeze lineage retained; review details are in project history.",
+            10000,
+        )
+
+    def _phrase_reject_requested(
+        self, candidate_id: str, rationale: str
+    ) -> None:
+        if self.project is None:
+            return
+        candidate = self._phrase_candidates.get(candidate_id)
+        if candidate is None:
+            return
+        if ARRANGEMENT_METADATA_KEY in self.project.to_score().metadata:
+            self.phrase_workbench.set_error(
+                "Review the active M33 candidate from Arrangement Editor; its timeline owns the selected material."
+            )
+            return
+        try:
+            _proposal, _decision, review = self._m36_phrase_candidate_review(
+                candidate,
+                decision="reject",
+                rationale=rationale,
+            )
+        except Exception as exc:
+            self.phrase_workbench.set_error(
+                f"Could not record candidate rejection: {exc}"
+            )
+            return
+        self.phrase_workbench.set_error(
+            f"Rejected and recorded · review {review['review_id']} · "
+            "the active Score was not changed."
+        )
+        self.statusBar().showMessage(
+            f"Rejected {candidate.phrase_id} candidate · "
+            f"review {review['review_id']} · include the next project export to persist it.",
             10000,
         )
 
@@ -4572,26 +4673,42 @@ class MainWindow(QMainWindow):
                 "Restore the generation base from Arrangement Editor to leave the M33 composition."
             )
             return
-        try:
-            restored = restore_phrase_base(self.project.to_score(), phrase_id)
-        except Exception as exc:
-            self.phrase_workbench.set_error(
-                f"Could not restore phrase source: {exc}")
-            return
         if self._worker is not None or self._export_worker is not None:
             self.phrase_workbench.set_error(
                 "Wait for the active render or export to finish before restoring phrase material."
             )
             return
+        try:
+            execution = CreativeProposalService().restore(
+                self.project.to_score(),
+                phrase_id,
+                rationale="RESTORE BASE from Phrase Workbench",
+            )
+            matching = [
+                item
+                for item in M36ReviewStore().list_reviews(self.project)
+                if item.get("proposal_id") == execution.proposal_id
+                and item.get("status") == "approved"
+            ]
+            if matching:
+                M36ReviewStore().link_execution(
+                    self.project, matching[-1]["review_id"], execution
+                )
+        except Exception as exc:
+            self.phrase_workbench.set_error(
+                f"Could not restore phrase source: {exc}"
+            )
+            return
         base_project = self.project
         self._run_render(
             lambda cancel_event: self._render_score_automation_project(
-                base_project, restored, cancel_event=cancel_event
+                base_project, execution.result_score, cancel_event=cancel_event
             ),
             f"Restoring {phrase_id} and rendering the original Score events…",
         )
         self.statusBar().showMessage(
-            f"Restoring the original event material for {phrase_id} · unrelated Score regions are retained.",
+            f"Restoring the original event material for {phrase_id} · "
+            "review lineage retained where an M36 approval exists.",
             9000,
         )
 
