@@ -4670,7 +4670,7 @@ class MainWindow(QMainWindow):
         )
         self.statusBar().showMessage(
             f"Rejected {candidate.phrase_id} candidate · "
-            f"review {review['review_id']} · include the next project export to persist it.",
+            f"review {review['review_id']} · export a project archive from Review History to persist it.",
             10000,
         )
 
@@ -7879,7 +7879,7 @@ class MainWindow(QMainWindow):
         if dialog.dirty:
             self.statusBar().showMessage(
                 "M36 review history was changed in the current project. "
-                "Use the next project export to persist those changes.",
+                "Use EXPORT PROJECT ARCHIVE in the review dialog to persist those changes.",
                 10000,
             )
 
