@@ -38,6 +38,7 @@ class PhraseWorkbenchPage(QWidget):
     phraseDeleteRequested = Signal(str)
     batchRequested = Signal(dict)
     freezeRequested = Signal(str, str)
+    rejectRequested = Signal(str, str)
     branchRequested = Signal(str, str)
     restoreRequested = Signal(str)
     auditionRequested = Signal(str, str)
@@ -217,6 +218,13 @@ class PhraseWorkbenchPage(QWidget):
         self.candidate_details.setWordWrap(True)
         self.candidate_details.setObjectName("muted")
         detail_layout.addWidget(self.candidate_details)
+        self.reject_button = QPushButton("REJECT CANDIDATE")
+        self.reject_button.setToolTip(
+            "Record an explicit rejection in the current project's review history. "
+            "The musical Score is not changed."
+        )
+        self.reject_button.clicked.connect(self._reject)
+        detail_layout.addWidget(self.reject_button)
         self.selection_notes = QPlainTextEdit()
         self.selection_notes.setPlaceholderText(
             "Selection notes — what changed perceptually, what identity remained, "
@@ -550,6 +558,14 @@ class PhraseWorkbenchPage(QWidget):
             candidate.candidate_id, self.selection_notes.toPlainText()
         )
 
+    def _reject(self) -> None:
+        candidate = self._selected_candidate()
+        if candidate is None:
+            return
+        self.rejectRequested.emit(
+            candidate.candidate_id, self.selection_notes.toPlainText()
+        )
+
     def _branch(self) -> None:
         if not self._selected_phrase_id:
             return
@@ -694,6 +710,7 @@ class PhraseWorkbenchPage(QWidget):
         self.generate_button.setEnabled(has_phrase and not frozen and idle)
         self.freeze_button.setEnabled(
             candidate is not None and not frozen and idle)
+        self.reject_button.setEnabled(candidate is not None and idle)
         self.branch_button.setEnabled(frozen and idle)
         self.restore_button.setEnabled(frozen and idle)
         self.render_audition_button.setEnabled(has_phrase and not self._busy)
