@@ -634,7 +634,10 @@ def test_index_sample_corpus_reports_manifest_payload_availability_separately(
     tmp_path,
 ):
     root = tmp_path / "samples"
-    bundled = _write_wave(root / "Drums" / "kick.wav")
+    (root / "Drums").mkdir(parents=True)
+    (root / "Iro" / "sound-fx-211").mkdir(parents=True)
+    (root / "Iro" / "sound-lab-211").mkdir(parents=True)
+    _write_wave(root / "Drums" / "kick.wav")
     available_iro = _write_wave(root / "Iro" / "sound-fx-211" / "present.wav")
     missing_hashed = root / "Iro" / "sound-fx-211" / "missing-hashed.wav"
     missing_unhashed = root / "Iro" / "sound-lab-211" / "missing-no-hash.wav"
