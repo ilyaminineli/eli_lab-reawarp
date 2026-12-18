@@ -2413,7 +2413,10 @@ class MainWindow(QMainWindow):
         self._timer.stop()
         self._preview_refresh_timer.stop()
         self._library_index_timer.stop()
-        self._cancel_generator_preview()
+        # Invalidate any pending preview, but retain its worker reference until
+        # the shared pool has drained so its signal carrier cannot be collected.
+        self._generator_preview_epoch += 1
+        self._generator_preview_signature = None
         self.player.stop()
         if self._tray_icon is not None:
             self._tray_icon.hide()
