@@ -336,3 +336,20 @@ Delivered:
 - Instance-local M37 analyzer/provenance/IRO providers, eliminating process-wide monkeypatch interference with background corpus indexing.
 
 Manual desktop acceptance remains, along with M35-A1 target-Windows 30/180-second performance profiling and human listening. Next feature implementation: **M37-A2 — Contextual Material Retrieval UI**, using the deterministic descriptor baseline and exposing per-dimension evidence without treating similarity as identity or artistic quality.
+
+
+## M35-A1 progress — desktop shutdown reliability
+
+The first shutdown-safety slice is committed on `strategy/intelligent-creative-lab`. The Library auto-index timer is now owned by MainWindow and stopped during shutdown; the shutdown inventory covers all 17 MainWindow-owned cancellable worker slots, requests cancellation, drains the global thread pool, and only then releases worker references. The generator-preview worker is retained through the drain rather than cleared early.
+
+`tests/test_worker_shutdown.py` covers timer shutdown, all worker slots, and cancellation of a real active phrase worker. Branch-head push workflow [#50325691797](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50325691797) and PR workflow [#50325705715](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50325705715) passed Windows and Linux Python 3.10/3.11/3.12/3.14; every job reported **298 passed**, with no Qt signal-deletion, cross-thread timer, fatal Python or segmentation-fault messages in the logs.
+
+This is only the automated shutdown sub-gate. M35-A1 remains open for target-Windows 30/180-second M25 and M24.5/M24.6 profiling, Pyo audition, manual desktop lifecycle checks and M27–M34 human listening acceptance.
+
+## M37-A2 progress — contextual retrieval evidence in Library
+
+The existing Library now exposes source/index tags, source-manifest metadata, retrieval method and reference asset, descriptor similarity/distance, per-dimension differences, computed descriptors, decoder/resampler provenance and analysis provenance. The initial selected result now refreshes the evidence panel even when the ComboBox auto-selects its first item while signals are blocked; an empty result set clears stale evidence.
+
+The new retrieval UI tests and the complete branch-head matrix passed in the same 18 December workflows above. This verifies the UI evidence slice, not all of M37. The current Windows corpus benchmark indexes every discovered playable file (94/94), but its 206 IRO manifest records have no corresponding WAV payloads in the GitHub-tracked sample tree. Treat those as manifest metadata-only/unavailable records, not as indexed playable material.
+
+**Next material-intelligence slice: M37-A3 — Corpus Payload Availability and Integrity.** Report manifest-record count, playable payload availability, missing payloads, expected-hash coverage and index errors as separate dimensions. Keep metadata-only assets discoverable but unplayable, do not substitute another sample, and do not claim that IRO audio payloads were indexed when the files are absent. Confirm the intended release/local-pack distribution before changing the repository's `*.wav` ignore policy.

@@ -518,3 +518,35 @@ SampleLibrary now accepts instance-local analyzer, provenance-provider and IRO-m
 Expose descriptor retrieval evidence in the existing Library UI: show why a material was retrieved (per-dimension differences, reference asset and descriptor-method provenance), keep creator tags separate from computed features, and make clear that descriptor proximity is not artistic quality or identity. Complete mixed-folder/bundled/IRO acceptance before evaluating optional local embeddings.
 
 M35-A1's 30/180-second target-Windows profiling and M27–M34 listening acceptance remain separate external gates; their status is not changed by M36 CI.
+
+
+## M35-A1 implementation checkpoint — 18 December 2026
+
+**Status:** automated shutdown-safety slice passed; target-machine/perceptual gates remain open.
+
+The current strategy head `3f4da4216786ce31afd64f0422c5888360f2f65d` replaces the static Library auto-index callback with a MainWindow-owned single-shot timer stopped by `_shutdown()`. Shutdown now covers all 17 MainWindow-owned cancellable worker slots, requests cancellation, clears queued work, waits for active jobs, and releases worker references only after the pool drains. The generator-preview epoch is invalidated while preserving the worker reference through shutdown. The LibraryPage's own non-cancellable RenderWorker is not part of that 17-slot list; the global thread-pool drain still waits for it.
+
+New regressions in `tests/test_worker_shutdown.py` cover all worker slots, the timer, a real active phrase worker and pool drain.
+
+**Acceptance evidence:** [push #50325691797](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50325691797) and [PR #50325705715](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50325705715) both passed. Windows and Linux Python 3.10/3.11/3.12/3.14 each report **298 passed**. No Qt signal-deletion, cross-thread timer, fatal Python or segmentation-fault messages were present in the five job logs.
+
+**Still open:** 30/180-second target-Windows M25 and M24.5/M24.6 profiles; Pyo listening; manual close/cancel/restart/project-switch checks; M27–M34 human listening acceptance. The current 5-second CI smoke is not long-run target-machine evidence. M35-A1 remains the active reliability/acceptance gate.
+
+## M37-A2 implementation checkpoint — contextual retrieval evidence
+
+The Library UI now exposes the complete deterministic retrieval explanation: source/index tags, manifest metadata, retrieval method and reference asset, similarity/distance, per-dimension deltas, computed descriptors, decoder/resampler provenance and extractor/config provenance. Initial selection refresh and empty-result stale-evidence clearing are covered by UI tests.
+
+**CI evidence:** the same successful branch-head workflows #50325691797 and #50325705715 passed all five matrix jobs, each reporting 298 tests. M37-A2's UI evidence slice is implemented and verified; the broader M37 milestone is not yet closed.
+
+### Next: M37-A3 — Corpus Payload Availability and Integrity
+
+The Windows benchmark found 94/94 discovered playable audio files indexed, but 206 IRO manifest records without corresponding WAV payloads in the GitHub-tracked tree. The `.gitignore` includes a global `*.wav` rule, so the payloads may be distributed outside the repository or intentionally local. Do not silently reinterpret metadata-only records as available audio.
+
+M37-A3 should:
+- report manifest records, payloads available, payloads missing, records with expected SHA-256, records without hashes and actual indexing errors separately;
+- keep manifest metadata searchable while marking missing WAV entries unavailable for audition/render;
+- preserve source hashes and never substitute another sample;
+- clarify the supported local/release asset distribution before considering any change to `.gitignore`;
+- keep benchmark success tied to complete indexing of actually discovered playable files, while clearly reporting unavailable manifest payloads as a separate limitation.
+
+Only after this integrity/reporting slice and a curated retrieval baseline should optional local embeddings be considered. No embedding runtime or network dependency is approved by this checkpoint.

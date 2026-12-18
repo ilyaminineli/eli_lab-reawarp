@@ -116,3 +116,32 @@ The older failing workflow #49420643061 is historical. It collected 276 tests an
 - Test worker ownership until finished; do not delete signal carriers before QRunnable completion.
 - Run target-Windows 30/180-second M25 and M24.5/M24.6 profiles with explicit resource budgets.
 - Attach matched-level listening notes and the source-to-consumer acceptance matrix before M35 is closed.
+
+
+## 9. M35-A1 shutdown-safety implementation checkpoint — 18 December 2026
+
+**Status:** first automated desktop-shutdown reliability slice implemented and CI-verified; M35-A1 remains open for target-machine and listening acceptance.
+
+The MainWindow lifecycle changes on strategy head `3f4da4216786ce31afd64f0422c5888360f2f65d` address the background-index/shutdown race seen in earlier runs:
+
+- Replaced the unowned static `QTimer.singleShot(500, ...)` that auto-started Library corpus indexing with a MainWindow-owned single-shot `QTimer`. `_shutdown()` stops it before the window and Library page are torn down.
+- Expanded the shutdown inventory to all **17** MainWindow-owned `CancellableRenderWorker` slots, including M44 auto-generation, Performance, M33 print, Phrase Workbench and Sound Object work.
+- Invalidated pending generator-preview requests without clearing the preview worker reference early. Every worker is retained, cancellation is requested, queued work is cleared, active work is drained with `QThreadPool.waitForDone()`, and references are released only after the pool has stopped.
+- Added `tests/test_worker_shutdown.py`: one test covers timer stop and cancellation/clearing of all 17 worker slots; another starts a real phrase-audition worker and verifies cancellation is observed and the pool drains before close completes.
+
+**CI evidence:**
+
+- [Push workflow #50325691797](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50325691797) — success on the current head.
+- [PR workflow #50325705715](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50325705715) — success on the same head.
+- Windows regression and Linux Python 3.10, 3.11, 3.12 and 3.14 each report **298 passed**.
+- The five job logs contain no `Signal source has been deleted`, `QBasicTimer::stop`, fatal Python error or segmentation-fault messages.
+
+This closes the initial **automated shutdown regression sub-gate**, not the whole M35-A1 milestone. The CI benchmark remains a short smoke workload. Still required:
+
+1. Target-Windows 30/180-second 48 kHz M25 generate/export/reopen profiles with hardware, Python/NumPy/SciPy versions, wall time, real-time factor, peak memory and explicit budgets.
+2. Target-Windows 30/180-second M24.5/M24.6 processing profiles with bounded CPU, memory and tail evidence.
+3. Matched-level Pyo audition of M22/M26 routes, sends, returns, mixes and exports.
+4. Human listening/acceptance records for M15, M18–M24 and M28–M33.
+5. Manual repeatable desktop checks for close-while-running, cancel/restart, project switch during render and stale-result handling.
+
+The background indexer owned by LibraryPage is a non-cancellable `RenderWorker`; it is not included in the 17-slot cancellable inventory, but remains covered by the global pool drain. The owned startup timer prevents a new index operation from being scheduled after shutdown begins.
