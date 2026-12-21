@@ -457,7 +457,6 @@ A change is ready only when:
 - a human can compare the artistic result in context;
 - no new abstraction exists only to anticipate hypothetical future domains.
 
- 
 ## 9. THE UNFIXED alignment — interpretation and authorship contracts
 
 The design principles from THE UNFIXED are applied here as general authorship and epistemic rules, not as a gender-specific musical aesthetic.
@@ -472,7 +471,6 @@ The design principles from THE UNFIXED are applied here as general authorship an
 - **Privacy and retention:** project-scoped memory is opt-in, inspectable, exportable and deletable. No personal identity profiling is permitted.
 
 A provider may return a structured observation with uncertainty and limitations. It may not claim authority over what the work or its creator “really is.”
-
 
 ## Philosophy alignment
 

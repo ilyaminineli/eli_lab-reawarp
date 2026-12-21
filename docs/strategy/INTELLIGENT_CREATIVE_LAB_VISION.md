@@ -373,7 +373,6 @@ The first cross-modal proof should be an **offline visual-form study driven by a
 
 The shared Creative Work Graph is a lightweight index of Work, Material, Transformation, Candidate, Context/Experiment, Decision and Artifact references. It must not copy or replace complete Score events, sound-object patches, audio buffers or any future visual/motion-native data model. See [the 7 December strategic reassessment](../STRATEGIC_REASSESSMENT_2026_12_07.md).
 
- 
 ## Philosophy alignment — THE UNFIXED (18 December 2026)
 
 THE UNFIXED is a governing design reference for how Reawarp models creative identity, representation, interpretation and agency. This is a cross-domain design influence, not a transfer of gender categories into music.
@@ -403,7 +402,6 @@ THE UNFIXED is a governing design reference for how Reawarp models creative iden
 ### Practical review questions
 
 For every new intelligence or evaluation feature ask: Whose definition of identity is represented? Which layer is measured, interpreted or authored? What context is missing? Which alternatives or disagreements are being hidden? Can the creator decline a label? Can they state that an invariant may intentionally be broken? Is the result reversible and attributable to the exact source revision?
-
 
 ## Philosophy alignment
 

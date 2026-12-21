@@ -252,7 +252,6 @@ The IRO manifests and indexes are present in this repository, but the IRO WAV pa
 - [M35 baseline recovery report](docs/M35_BASELINE_RECOVERY.md) — tracked tests, CI runner recovery, verified status and remaining gate conditions.
 - [M43–M46 source-to-feature matrix](docs/strategy/M43_M46_SOURCE_TO_FEATURE_MATRIX.md) — inspected implementation seams and exact gaps before the new DSP/improviser work.
 
-
 ## HIRO vocal-score import
 
 Reawarp can import the versioned vocal score exported by [text-to-ust / HIRO](https://github.com/ilyaminineli/text-to-ust/tree/feat/composition-engine-foundation):
@@ -267,7 +266,6 @@ score.export_midi("output/hiro-vocal-score.mid")
 ```
 
 The adapter preserves exact beat timing, fractional MIDI pitches, Japanese lyric/phoneme annotations, vocal articulation, tempo/meter and section roles. Vocal events are symbolic and are not rendered through an instrument fallback; supply an explicit vocal renderer callback only when you deliberately want an external renderer to handle a vocal voice ID. See [HIRO vocal score interchange](docs/HIRO_SCORE_INTERCHANGE.md).
-
 
 Command-line import is also available after installing the package:
 

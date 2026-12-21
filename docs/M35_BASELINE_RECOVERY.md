@@ -94,7 +94,6 @@ The 30/180-second target-Windows performance measurements and human listening si
 **CI run for the first recovery commit:** [47951111942](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/47951111942).  
 The matrix for `9101aaa` is the acceptance source for the runner recovery; update this report with its final result before marking M35-A0 closed.
 
- 
 ## 8. CI recovery closure update — 18 December 2026
 
 The branch-head workflow matrix is now green. Current strategy HEAD is `42c02d0c7844cc81b1b6064c943db714b3ca9225`.
@@ -116,7 +115,6 @@ The older failing workflow #49420643061 is historical. It collected 276 tests an
 - Test worker ownership until finished; do not delete signal carriers before QRunnable completion.
 - Run target-Windows 30/180-second M25 and M24.5/M24.6 profiles with explicit resource budgets.
 - Attach matched-level listening notes and the source-to-consumer acceptance matrix before M35 is closed.
-
 
 ## 9. M35-A1 shutdown-safety implementation checkpoint — 18 December 2026
 
@@ -146,7 +144,6 @@ This closes the initial **automated shutdown regression sub-gate**, not the whol
 
 The background indexer owned by LibraryPage is a non-cancellable `RenderWorker`; it is not included in the 17-slot cancellable inventory, but remains covered by the global pool drain. The owned startup timer prevents a new index operation from being scheduled after shutdown begins.
 
-
 ## 9. M35-A1 worker lifecycle update — 18 December 2026
 
 The desktop worker shutdown sub-gate has now been implemented and verified on branch head `3f4da4216786ce31afd64f0422c5888360f2f65d`.
@@ -159,7 +156,6 @@ The desktop worker shutdown sub-gate has now been implemented and verified on br
 **CI:** [PR #50325705715](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50325705715) and [push #50325691797](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50325691797) both passed Windows and Linux Python 3.10/3.11/3.12/3.14; each environment reported 298 passing tests. The Windows log contains no deleted-signal QRunnable teardown warning.
 
 The overall M35 milestone remains open for target-Windows 30/180-second M25 and M24.5/M24.6 profiling, Pyo matched-level listening, and M27–M34 human listening acceptance. This update closes only the worker-lifecycle recovery sub-gate.
-
 
 ## 10. Current-head M35-A1 / M37-A3 regression confirmation — 18 December 2026
 
@@ -174,7 +170,6 @@ The latest code head used for the Windows IRO availability and SHA-256 report al
 This reconfirms the automated M35-A1 shutdown-safety sub-gate after the M37 changes. It still does not close target-Windows 30/180-second M25/M24.5/M24.6 profiling, matched-level Pyo listening, manual desktop lifecycle acceptance or M27–M34 human listening.
 
 The same Windows run produced the current M37 corpus artifact: 94/94 discovered audio files indexed; 206 IRO manifest records but zero WAV payloads present in the checkout; 96 missing records have expected SHA-256 values and 110 do not. No present IRO payloads existed to verify. The new M37 reporting also compares actual hashes for available payloads and fails the benchmark on a hash mismatch or hash read error. The exact counts and benchmark timings are recorded in `docs/MILESTONES.md` and the M35–M42 roadmap.
-
 
 ## 11. M35-A1 — resource-budget benchmark tooling verified — 18 December 2026
 
@@ -191,7 +186,6 @@ The unit tests cover per-duration wall budgets, RSS over-budget, unavailable RSS
 **Branch-head CI:** [push #50329101113](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50329101113) — success. Windows and Linux Python 3.10/3.11/3.12/3.14 each reported **306 passed**. Windows M25 archive/export/reopen and CLI/benchmark smoke checks also passed. Its 5-second M25 result is not a substitute for target-hardware long-run evidence.
 
 **Still required to close M35-A1:** execute the documented 30/180-second M25 profile on the actual target Windows device with agreed limits; profile M24.5/M24.6 at long durations; capture Pyo listening notes; manually test cancellation, restart, project switch and shutdown during active work; complete the M27–M34 listening/acceptance matrix.
-
 
 ## 12. M35-A1 — M24.5 / M24.6 target profiling tooling verified — 18 December 2026
 
@@ -214,7 +208,6 @@ Add `--max-rss-gb` and `--max-wall-seconds` only after agreeing hardware-specifi
 
 M35-A1 remains open until the actual Windows 30/180-second reports, matched-level listening, Pyo route audition and manual worker lifecycle acceptance are recorded.
 
-
 ## 13. Current-head M24.5/M24.6 CLI smoke confirmation — 18 December 2026
 
 The standard workflow now invokes the M24.5 sidechain benchmark on Linux and invokes both M24.5 and M24.6 at 48 kHz on Windows. M24.6 retains the existing `--duration` singular alias for the existing smoke invocation while also accepting `--durations` for multi-duration profiles.
@@ -227,7 +220,6 @@ The standard workflow now invokes the M24.5 sidechain benchmark on Linux and inv
 
 This verifies CLI wiring and short render contracts only. Target-Windows 30/180-second processing profiles, RSS/time budgets, matched-level Pyo auditions and human listening remain open.
 
-
 ## 14. M37-A3 metadata-only IRO browse/import contract verified — 18 December 2026
 
 A new Qt UI regression proves that missing IRO WAV payloads remain visible only as manifest metadata and cannot be played or routed to Generator. It checks the visible unavailable label, selected-item metadata evidence, preview clear, no Generator signal emission, and absence of a substituted file.
@@ -237,7 +229,6 @@ A new Qt UI regression proves that missing IRO WAV payloads remain visible only 
 - Each of Windows and Linux Python 3.10/3.11/3.12/3.14 reports **312 passed**.
 
 This closes the UI-regression sub-gate for metadata-only IRO discoverability. The 206 missing WAV paths remain an asset-distribution issue, not a test or playback fallback issue.
-
 
 ## 15. M35-A1 / M24.5 — matched-level listening artifact verified — 18 December 2026
 
@@ -251,7 +242,6 @@ The downloaded WAVs were inspected after export: 48 kHz stereo, 2.8 seconds, 134
 
 The next M24.5 acceptance is human listening to this pair and, preferably, a representative real project. M35-A1 remains open for target-Windows 30/180-second performance profiles, M24.6/ M25 long-run evidence, Pyo audition of M22/M26, desktop worker lifecycle acceptance and the M27–M34 listening matrix.
 
-
 ## 16. M35-A1 — shared M24.5/M24.6 matched-level listening contract verified — 18 December 2026
 
 The shared `scripts/_common.py::match_rms_pair()` helper now aligns A/B material with zero padding, matches processed RMS to reference RMS, then applies one common safety gain to both. It does not independently peak-normalise or limit either version. Reports contain RMS, gain, peaks, frame count and configured ceiling.
@@ -259,6 +249,7 @@ The shared `scripts/_common.py::match_rms_pair()` helper now aligns A/B material
 M24.5 and M24.6 both use this helper. M24.6 preserves its bounded feedback tail and pads the dry reference to the processed duration rather than discarding the tail.
 
 **Current Windows artifacts:**
+
 - [M24.5 listening pair, artifact #17242728963](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335823260/artifacts/17242728963)
 - [M24.6 listening pair, artifact #17242694027](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335823260/artifacts/17242694027)
 
@@ -267,7 +258,6 @@ The exported 24-bit PCM pairs were inspected: M24.5 is 2.8 seconds / 48 kHz ster
 **CI:** push [#50335823260](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335823260) and PR [#50335837599](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335837599) passed on `60333bb92b1fae65a3fa191cd24425b49fc02fc7`; all five jobs reported **325 passed**. Both matched-level audio-generation steps and Windows artifact uploads passed. No Qt shutdown warnings/crash signatures were found.
 
 This closes the reusable RMS-match/export regression sub-gate, not artistic acceptance. The next human step is to audition M24.5 and M24.6 A/B pairs, then compare representative material. M35-A1 also still requires actual target-Windows 30/180-second performance reports, matched-level Pyo audition for M22/M26, manual close/cancel/restart/project-switch checks and M27–M34 human listening.
-
 
 ## 17. M22/M26 — reproducible opt-in Pyo audition tool added — 18 December 2026
 

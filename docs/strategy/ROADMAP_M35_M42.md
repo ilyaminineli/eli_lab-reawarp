@@ -403,7 +403,6 @@ Use engineering/product measures that do not masquerade as artistic quality:
 
 The success criterion is not that the system makes the most music. It is that it makes creative exploration more deliberate, legible, reusable and surprising while leaving artistic decisions with the creator.
 
- 
 ## 16. M35 status update — 18 December 2026
 
 **Automated recovery gate: passed on the current strategy branch head.** Commit `42c02d0c7844cc81b1b6064c943db714b3ca9225` has two green branch-head runs: [push #50196329503](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50196329503) and [PR #50196337687](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50196337687). Both completed Linux Python 3.10–3.14 and Windows regression; the configured smoke jobs include non-zero regression, compile, IRO/phrase validation, generation/DSP runners, M25 archive/reopen, routing and desktop/CLI smoke. Windows also passed the M37 corpus benchmark and M25 48 kHz archive/export/reopen check.
@@ -421,7 +420,6 @@ The previous 14 December failure (276 collected; 275 passed; one stale 13-vs-14 
 5. Record matched-level Pyo and M27–M34 listening results separately from automated test evidence.
 6. Update the source → consumer → tests → platform → human-acceptance matrix and close each gap explicitly.
 
- 
 ## 17. THE UNFIXED alignment and next milestone order — 18 December 2026
 
 THE UNFIXED is now an explicit philosophy reference for Reawarp's creative-intelligence work. Its influence is methodological: separate identity, presentation, perception and representation; prefer creator self-definition; make neutrality plural rather than a midpoint; preserve cultural/contextual limits; and do not force uncertain or conflicting evidence into one label. This does not create gender-coded sound categories or a mandatory ambiguous aesthetic.
@@ -444,7 +442,6 @@ THE UNFIXED is now an explicit philosophy reference for Reawarp's creative-intel
 
 M41 and M42 remain deployment/research gates. They do not move forward merely because the architecture could support them.
 
-
 ## THE UNFIXED alignment and next milestone order
 
 THE UNFIXED is a governing methodological reference for authorship, identity, presentation, perception and context. The alignment does not prescribe androgyny, ambiguity or a gendered musical aesthetic. Keep creator intent distinct from observations and interpretation; material identity separate from its realisation; preserve unknown/declined states, disagreement and work-specific invariants; allow explicit identity-breaking when the creator intends it; and prohibit personal identity profiling.
@@ -461,7 +458,6 @@ The continuation sequence is:
 
 M41 and M42 remain conditional deployment/research gates. None of these updates authorises starting them early.
 
-
 ## 18. M36-A2 — Authorship, Identity and Interpretation Contracts: implementation checkpoint
 
 **Status:** first contract and validation slice implemented on `strategy/intelligent-creative-lab`; full acceptance remains open.
@@ -472,13 +468,11 @@ The proposal payload records the four-way identity delta. Execution returns deta
 
 **Next:** finish regression/CI, then proceed to **M36-A3 — Persistent Review and Provenance**. M36-A3 must persist both accepted and rejected decisions with context, allow inspection/export/deletion, and verify full project-archive round-trip. Do not add a global taste/creator profile, and do not start M37-A2 retrieval UI until the M36 project-history boundary is clear.
 
-
 ### M36-A2 exit checkpoint — 18 December 2026
 
 **Status: implementation and configured CI acceptance passed.** Branch-head PR workflow [#50317799924](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50317799924) completed successfully on `7c7d8dd3640eaa78cb17158b36c2adba1d700a0e`, including Windows regression and Linux Python 3.10, 3.11, 3.12 and 3.14. Python 3.12 reports 286 passed.
 
 Proceed to M36-A3. Do not claim its project-history UI, rejected-decision persistence controls or full archive export/delete acceptance complete until those slices and tests land.
-
 
 ## 19. M36-A3 — Persistent Review and Provenance: implementation checkpoint
 
@@ -490,18 +484,15 @@ Tests cover full project export/reopen, accepted and rejected decisions, executi
 
 **Remaining A3 acceptance:** manual desktop review of the Workbench and History dialog on target Windows. Automated Qt tests cover the review inspector, JSON export, confirmed deletion, project archive export and reopen. The next feature milestone is M37-A2 contextual retrieval UI, while the separate M35-A1 target-machine/listening gates remain open.
 
-
 ### M36-A3 persistence boundary correction
 
 Full M36 proposal and decision records are now owned solely by `ReawarpProject.metadata["m36_review_log"]`. `CreativeProposalService.apply/restore` return provenance but no longer append the full review to Score metadata. The Score retains only M28 structural phrase freeze/restore lineage. This is required so review deletion does not leave a duplicate full record in Score metadata and review edits do not invalidate musical candidates.
-
 
 ### M36-A3 UI integration checkpoint
 
 The Phrase Workbench now records explicit rejection through `REJECT CANDIDATE`. `FREEZE SELECTED` is the M36 approval + M28 apply path, and `RESTORE BASE` appends restoration provenance to the same approved review lineage. No new workspace, candidate database or Score-level review log is introduced. Context includes the selected audition mode and whether a comparison render was present; it does not claim a level-matched listening outcome unless the workflow can verify it.
 
 New UI regression: `tests/test_m36_review_workbench_ui.py`. Branch-head regression, end-to-end desktop render/save/reopen, and visible review export/delete inspector are still open.
-
 
 ## 20. M36-A3 acceptance and M37-A2 handoff — 18 December 2026
 
@@ -518,7 +509,6 @@ SampleLibrary now accepts instance-local analyzer, provenance-provider and IRO-m
 Expose descriptor retrieval evidence in the existing Library UI: show why a material was retrieved (per-dimension differences, reference asset and descriptor-method provenance), keep creator tags separate from computed features, and make clear that descriptor proximity is not artistic quality or identity. Complete mixed-folder/bundled/IRO acceptance before evaluating optional local embeddings.
 
 M35-A1's 30/180-second target-Windows profiling and M27–M34 listening acceptance remain separate external gates; their status is not changed by M36 CI.
-
 
 ## M35-A1 implementation checkpoint — 18 December 2026
 
@@ -543,6 +533,7 @@ The Library UI now exposes the complete deterministic retrieval explanation: sou
 The Windows benchmark found 94/94 discovered playable audio files indexed, but 206 IRO manifest records without corresponding WAV payloads in the GitHub-tracked tree. The `.gitignore` includes a global `*.wav` rule, so the payloads may be distributed outside the repository or intentionally local. Do not silently reinterpret metadata-only records as available audio.
 
 M37-A3 should:
+
 - report manifest records, payloads available, payloads missing, records with expected SHA-256, records without hashes and actual indexing errors separately;
 - keep manifest metadata searchable while marking missing WAV entries unavailable for audition/render;
 - preserve source hashes and never substitute another sample;
@@ -550,7 +541,6 @@ M37-A3 should:
 - keep benchmark success tied to complete indexing of actually discovered playable files, while clearly reporting unavailable manifest payloads as a separate limitation.
 
 Only after this integrity/reporting slice and a curated retrieval baseline should optional local embeddings be considered. No embedding runtime or network dependency is approved by this checkpoint.
-
 
 ## 21. M35-A1 worker shutdown and M37-A2 Library evidence — acceptance update
 
@@ -577,6 +567,7 @@ Delivered and CI-verified:
 Delivered and CI-verified in the existing Library workspace; no second search engine or workspace was added.
 
 The selected-asset evidence panel now separates:
+
 - **Index tags and source/manifest metadata** — labelled as index metadata; no claim is made that every tag was authored by the creator.
 - **Computed descriptors** — measured audio features and analysis provenance/configuration.
 - **Retrieval evidence** — method, reference asset ID, similarity/distance and per-dimension differences.
@@ -590,33 +581,31 @@ No embedding model, network requirement or quality-ranking model was introduced.
 
 M35-A1's external target-machine/listening evidence remains a prerequisite for moving into M38 — Hierarchical Creative Director. Keep local embedding evaluation research-gated until the deterministic retrieval corpus and benchmark evidence are sufficient.
 
-
 ### M37 Windows corpus benchmark — 18 December 2026
 
 Artifact: [reawarp-m37-library-windows-benchmark](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50325691797)
 
 Environment: GitHub-hosted Windows 10 runner, Python 3.11.9, NumPy 2.4.6. This is a hosted Windows baseline, not the creator's target workstation.
 
-| Measure | Result |
-|---|---:|
-| Available bundled audio discovered | 94 |
-| Bundled audio successfully indexed | 94 / 94 |
-| Index errors | 0 |
-| Indexed role counts | 85 break · 4 hat · 3 kick · 2 snare |
-| Index time | 2.954 s |
-| Index throughput | 31.82 assets/s |
-| Temporary SQLite + WAL | 3,407,056 bytes |
-| Descriptor similarity search median | 9.883 ms |
-| Descriptor similarity search p95 / max | 11.123 ms |
-| Working set before → after indexing → after search | 38.3 → 107.3 → 109.5 MB |
-| Private bytes before → after indexing → after search | 129.6 → 288.6 → 290.7 MB |
+| Measure                                              |                              Result |
+| ---------------------------------------------------- | ----------------------------------: |
+| Available bundled audio discovered                   |                                  94 |
+| Bundled audio successfully indexed                   |                             94 / 94 |
+| Index errors                                         |                                   0 |
+| Indexed role counts                                  | 85 break · 4 hat · 3 kick · 2 snare |
+| Index time                                           |                             2.954 s |
+| Index throughput                                     |                      31.82 assets/s |
+| Temporary SQLite + WAL                               |                     3,407,056 bytes |
+| Descriptor similarity search median                  |                            9.883 ms |
+| Descriptor similarity search p95 / max               |                           11.123 ms |
+| Working set before → after indexing → after search   |             38.3 → 107.3 → 109.5 MB |
+| Private bytes before → after indexing → after search |            129.6 → 288.6 → 290.7 MB |
 
 The benchmark used a disposable database, repeated the same descriptor query five times with stable result ordering, and did not modify source audio.
 
 **IRO payload availability is a separate unresolved source-data gate:** the manifest described 206 unique IRO payload paths, but the benchmark checkout found **0 available / 0 indexed / 206 missing**. The manifest metadata is not counted as playable audio. The report includes the missing paths; the actual IRO WAV packs must be restored or mounted at the expected `samples/Iro` roots before any IRO indexing/descriptor benchmark or IRO-based similarity claim can be accepted.
 
 This is not an indexing-code failure: the 94 available bundled files indexed without error. It is also not evidence that IRO packs are corrupt; they were absent from this runner's sample root. Keep the M37 corpus-availability gate open until the expected pack files are present and verified.
-
 
 ## 22. M37 benchmark qualification — IRO source payloads remain unavailable
 
@@ -625,7 +614,6 @@ The latest Windows corpus artifact [#50325691797](https://github.com/ilyamininel
 **Important limitation:** the same benchmark reports 206 unique IRO manifest payload paths, **0 available and 206 missing** under the checkout's `samples/Iro` root. Those metadata records are not playable audio and are not indexed. This is a source-data availability gap, not an index failure: all 94 available bundled audio files indexed successfully. Restore/mount and verify the actual IRO payload packs before claiming IRO audio coverage, benchmarking IRO descriptors or using IRO material as a similarity result.
 
 M37-A2 Library evidence UI and its 298-test CI gate are complete. M37 as a whole remains open for IRO payload availability and the optional local-embedding evaluation gate. Do not start M38 while the M35-A1 external acceptance and M37 corpus-availability dependencies remain unresolved.
-
 
 ## 21. M37-A3 implementation and acceptance checkpoint — 18 December 2026
 
@@ -651,10 +639,10 @@ The global `*.wav` ignore rule means the asset absence may be due to an intentio
 
 The current head's 301-test matrix reconfirms the automated worker-shutdown sub-gate. M35-A1 still requires target-Windows 30/180-second 48 kHz M25 profiles, M24.5/M24.6 long-run profiles, Pyo listening, repeatable manual close/cancel/restart/project-switch checks and M27–M34 human listening acceptance. The 5-second CI smoke is not a substitute for those target-machine measurements.
 
-
 ## 22. M35-A1 — target-machine benchmark budget tooling verified — 18 December 2026
 
 M25 now reports generation RTF and full generate/export/reopen RTF. It accepts optional:
+
 - `--max-rss-gb` — process peak resident memory across the run (Windows via PSAPI peak working set; Unix via `resource`);
 - `--max-wall-seconds` — complete round-trip wall-time limit applied independently to each requested duration.
 
@@ -665,11 +653,12 @@ Regression coverage is in `tests/test_m25_benchmark_budgets.py`.
 **Acceptance evidence:** [push #50329101113](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50329101113) passed all five jobs. Windows and Linux Python 3.10–3.14 each report **306 passed**; Windows also passed archive/export/reopen and CLI smoke checks. The 5-second M25 fixture is smoke evidence only, not long-run target-device acceptance.
 
 For the target Windows run use:
+
 ```powershell
 python scripts/benchmark_m25.py --durations 30 180 --sample-rate 48000 --output output/m25-target-windows.json
 ```
-Add the optional resource flags after agreeing target-device limits. Keep the generated JSON report as the M14/M25 acceptance artifact. M35-A1 remains open for those 30/180-second results, M24.5/M24.6 profiling, Pyo audition, manual worker lifecycle checks and M27–M34 human listening.
 
+Add the optional resource flags after agreeing target-device limits. Keep the generated JSON report as the M14/M25 acceptance artifact. M35-A1 remains open for those 30/180-second results, M24.5/M24.6 profiling, Pyo audition, manual worker lifecycle checks and M27–M34 human listening.
 
 ## 23. M35-A1 — M24.5 / M24.6 long-run profiling tooling
 
@@ -692,7 +681,6 @@ The M24.6 command profiles the normal 6-second bounded tail; use another cap onl
 
 These scripts make M24.5/M24.6 target testing reproducible but do not mark either processor accepted. M35-A1 is open until actual target-Windows reports and matched-level Pyo/listening records are attached.
 
-
 ## 24. M24.5 / M24.6 benchmark workflow integration — 18 December 2026
 
 The new DSP profiling runners are now exercised by normal CI:
@@ -709,13 +697,11 @@ Missing IRO payload records remain searchable in the dedicated manifest browser 
 
 These CI checks do not replace target-Windows 30/180-second M24.5/M24.6 profiles or human listening acceptance.
 
-
 ## 25. M37-A3 metadata-only IRO browser acceptance test
 
 The Library IRO manifest browser now has regression coverage for an unavailable WAV entry. The record stays discoverable with `INDEX ONLY · WAV MISSING`, exposes manifest metadata without audio descriptors, clears preview, and refuses send-to-Generator. The test asserts that no `sampleSelected` event is emitted and no substitute audio path is created.
 
 **CI:** [push #50332552603](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50332552603) and [PR #50332565205](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50332565205) passed on `546ae845ac62420ff4f5f832679978a7b7302ae4`; all five jobs report **312 passed**. The remaining 206 WAV payloads are still absent in this checkout. They remain metadata-only and are not indexed or previewable until the expected assets are distributed and integrity-checked.
-
 
 ## 26. M37-A3 — optional local IRO payload install path
 
@@ -727,7 +713,6 @@ Six unit tests cover dry-run, hash-verified and unverified copy, mismatch reject
 
 This provides a safe local installation mechanism; it does not resolve which optional packs should be distributed by release or shared separately, nor does it turn manifest records without expected hashes into authenticated content.
 
-
 ## 27. M24.5 matched-level A/B listening artifact — 18 December 2026
 
 `scripts/render_m24_5_listening_example.py` now creates a deterministic dry-reference / sidechain-processed listening pair. It mixes the same kick and ambience source stems before and after the real M24.5 routing path; then it RMS-matches the processed mix to the reference and applies a shared safety gain to both only if either would exceed the configured peak ceiling. The JSON report records route settings, RMS values, match gain, common safety gain, peaks and processing time. There is no independent peak normalization or limiter.
@@ -738,10 +723,10 @@ The actual exported WAVs were inspected: 48 kHz stereo, 2.8 seconds / 134,400 fr
 
 This closes the repeatable, matched-level render/export sub-gate only. Human listening remains open. Record whether the kick-to-ambience duck is musically useful, too strong, too slow, or too obvious before changing the route parameters. M35-A1 also remains open for real target-Windows 30/180-second M24.5/M24.6/M25 profiles, Pyo M22/M26 audition, manual worker lifecycle checks and the wider human listening matrix.
 
-
 ## 28. Shared matched-level A/B listening contract for M24.5/M24.6 — 18 December 2026
 
 The shared `scripts/_common.py::match_rms_pair()` helper now handles RMS matching for M24.5 and M24.6. It:
+
 - validates finite mono/stereo buffers and non-zero RMS;
 - zero-pads the shorter render so feedback tails remain audible and aligned;
 - scales the processed variant to reference RMS;
@@ -753,11 +738,11 @@ The M24.5 renderer uses the same kick/ambience material before and after ducking
 **CI:** [push #50335823260](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335823260) and [PR #50335837599](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335837599) passed, with **325 passed** in each of Windows and Linux Python 3.10/3.11/3.12/3.14. No Qt deleted-signal, timer-thread, fatal Python or segmentation-fault messages were found.
 
 **Windows A/B artifacts:**
+
 - [M24.5 sidechain pair](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335823260/artifacts/17242728963) — 48 kHz stereo, 2.8 s, 11.98 dB maximum duck, ~0.00000014 dB exported RMS mismatch.
 - [M24.6 feedback pair](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50335823260/artifacts/17242694027) — 48 kHz mono, 4.0238 s including 1.2238 s feedback tail, ~0.000000013 dB exported RMS mismatch.
 
 The files are reproducible and level-matched. They still need a human musical judgement. Record the listening result before changing any detector, attack/release, feedback or wet/dry parameters. Target-Windows 30/180-second benchmarks, Pyo M22/M26 audition, manual worker lifecycle acceptance and the M27–M34 listening matrix remain open.
-
 
 ## 29. M22/M26 — opt-in real-Pyo project audition tooling — 18 December 2026
 

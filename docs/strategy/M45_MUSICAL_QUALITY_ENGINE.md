@@ -46,16 +46,16 @@ The Performance snapshot exposes bounded phrase summaries (identity, bounds, sec
 
 ## Profile behaviour contract
 
-| Profile | Transformation tendency | Selection preference |
-|---|---|---|
-| CHAOTIC | inversion, retrograde, fragmentation, displacement | novelty and rhythmic variety |
-| ORGANIC | transposition, augmentation, extension, displacement | identity, continuity and controlled novelty |
-| FRACTURED | fragmentation, truncation, displacement | rupture and contrast while retaining boundary anchors |
-| HYPERACTIVE | diminution, extension, displacement, transposition | activity, density fit and rhythmic variety |
-| HYPNOTIC | augmentation, diminution, displacement, no-change | motif identity, recurrence and stable anchors |
-| ASYMMETRIC | displacement, retrograde, augmentation, diminution | rhythmic variety and controlled identity shifts |
-| AMBIENT | augmentation, fragmentation, truncation, no-change | spacious density, continuity and boundary stability |
-| HYBRID | inversion, augmentation, fragmentation, displacement, transposition | balanced multi-objective selection |
+| Profile     | Transformation tendency                                             | Selection preference                                  |
+| ----------- | ------------------------------------------------------------------- | ----------------------------------------------------- |
+| CHAOTIC     | inversion, retrograde, fragmentation, displacement                  | novelty and rhythmic variety                          |
+| ORGANIC     | transposition, augmentation, extension, displacement                | identity, continuity and controlled novelty           |
+| FRACTURED   | fragmentation, truncation, displacement                             | rupture and contrast while retaining boundary anchors |
+| HYPERACTIVE | diminution, extension, displacement, transposition                  | activity, density fit and rhythmic variety            |
+| HYPNOTIC    | augmentation, diminution, displacement, no-change                   | motif identity, recurrence and stable anchors         |
+| ASYMMETRIC  | displacement, retrograde, augmentation, diminution                  | rhythmic variety and controlled identity shifts       |
+| AMBIENT     | augmentation, fragmentation, truncation, no-change                  | spacious density, continuity and boundary stability   |
+| HYBRID      | inversion, augmentation, fragmentation, displacement, transposition | balanced multi-objective selection                    |
 
 Macro values (CHAOS, DENSITY, MUTATION and SPACE) tune each profile's bounded candidate budget and preference weights; they do not replace the profile's decision policy.
 

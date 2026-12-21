@@ -15,17 +15,17 @@ Reawarp adopts these as principles of creative authorship and knowledge design. 
 
 ## 2. Core translation
 
-| THE UNFIXED distinction | Reawarp interpretation | Product/engineering consequence |
-|---|---|---|
-| Identity ≠ expression | Material identity ≠ current sound realisation | Separate motif/object identity from instrument, sample, patch, processing, spatial presentation and role |
-| Perception ≠ self-definition | Listener observation ≠ creator intent | Store listening notes and descriptors separately from authored briefs and invariants |
-| Neutrality is plural | No single default aesthetic or midpoint | Permit stable, ambiguous, asymmetric, fluid, repetitive, disruptive and clearly defined works |
-| Context matters | Musical function depends on span, role, expectation and listening conditions | Attach observations to exact Score revision, phrase/context, playback condition and analysis method |
-| Specificity over tokenism | Work-specific intent over genre/persona template | Ask what this work should preserve/change; avoid inferring preferences from a generic profile |
-| Self-definition first | Creator-authored intent has priority | Inference cannot overwrite authored fields; unknown and declined remain representable |
-| No universal prescription | No universal identity vector | Invariants and identity dimensions are project/object-specific, authored or explicitly reviewed |
-| Ambiguity can be a resource, not a demand | Uncertainty can remain; it is not automatically a problem | Preserve conflicting notes and multiple valid candidates; never force a scalar verdict |
-| Privacy is not a puzzle | Do not infer personal identity from creative work | No creator profiling from material or rejected candidates; project-scoped memory only |
+| THE UNFIXED distinction                   | Reawarp interpretation                                                       | Product/engineering consequence                                                                          |
+| ----------------------------------------- | ---------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Identity ≠ expression                     | Material identity ≠ current sound realisation                                | Separate motif/object identity from instrument, sample, patch, processing, spatial presentation and role |
+| Perception ≠ self-definition              | Listener observation ≠ creator intent                                        | Store listening notes and descriptors separately from authored briefs and invariants                     |
+| Neutrality is plural                      | No single default aesthetic or midpoint                                      | Permit stable, ambiguous, asymmetric, fluid, repetitive, disruptive and clearly defined works            |
+| Context matters                           | Musical function depends on span, role, expectation and listening conditions | Attach observations to exact Score revision, phrase/context, playback condition and analysis method      |
+| Specificity over tokenism                 | Work-specific intent over genre/persona template                             | Ask what this work should preserve/change; avoid inferring preferences from a generic profile            |
+| Self-definition first                     | Creator-authored intent has priority                                         | Inference cannot overwrite authored fields; unknown and declined remain representable                    |
+| No universal prescription                 | No universal identity vector                                                 | Invariants and identity dimensions are project/object-specific, authored or explicitly reviewed          |
+| Ambiguity can be a resource, not a demand | Uncertainty can remain; it is not automatically a problem                    | Preserve conflicting notes and multiple valid candidates; never force a scalar verdict                   |
+| Privacy is not a puzzle                   | Do not infer personal identity from creative work                            | No creator profiling from material or rejected candidates; project-scoped memory only                    |
 
 ## 3. Principles for Reawarp
 
@@ -36,6 +36,7 @@ A musical identity may depend on rhythm, contour, interval relationships, accent
 A sound object's identity can survive a new synthesis method, sample, articulation, register or spatial position. But identity is not required to survive every transformation: the creator may explicitly permit replacement, rupture, erasure or intentional loss of recognisability.
 
 The system should therefore record:
+
 - dimensions authored as invariants;
 - dimensions allowed to vary;
 - dimensions whose change is optional or uncertain;
@@ -96,6 +97,7 @@ For every new model, analysis, candidate ranking or creative-memory feature:
 ## 6. Milestone consequences
 
 The alignment is operationalised in the roadmap as:
+
 - **M36-A2:** authorship, identity and interpretation contracts;
 - **M36-A3:** persistent review, context and provenance;
 - **M37-A2:** contextual retrieval evidence, separate from identity and quality;

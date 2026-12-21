@@ -33,11 +33,13 @@
 ### Task 1: Phrase summary snapshot and deterministic profile policies
 
 **Files:**
+
 - Create: `src/reawarp/composition/performance_policies.py`
 - Modify: `src/reawarp/core/performance_runner.py`
 - Test: `tests/test_performance_policies.py`
 
 **Interfaces:**
+
 - Consumes: `PerformancePolicyProvider.propose_action(brief, state, snapshot)`; `PerformanceActionProposal`; M28 `PhrasePlan`; `SectionMemory`.
 - Produces: `register_builtin_performance_policies(registry) -> tuple[str, ...]`; one provider for each supported profile; snapshot diagnostics key `phrase_summaries`.
 
@@ -51,12 +53,14 @@
 ### Task 2: Multi-objective phrase quality and real Score-to-audio operation
 
 **Files:**
+
 - Create: `src/reawarp/composition/performance_quality.py`
 - Create: `src/reawarp/core/performance_operations.py`
 - Test: `tests/test_performance_quality.py`
 - Test: `tests/test_performance_operations.py`
 
 **Interfaces:**
+
 - Consumes: Task 1's phrase summaries; `build_phrase_candidate_batch`; `freeze_phrase_candidate`; `ReawarpEngine.render_score`.
 - Produces: `evaluate_phrase_candidate(...)`; `rank_phrase_candidates(...)`; `PhraseDevelopmentOperation`; `register_builtin_performance_operations(registry, engine=...)`.
 
@@ -71,6 +75,7 @@
 ### Task 3: Persist selected candidate provenance and wire the desktop workspace
 
 **Files:**
+
 - Modify: `src/reawarp/core/performance_runner.py`
 - Modify: `src/reawarp/ui/main_window.py`
 - Modify: `src/reawarp/ui/pages/performance.py`
@@ -79,6 +84,7 @@
 - Test: `tests/test_performance_runtime.py`
 
 **Interfaces:**
+
 - Consumes: Task 1 policies; Task 2 operation; existing `PerformanceExecutionResult`, `PerformanceDecision` and `PerformanceState`.
 - Produces: decision fields `candidate_ids` and `selected_candidate_id` populated from the executed operation; recent operation records carrying quality diagnostics; default MainWindow registrations.
 
@@ -92,6 +98,7 @@
 ### Task 4: Source matrix and milestone acceptance record
 
 **Files:**
+
 - Modify: `docs/strategy/M43_M46_SOURCE_TO_FEATURE_MATRIX.md`
 - Modify: `docs/strategy/M43_M46_INTEGRATION_REPORT.md`
 - Test: full repository suite and GitHub Actions smoke matrix.
@@ -100,7 +107,6 @@
 - [x] **Step 2: Run full tests and CI** on the final branch head; inspect every matrix result.
 - [x] **Step 3: Record actual verification results** without treating CI as proof of musical quality.
 - [x] **Step 4: Commit** `docs: record M45-A1 musical development acceptance`.
-
 
 ## Completion record
 
