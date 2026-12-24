@@ -50,6 +50,8 @@ def import_material_asset(
         if not source_reference:
             raise ValueError("source_reference must not be empty")
 
+    if metadata is not None and not isinstance(metadata, dict):
+        raise TypeError("metadata must be a dictionary or None")
     extra = dict(metadata or {})
     if "material_origin" in extra:
         raise ValueError("metadata must not override material_origin")
