@@ -1,7 +1,7 @@
 # M47 — Sound Material Archive
 
 **Target branch:** `strategy/intelligent-creative-lab`  
-**Status:** M47-A0/A1 acquisition contract and OpenAI Sound import implemented; M47-A2 archive data foundation and M47-A3 Material Browser implemented. Project-archive round-trip remains open.  
+**Status:** M47-A0–A4 implemented: acquisition contract, OpenAI Sound adapter, archive data foundation, Material Browser annotations/relationships and generic origin-aware import. Project-archive round-trip remains open.  
 **Reference:** OpenAI Sound System Card, published 23 December 2026.
 
 ## 1. Purpose
@@ -127,26 +127,29 @@ Do not use generated speech to impersonate a real person, deceive a listener, or
 - [ ] Link selected external-generation provenance into project metadata and add project-archive round-trip coverage.
 - [ ] Complete Windows desktop import and human listening acceptance.
 
-## 8. Next implementation slice — M47-A1
+## 8. M47-A1 — OpenAI Sound import (completed)
 
-The first UI slice is implemented. Remaining integration work:
+The specialized OpenAI Sound acquisition path is implemented in the existing Sample Library.
 
-- [x] optional import metadata fields for prompt and generation surface; provider is fixed to OpenAI Sound only within the explicitly labelled import action;
-- [x] prompt text and generation surface fields;
-- [x] source file is indexed using the existing `SampleLibrary.index_file()` path;
-- [x] immutable source hash and provenance are stored alongside the asset without changing the audio bytes;
-- project/archive export and reopen retain the record;
+- [x] optional import metadata fields for prompt and generation surface; provider is fixed to OpenAI Sound within this explicitly labelled action;
+- [x] source file indexed using the existing `SampleLibrary.index_file()` path;
+- [x] immutable source hash and provenance stored alongside the asset without changing audio bytes;
 - [x] absent fields remain unknown rather than guessed;
-- [x] ordinary non-AI sample import remains unchanged.
-- [ ] carry selected asset provenance into `ReawarpProject.metadata` and verify archive export/reopen.
+- [x] ordinary non-AI sample import remains unchanged;
+- [ ] carry selected asset provenance into `ReawarpProject.metadata` and verify project archive export/reopen.
 
-Acceptance requires tests proving that importing an external generation does not alter source audio, does not duplicate library assets, preserves metadata through archive round-trip, and works without network access.
+The remaining A1 acceptance is project-level provenance portability. Import integrity and local persistence are covered separately by the importer tests.
 
-## 9. Current UI behaviour
+## 9. Current Material Browser and acquisition behaviour
 
-The Sample Library now has a dedicated **EXTERNAL GENERATION / OPENAI SOUND** row. Select the generation surface if known, paste the exact prompt if available, and choose the downloaded audio file. Indexing runs through the existing library worker. Imported material appears as the selected library result; the evidence panel shows provider, surface and prompt. The source file is not rewritten. No generated-at timestamp is supplied automatically because it is not reliably available from the exported file.
+The existing Sample Library now exposes two acquisition paths:
 
-The library's SQLite record is persistent, but this does not yet mean that the provenance follows a source into every project archive. That requires an explicit project-level source relationship; it is the next slice, not an implied capability.
+- **OPENAI SOUND / EXTERNAL GENERATION** — optional generation surface and exact prompt, followed by selecting the downloaded audio file. The specialized adapter retains OpenAI-specific provenance while also recording the generic origin.
+- **OTHER MATERIAL ORIGINS** — explicitly select field recording, found audio/archive, internal synthesis, external generation or other, then choose a local audio file and optionally add creator-supplied session context.
+
+Both paths use the existing library worker and SampleLibrary. The selected result displays source origin, human annotations, machine annotations and directional material relationships. **ADD HUMAN NOTE…** appends a curatorial note without editing audio or replacing computed analysis. No network access or automated generation is required.
+
+The SQLite archive records persist locally. They do not yet automatically follow source assets into every exported project archive; that remains the next portability task.
 
 ## 10. Non-goals
 
@@ -219,7 +222,7 @@ Read APIs: `list_material_annotations()` and `list_material_relationships()`. Re
 - [x] Regression tests cover persistence, separation, directionality, validation and idempotence.
 - [ ] Project archive export/reopen retains annotations and relationships.
 - [ ] Library UI exposes annotations and relationship navigation.
-- [ ] Generic acquisition workflow records origin for field recordings, found audio and internal synthesis as well as OpenAI Sound.
+- [x] Generic acquisition workflow records origin for field recordings, found audio, internal synthesis and external generation as well as OpenAI Sound.
 
 
 ## 12. M47-A3 — Material Browser archive surface
