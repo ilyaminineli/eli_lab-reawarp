@@ -567,6 +567,15 @@ class SampleLibrary:
         ).fetchone()
         return self._asset_from_row(row) if row is not None else None
 
+    def get_asset_by_path(self, path: str | Path) -> LibraryAsset | None:
+        """Return the indexed asset whose canonical source path matches."""
+        source = str(Path(path).expanduser().resolve())
+        row = self._connection.execute(
+            "SELECT * FROM assets WHERE path = ?",
+            (source,),
+        ).fetchone()
+        return self._asset_from_row(row) if row is not None else None
+
     def _asset_from_row(
         self,
         row: sqlite3.Row,
