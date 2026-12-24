@@ -435,12 +435,12 @@ class ReawarpProject:
                     ensure_ascii=False,
                     allow_nan=False,
                 )
-                + "\\n",
+                + "\n",
                 encoding="utf-8",
             )
             project_record["material_archive_file"] = "material_archive.json"
             (output / "project.json").write_text(
-                json.dumps(project_record, indent=2, ensure_ascii=False) + "\\n",
+                json.dumps(project_record, indent=2, ensure_ascii=False) + "\n",
                 encoding="utf-8",
             )
         write_project_manifest(
