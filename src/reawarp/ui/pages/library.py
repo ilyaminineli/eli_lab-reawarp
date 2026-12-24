@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 from typing import Any
 
@@ -201,9 +202,18 @@ class LibraryPage(QWidget):
         self.details.setObjectName("muted")
         self.details.setWordWrap(True)
         layout.addWidget(self.details)
-        evidence_heading = QLabel("RETRIEVAL / ANALYSIS EVIDENCE")
+        evidence_header = QHBoxLayout()
+        evidence_heading = QLabel("MATERIAL / RETRIEVAL EVIDENCE")
         evidence_heading.setObjectName("sectionTitle")
-        layout.addWidget(evidence_heading)
+        evidence_header.addWidget(evidence_heading, 1)
+        self.annotate_button = QPushButton("ADD HUMAN NOTE…")
+        self.annotate_button.setToolTip(
+            "Append a human curatorial note to the selected indexed material."
+        )
+        self.annotate_button.clicked.connect(self._add_human_annotation)
+        self.annotate_button.setEnabled(False)
+        evidence_header.addWidget(self.annotate_button)
+        layout.addLayout(evidence_header)
         self.evidence_panel = QPlainTextEdit()
         self.evidence_panel.setReadOnly(True)
         self.evidence_panel.setMaximumHeight(132)
@@ -720,6 +730,7 @@ class LibraryPage(QWidget):
 
     def _populate_results(self, assets: list[Any], label: str) -> None:
         self._library_results = {str(asset.asset_id): asset for asset in assets}
+        self.annotate_button.setEnabled(bool(assets) and self._result_source == "library")
         self.results.blockSignals(True)
         self.results.clear()
         for asset in assets:
@@ -869,6 +880,69 @@ class LibraryPage(QWidget):
         except Exception as exc:
             self.details.setText(f"Could not open collection: {exc}")
 
+    def _archive_evidence_text(self, asset_id: str) -> str:
+        """Render authored and computed archive records without merging their roles."""
+        from reawarp.library.store import SampleLibrary
+
+        lines: list[str] = []
+        with SampleLibrary() as library:
+            annotations = library.list_material_annotations(asset_id)
+            human = [item for item in annotations if item.author_type == "human"]
+            machine = [item for item in annotations if item.author_type == "machine"]
+            lines.append(f"HUMAN ANNOTATIONS · {len(human)}")
+            for item in human:
+                value = json.dumps(item.value, ensure_ascii=False, sort_keys=True)
+                author = f" · {item.author}" if item.author else ""
+                lines.append(f"  [{item.namespace}{author}] {value}")
+            lines.append(f"MACHINE ANNOTATIONS · {len(machine)}")
+            for item in machine:
+                value = json.dumps(item.value, ensure_ascii=False, sort_keys=True)
+                lines.append(f"  [{item.namespace}] {value}")
+
+            relationships = library.list_material_relationships(asset_id)
+            lines.append(f"MATERIAL RELATIONSHIPS · {len(relationships)}")
+            for link in relationships:
+                source = library.get_asset(link["source_asset_id"])
+                target = library.get_asset(link["target_asset_id"])
+                source_name = source.file_name if source else link["source_asset_id"]
+                target_name = target.file_name if target else link["target_asset_id"]
+                evidence = json.dumps(
+                    link["evidence"], ensure_ascii=False, sort_keys=True
+                )
+                lines.append(
+                    f"  {source_name} --{link['relation_type']}--> {target_name} "
+                    f"· {evidence}"
+                )
+        return "\\n".join(lines)
+
+    def _add_human_annotation(self) -> None:
+        """Append a human-authored curatorial note to the selected library asset."""
+        asset_id = self.results.currentData()
+        if not asset_id or self._result_source != "library":
+            self.details.setText("Select an indexed library material before annotating.")
+            return
+        note, accepted = QInputDialog.getMultiLineText(
+            self,
+            "Add human material note",
+            "Curatorial note · this interpretation remains separate from machine analysis:",
+        )
+        if not accepted or not note.strip():
+            return
+        from reawarp.library.store import SampleLibrary
+
+        try:
+            with SampleLibrary() as library:
+                library.add_material_annotation(
+                    str(asset_id),
+                    author_type="human",
+                    namespace="curatorial_note",
+                    value=note.strip(),
+                )
+            self.details.setText("HUMAN NOTE ADDED · original audio and analysis unchanged.")
+            self._preview_selected()
+        except Exception as exc:
+            self.details.setText(f"Could not annotate material: {exc}")
+
     def _preview_selected(self, *_args: Any) -> None:
         asset_id = self.results.currentData()
         if not asset_id:
@@ -951,7 +1025,14 @@ class LibraryPage(QWidget):
                 f"{asset.analysis_sample_rate} Hz analysis sample rate",
             ]
             self.details.setText("\n".join(detail_lines))
-            self.evidence_panel.setPlainText(self._asset_evidence_text(asset))
+            evidence = self._asset_evidence_text(asset)
+            try:
+                archive = self._archive_evidence_text(str(asset_id))
+            except Exception as exc:
+                archive = f"ARCHIVE RECORDS · unavailable: {exc}"
+            self.evidence_panel.setPlainText(
+                evidence + ("\\n\\n" if evidence else "") + archive
+            )
             self.preview.set_audio(
                 read_sample(asset.path, asset.analysis_sample_rate),
                 asset.analysis_sample_rate,
