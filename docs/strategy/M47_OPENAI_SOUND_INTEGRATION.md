@@ -1,7 +1,7 @@
 # M47 — OpenAI Sound Material Integration
 
 **Target branch:** `strategy/intelligent-creative-lab`  
-**Status:** A0 integration contract; no API integration or application code is claimed.  
+**Status:** A0 complete; M47-A1 local import UI and provenance display implemented. Archive-level linkage remains open.  
 **Reference:** OpenAI Sound System Card, published 23 December 2026.
 
 ## 1. Purpose
@@ -121,26 +121,34 @@ Do not use generated speech to impersonate a real person, deceive a listener, or
 - [x] Establish external/manual generation boundary because no public API is available.
 - [x] Reuse SampleLibrary, M31, M36 and M32 rather than creating parallel systems.
 - [x] Define prompt and provenance requirements.
-- [x] Add a provenance-aware local import service using the existing SampleLibrary.index_file() path.\n- [ ] Add the import workflow to the existing Sample Library UI.
+- [x] Add a provenance-aware local import service using the existing SampleLibrary.index_file() path.\n- [x] Add the import workflow to the existing Sample Library UI.
 - [ ] Persist the provenance sidecar in project archive export/reopen.
-- [x] Add regression tests for metadata persistence, source immutability, unknown provenance, and invalid surface/timestamp values.\n- [ ] Verify the tests in branch CI and add project-archive round-trip coverage.
+- [x] Add regression tests for metadata persistence, source immutability, unknown provenance, and invalid surface/timestamp values.\n- [ ] Verify the updated UI and importer tests in branch CI.
+- [ ] Link selected external-generation provenance into project metadata and add project-archive round-trip coverage.
 - [ ] Complete Windows desktop import and human listening acceptance.
 
 ## 8. Next implementation slice — M47-A1
 
-Build a narrow local import workflow, not a generator client:
+The first UI slice is implemented. Remaining integration work:
 
-- optional import metadata form (provider defaults to OpenAI Sound only when explicitly selected);
-- prompt text and generation surface fields;
-- source file is indexed using the existing `SampleLibrary.index_file()` path;
-- immutable source hash and provenance are stored alongside the asset without changing the audio bytes;
+- [x] optional import metadata fields for prompt and generation surface; provider is fixed to OpenAI Sound only within the explicitly labelled import action;
+- [x] prompt text and generation surface fields;
+- [x] source file is indexed using the existing `SampleLibrary.index_file()` path;
+- [x] immutable source hash and provenance are stored alongside the asset without changing the audio bytes;
 - project/archive export and reopen retain the record;
-- absent fields remain unknown rather than guessed;
-- ordinary non-AI sample import remains unchanged.
+- [x] absent fields remain unknown rather than guessed;
+- [x] ordinary non-AI sample import remains unchanged.
+- [ ] carry selected asset provenance into `ReawarpProject.metadata` and verify archive export/reopen.
 
 Acceptance requires tests proving that importing an external generation does not alter source audio, does not duplicate library assets, preserves metadata through archive round-trip, and works without network access.
 
-## 9. Non-goals
+## 9. Current UI behaviour
+
+The Sample Library now has a dedicated **EXTERNAL GENERATION / OPENAI SOUND** row. Select the generation surface if known, paste the exact prompt if available, and choose the downloaded audio file. Indexing runs through the existing library worker. Imported material appears as the selected library result; the evidence panel shows provider, surface and prompt. The source file is not rewritten. No generated-at timestamp is supplied automatically because it is not reliably available from the exported file.
+
+The library's SQLite record is persistent, but this does not yet mean that the provenance follows a source into every project archive. That requires an explicit project-level source relationship; it is the next slice, not an implied capability.
+
+## 10. Non-goals
 
 - No OpenAI Sound API adapter until an official API exists.
 - No ChatGPT UI/browser automation.
