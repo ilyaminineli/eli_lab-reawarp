@@ -945,6 +945,9 @@ class LibraryPage(QWidget):
 
     def _preview_selected(self, *_args: Any) -> None:
         asset_id = self.results.currentData()
+        self.annotate_button.setEnabled(
+            bool(asset_id) and self._result_source == "library"
+        )
         if not asset_id:
             self.evidence_panel.clear()
             return
