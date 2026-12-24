@@ -247,3 +247,87 @@ def test_openai_sound_import_controls_are_optional_and_surface_is_not_assumed():
     assert page.external_import_button.isEnabled()
 
     page.close()
+
+
+def test_library_material_browser_shows_archive_records_and_accepts_human_note(
+    monkeypatch, tmp_path
+):
+    import wave
+
+    from reawarp.library import store as store_module
+    from reawarp.library.store import SampleLibrary
+
+    _app()
+    database = tmp_path / "material-library.sqlite3"
+    monkeypatch.setattr(store_module, "default_database_path", lambda: database)
+
+    def write_wav(path, frequency):
+        samples = (
+            np.sin(np.linspace(0, frequency, 4800)) * 12000
+        ).astype("<i2")
+        with wave.open(str(path), "wb") as handle:
+            handle.setnchannels(1)
+            handle.setsampwidth(2)
+            handle.setframerate(48000)
+            handle.writeframes(samples.tobytes())
+        return path
+
+    with SampleLibrary(database) as library:
+        material = library.index_file(
+            write_wav(tmp_path / "archive-source.wav", 12)
+        )
+        derived = library.index_file(
+            write_wav(tmp_path / "archive-derived.wav", 18)
+        )
+        library.add_material_annotation(
+            material.asset_id,
+            author_type="machine",
+            namespace="computed_descriptor",
+            value={"spectral_centroid_hz": 2340.0},
+        )
+        library.link_materials(
+            material.asset_id,
+            derived.asset_id,
+            relation_type="derived_from",
+            evidence={"operation": "granular_resynthesis"},
+        )
+
+    monkeypatch.setattr(
+        library_module,
+        "read_sample",
+        lambda *_args, **_kwargs: np.zeros(64, dtype=np.float32),
+    )
+    monkeypatch.setattr(
+        library_module.QInputDialog,
+        "getMultiLineText",
+        lambda *_args, **_kwargs: (
+            "This feels like a small metallic object heard through a wall.",
+            True,
+        ),
+    )
+    page = LibraryPage()
+    page.preview.set_audio = lambda *_args, **_kwargs: None
+
+    page._populate_results([material], "matching asset(s)")
+
+    visible = page.evidence_panel.toPlainText()
+    assert page.annotate_button.isEnabled()
+    assert "HUMAN ANNOTATIONS · 0" in visible
+    assert "MACHINE ANNOTATIONS · 1" in visible
+    assert "spectral_centroid_hz" in visible
+    assert "MATERIAL RELATIONSHIPS · 1" in visible
+    assert "archive-source.wav --derived_from--> archive-derived.wav" in visible
+
+    page._add_human_annotation()
+
+    visible = page.evidence_panel.toPlainText()
+    assert "HUMAN ANNOTATIONS · 1" in visible
+    assert "small metallic object" in visible
+    assert "MACHINE ANNOTATIONS · 1" in visible
+
+    with SampleLibrary(database) as library:
+        annotations = library.list_material_annotations(material.asset_id)
+
+    assert [item.author_type for item in annotations] == ["machine", "human"]
+    assert annotations[1].namespace == "curatorial_note"
+    page.close()
