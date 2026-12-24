@@ -121,9 +121,9 @@ Do not use generated speech to impersonate a real person, deceive a listener, or
 - [x] Establish external/manual generation boundary because no public API is available.
 - [x] Reuse SampleLibrary, M31, M36 and M32 rather than creating parallel systems.
 - [x] Define prompt and provenance requirements.
-- [ ] Add a small OpenAI Sound import workflow in the existing Sample Library UI.
+- [x] Add a provenance-aware local import service using the existing SampleLibrary.index_file() path.\n- [ ] Add the import workflow to the existing Sample Library UI.
 - [ ] Persist the provenance sidecar in project archive export/reopen.
-- [ ] Add regression tests for metadata round-trip, source immutability, unknown fields and missing optional provenance.
+- [x] Add regression tests for metadata persistence, source immutability, unknown provenance, and invalid surface/timestamp values.\n- [ ] Verify the tests in branch CI and add project-archive round-trip coverage.
 - [ ] Complete Windows desktop import and human listening acceptance.
 
 ## 8. Next implementation slice — M47-A1
