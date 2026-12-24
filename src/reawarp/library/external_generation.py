@@ -10,6 +10,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Iterable
 
+from reawarp.library.acquisition import import_material_asset
 from reawarp.library.store import LibraryAsset, SampleLibrary
 
 _SCHEMA_VERSION = 1
@@ -70,9 +71,16 @@ def import_openai_sound_asset(
         provenance["generated_at"] = generated_at
 
     normalized_tags = tuple(tags) + ("openai-sound", "external-generation")
-    return library.index_file(
+    details = {
+        key: value
+        for key, value in provenance.items()
+        if key != "schema_version"
+    }
+    return import_material_asset(
+        library,
         source,
-        asset_type="sample",
+        origin="external_generation",
+        details=details,
         role=role,
         tags=normalized_tags,
         metadata={"external_generation": provenance},
