@@ -6,6 +6,7 @@ import hashlib
 import json
 import math
 import sqlite3
+import uuid
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -149,6 +150,38 @@ def _similarity_distance(left: dict[str, Any], right: dict[str, Any]) -> float:
 
     weight_total = sum(weight for _, weight in components)
     return sum(distance * weight for distance, weight in components) / weight_total
+
+
+
+@dataclass(frozen=True, slots=True)
+class MaterialAnnotation:
+    """An explicitly authored or computed statement about one material."""
+
+    annotation_id: str
+    asset_id: str
+    author_type: str
+    namespace: str
+    value: Any
+    author: str | None
+    created_at: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
+
+
+@dataclass(frozen=True, slots=True)
+class MaterialRelationship:
+    """A typed, directional relationship between two indexed materials."""
+
+    relationship_id: str
+    source_asset_id: str
+    target_asset_id: str
+    relation_type: str
+    evidence: dict[str, Any]
+    created_at: str
+
+    def to_dict(self) -> dict[str, Any]:
+        return asdict(self)
 
 
 @dataclass(frozen=True, slots=True)
@@ -333,6 +366,36 @@ class SampleLibrary:
             );
             CREATE INDEX IF NOT EXISTS idx_sound_object_variants_patch
                 ON sound_object_variants(patch_id);
+
+            CREATE TABLE IF NOT EXISTS material_annotations (
+                annotation_id TEXT PRIMARY KEY,
+                asset_id TEXT NOT NULL REFERENCES assets(asset_id)
+                    ON DELETE CASCADE,
+                author_type TEXT NOT NULL CHECK(author_type IN ('human', 'machine')),
+                namespace TEXT NOT NULL,
+                value_json TEXT NOT NULL,
+                author TEXT,
+                created_at TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS idx_material_annotations_asset
+                ON material_annotations(asset_id, namespace, created_at);
+
+            CREATE TABLE IF NOT EXISTS material_relationships (
+                relationship_id TEXT PRIMARY KEY,
+                source_asset_id TEXT NOT NULL REFERENCES assets(asset_id)
+                    ON DELETE CASCADE,
+                target_asset_id TEXT NOT NULL REFERENCES assets(asset_id)
+                    ON DELETE CASCADE,
+                relation_type TEXT NOT NULL,
+                evidence_json TEXT NOT NULL,
+                created_at TEXT NOT NULL,
+                UNIQUE(source_asset_id, target_asset_id, relation_type),
+                CHECK(source_asset_id != target_asset_id)
+            );
+            CREATE INDEX IF NOT EXISTS idx_material_relationships_source
+                ON material_relationships(source_asset_id, relation_type);
+            CREATE INDEX IF NOT EXISTS idx_material_relationships_target
+                ON material_relationships(target_asset_id, relation_type);
             """)
         self._connection.commit()
 
@@ -531,6 +594,222 @@ class SampleLibrary:
             analysis_provenance=metadata.get("analysis_provenance"),
             retrieval_evidence=retrieval_evidence,
         )
+
+
+    @staticmethod
+    def _material_json(value: Any, *, field: str) -> str:
+        """Encode JSON data without silently stringifying arbitrary objects."""
+        try:
+            return json.dumps(
+                value,
+                ensure_ascii=False,
+                sort_keys=True,
+                separators=(",", ":"),
+                allow_nan=False,
+            )
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"{field} must contain finite JSON-compatible data") from exc
+
+    def add_material_annotation(
+        self,
+        asset_id: str,
+        *,
+        author_type: str,
+        namespace: str,
+        value: Any,
+        author: str | None = None,
+    ) -> MaterialAnnotation:
+        """Append a human or machine annotation without conflating their authority."""
+        asset = self.get_asset(str(asset_id))
+        if asset is None:
+            raise KeyError(f"material asset not found: {asset_id}")
+        actor = str(author_type).strip().casefold()
+        if actor not in {"human", "machine"}:
+            raise ValueError("author_type must be 'human' or 'machine'")
+        label = str(namespace).strip().casefold()
+        if not label:
+            raise ValueError("namespace must not be empty")
+        encoded = self._material_json(value, field="annotation value")
+        annotation_id = uuid.uuid4().hex
+        created_at = datetime.now(timezone.utc).isoformat()
+        normalized_author = str(author).strip() if author is not None else None
+        if normalized_author == "":
+            normalized_author = None
+        self._connection.execute(
+            """
+            INSERT INTO material_annotations (
+                annotation_id, asset_id, author_type, namespace,
+                value_json, author, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                annotation_id, str(asset_id), actor, label, encoded,
+                normalized_author, created_at,
+            ),
+        )
+        self._connection.commit()
+        return MaterialAnnotation(
+            annotation_id=annotation_id,
+            asset_id=str(asset_id),
+            author_type=actor,
+            namespace=label,
+            value=json.loads(encoded),
+            author=normalized_author,
+            created_at=created_at,
+        )
+
+    def list_material_annotations(
+        self,
+        asset_id: str,
+        *,
+        author_type: str | None = None,
+        namespace: str | None = None,
+    ) -> list[MaterialAnnotation]:
+        """Return annotations in creation order, optionally filtered by origin."""
+        if self.get_asset(str(asset_id)) is None:
+            raise KeyError(f"material asset not found: {asset_id}")
+        clauses = ["asset_id = ?"]
+        params: list[Any] = [str(asset_id)]
+        if author_type is not None:
+            actor = str(author_type).strip().casefold()
+            if actor not in {"human", "machine"}:
+                raise ValueError("author_type must be 'human' or 'machine'")
+            clauses.append("author_type = ?")
+            params.append(actor)
+        if namespace is not None:
+            label = str(namespace).strip().casefold()
+            if not label:
+                raise ValueError("namespace must not be empty")
+            clauses.append("namespace = ?")
+            params.append(label)
+        rows = self._connection.execute(
+            "SELECT * FROM material_annotations WHERE "
+            + " AND ".join(clauses)
+            + " ORDER BY created_at, annotation_id",
+            params,
+        ).fetchall()
+        return [
+            MaterialAnnotation(
+                annotation_id=str(row["annotation_id"]),
+                asset_id=str(row["asset_id"]),
+                author_type=str(row["author_type"]),
+                namespace=str(row["namespace"]),
+                value=json.loads(row["value_json"]),
+                author=str(row["author"]) if row["author"] is not None else None,
+                created_at=str(row["created_at"]),
+            )
+            for row in rows
+        ]
+
+    def link_materials(
+        self,
+        source_asset_id: str,
+        target_asset_id: str,
+        *,
+        relation_type: str,
+        evidence: dict[str, Any] | None = None,
+    ) -> MaterialRelationship:
+        """Create or refresh one typed directional relationship between materials."""
+        source_id, target_id = str(source_asset_id), str(target_asset_id)
+        if source_id == target_id:
+            raise ValueError("a material cannot be related to itself")
+        for candidate in (source_id, target_id):
+            if self.get_asset(candidate) is None:
+                raise KeyError(f"material asset not found: {candidate}")
+        relation = str(relation_type).strip().casefold()
+        if not relation:
+            raise ValueError("relation_type must not be empty")
+        details = dict(evidence or {})
+        encoded = self._material_json(details, field="relationship evidence")
+        existing = self._connection.execute(
+            """
+            SELECT relationship_id FROM material_relationships
+            WHERE source_asset_id = ? AND target_asset_id = ?
+              AND relation_type = ?
+            """,
+            (source_id, target_id, relation),
+        ).fetchone()
+        relationship_id = (
+            str(existing["relationship_id"])
+            if existing is not None
+            else uuid.uuid4().hex
+        )
+        created_at = datetime.now(timezone.utc).isoformat()
+        self._connection.execute(
+            """
+            INSERT INTO material_relationships (
+                relationship_id, source_asset_id, target_asset_id,
+                relation_type, evidence_json, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?)
+            ON CONFLICT(source_asset_id, target_asset_id, relation_type)
+            DO UPDATE SET evidence_json=excluded.evidence_json,
+                          created_at=excluded.created_at
+            """,
+            (
+                relationship_id, source_id, target_id, relation,
+                encoded, created_at,
+            ),
+        )
+        self._connection.commit()
+        return MaterialRelationship(
+            relationship_id=relationship_id,
+            source_asset_id=source_id,
+            target_asset_id=target_id,
+            relation_type=relation,
+            evidence=details,
+            created_at=created_at,
+        )
+
+    def list_material_relationships(
+        self,
+        asset_id: str,
+        *,
+        direction: str = "both",
+        relation_type: str | None = None,
+    ) -> list[dict[str, Any]]:
+        """List links touching an asset while preserving their direction."""
+        if self.get_asset(str(asset_id)) is None:
+            raise KeyError(f"material asset not found: {asset_id}")
+        selected_direction = str(direction).strip().casefold()
+        if selected_direction not in {"both", "outgoing", "incoming"}:
+            raise ValueError("direction must be 'both', 'outgoing', or 'incoming'")
+        clauses: list[str] = []
+        params: list[Any] = []
+        if selected_direction in {"both", "outgoing"}:
+            clauses.append("source_asset_id = ?")
+            params.append(str(asset_id))
+        if selected_direction in {"both", "incoming"}:
+            clauses.append("target_asset_id = ?")
+            params.append(str(asset_id))
+        where = "(" + " OR ".join(clauses) + ")"
+        if relation_type is not None:
+            relation = str(relation_type).strip().casefold()
+            if not relation:
+                raise ValueError("relation_type must not be empty")
+            where += " AND relation_type = ?"
+            params.append(relation)
+        rows = self._connection.execute(
+            "SELECT * FROM material_relationships WHERE "
+            + where
+            + " ORDER BY created_at, relationship_id",
+            params,
+        ).fetchall()
+        return [
+            {
+                "relationship_id": str(row["relationship_id"]),
+                "source_asset_id": str(row["source_asset_id"]),
+                "target_asset_id": str(row["target_asset_id"]),
+                "relation_type": str(row["relation_type"]),
+                "evidence": json.loads(row["evidence_json"]),
+                "created_at": str(row["created_at"]),
+                "direction": (
+                    "outgoing"
+                    if str(row["source_asset_id"]) == str(asset_id)
+                    else "incoming"
+                ),
+            }
+            for row in rows
+        ]
 
     def index_project(self, directory: str | Path) -> dict[str, Any]:
         root = Path(directory).expanduser().resolve()
