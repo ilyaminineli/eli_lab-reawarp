@@ -348,7 +348,6 @@ class LibraryPage(QWidget):
         role = None if role == "all" else role
         self.material_import_button.setEnabled(False)
         self.external_import_button.setEnabled(False)
-        self.material_import_button.setEnabled(False)
         self.index_button.setEnabled(False)
         self.index_corpus_button.setEnabled(False)
         worker = RenderWorker(
@@ -411,6 +410,7 @@ class LibraryPage(QWidget):
         prompt = self.external_prompt.toPlainText()
         surface = self.external_surface.currentData()
         self.external_import_button.setEnabled(False)
+        self.material_import_button.setEnabled(False)
         self.index_button.setEnabled(False)
         self.index_corpus_button.setEnabled(False)
         worker = RenderWorker(
