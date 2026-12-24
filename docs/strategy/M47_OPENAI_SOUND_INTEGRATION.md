@@ -220,3 +220,22 @@ Read APIs: `list_material_annotations()` and `list_material_relationships()`. Re
 - [ ] Project archive export/reopen retains annotations and relationships.
 - [ ] Library UI exposes annotations and relationship navigation.
 - [ ] Generic acquisition workflow records origin for field recordings, found audio and internal synthesis as well as OpenAI Sound.
+
+
+## 12. M47-A3 — Material Browser archive surface
+
+The existing Library result selection now reads the archive records for the selected indexed asset and displays three distinct sections:
+
+- **Human annotations** — curator-authored notes, including the namespace and optional author.
+- **Machine annotations** — computed or machine-produced records, kept visibly separate.
+- **Material relationships** — directional source-to-target links, relation type and stored evidence.
+
+The `ADD HUMAN NOTE…` action appends a `curatorial_note` annotation through `SampleLibrary.add_material_annotation()`. It does not edit the source file, replace computed analysis, or overwrite previous notes. The action is available only while an indexed Sample Library result is selected; bundled and manifest-only browser entries remain read-only.
+
+### Acceptance added
+
+- [x] Show human and machine archive annotations separately in the existing Library evidence panel.
+- [x] Show related material names, relationship type and evidence.
+- [x] Add human curatorial notes without modifying source audio or machine records.
+- [x] Keep annotation action disabled for non-indexed browser entries.
+- [x] Add UI regression coverage for archive display and note persistence.
