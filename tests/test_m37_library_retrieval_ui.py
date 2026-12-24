@@ -217,3 +217,21 @@ def test_missing_iro_payload_remains_discoverable_but_not_previewable_or_importa
     assert "metadata-only" in page.details.text()
     assert not missing.path.exists()
     page.close()
+
+
+def test_external_generation_provenance_is_visible_in_library_evidence():
+    asset = _asset()
+    asset.metadata["external_generation"] = {
+        "schema_version": 1,
+        "provider": "openai_sound",
+        "generation_surface": "chatgpt_work",
+        "prompt": "A brittle metallic pulse in a distant concrete chamber.",
+    }
+
+    visible = LibraryPage._asset_evidence_text(asset)
+
+    assert "EXTERNAL GENERATION" in visible
+    assert "provider: openai_sound" in visible
+    assert "surface: chatgpt_work" in visible
+    assert "GENERATION PROMPT" in visible
+    assert "brittle metallic pulse" in visible
