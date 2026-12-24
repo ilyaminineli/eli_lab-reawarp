@@ -235,3 +235,15 @@ def test_external_generation_provenance_is_visible_in_library_evidence():
     assert "surface: chatgpt_work" in visible
     assert "GENERATION PROMPT" in visible
     assert "brittle metallic pulse" in visible
+
+
+def test_openai_sound_import_controls_are_optional_and_surface_is_not_assumed():
+    _app()
+    page = LibraryPage()
+
+    assert page.external_surface.count() == 3
+    assert page.external_surface.currentData() is None
+    assert "Exact generation prompt" in page.external_prompt.placeholderText()
+    assert page.external_import_button.isEnabled()
+
+    page.close()
