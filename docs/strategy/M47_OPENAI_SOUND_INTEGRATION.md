@@ -1,7 +1,7 @@
 # M47 — Sound Material Archive
 
 **Target branch:** `strategy/intelligent-creative-lab`  
-**Status:** M47-A0–A4 implemented: acquisition contract, OpenAI Sound adapter, archive data foundation, Material Browser annotations/relationships and generic origin-aware import. Project-archive round-trip remains open.  
+**Status:** M47-A0–A5 implemented: acquisition contract, OpenAI Sound adapter, archive data foundation, Material Browser annotations/relationships, generic origin-aware import and project-archive portability.  
 **Reference:** OpenAI Sound System Card, published 23 December 2026.
 
 ## 1. Purpose
@@ -136,7 +136,7 @@ The specialized OpenAI Sound acquisition path is implemented in the existing Sam
 - [x] immutable source hash and provenance stored alongside the asset without changing audio bytes;
 - [x] absent fields remain unknown rather than guessed;
 - [x] ordinary non-AI sample import remains unchanged;
-- [ ] carry selected asset provenance into `ReawarpProject.metadata` and verify project archive export/reopen.
+- [x] snapshot selected asset provenance into `material_archive.json` and restore it to `ReawarpProject.metadata` on project reopen.
 
 The remaining A1 acceptance is project-level provenance portability. Import integrity and local persistence are covered separately by the importer tests.
 
@@ -220,7 +220,7 @@ Read APIs: `list_material_annotations()` and `list_material_relationships()`. Re
 - [x] Duplicate links are idempotent; self-links and missing assets are rejected.
 - [x] JSON data is validated rather than silently stringified.
 - [x] Regression tests cover persistence, separation, directionality, validation and idempotence.
-- [ ] Project archive export/reopen retains annotations and relationships.
+- [x] Project archive export/reopen retains annotations and relationships.
 - [ ] Library UI exposes annotations and relationship navigation.
 - [x] Generic acquisition workflow records origin for field recordings, found audio, internal synthesis and external generation as well as OpenAI Sound.
 
@@ -265,3 +265,28 @@ The Library now offers **IMPORT OTHER MATERIAL…** with an explicit origin sele
 - [x] Generic acquisition action in the existing Library workspace.
 - [x] OpenAI Sound import routed through the generic origin model without losing legacy provenance fields.
 - [x] Regression tests cover origin values, source integrity, metadata validation and UI import.
+
+
+## 14. M47-A5 — Project archive portability
+
+When the local Sample Library database exists, project export now matches configured source assets by their canonical source path and verifies the SHA-256 before snapshotting archive records. The export writes a `material_archive.json` sidecar containing:
+
+- indexed project material identity and content hash;
+- generic material origin and OpenAI-specific generation provenance where available;
+- human and machine annotations as separate records;
+- typed, directional relationships and their evidence;
+- minimal identity summaries for related materials whose audio is not part of the project.
+
+The sidecar is included in the project's normal integrity manifest. `ReawarpProject.load()` validates its schema and safe relative path, then restores the snapshot under `project.metadata["material_archive"]`. This is a portable provenance snapshot, not an implicit merge into the receiving machine's Sample Library and not a copy of additional audio payloads.
+
+If a project is re-exported after reopening on a machine without the original library database, the saved archive snapshot is retained. No live database is required to read the exported records.
+
+### Acceptance added
+
+- [x] Match project source files to library records by canonical path and verify the content hash.
+- [x] Export origin, human/machine annotations and directional relationships.
+- [x] Preserve related-material references without pretending their audio is bundled.
+- [x] Include the sidecar in the project integrity manifest.
+- [x] Validate and restore the sidecar on project reopen.
+- [x] Preserve the snapshot when re-exporting without access to the originating library.
+- [x] Add project export/reopen regression coverage.
