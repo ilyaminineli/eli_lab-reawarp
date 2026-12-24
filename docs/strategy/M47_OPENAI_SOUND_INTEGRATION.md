@@ -1,7 +1,7 @@
 # M47 — Sound Material Archive
 
 **Target branch:** `strategy/intelligent-creative-lab`  
-**Status:** M47-A0/A1 complete; M47-A2 archive records implemented. Project-archive round-trip and archive-specific browser surfaces remain open.  
+**Status:** M47-A0/A1 acquisition contract and OpenAI Sound import implemented; M47-A2 archive data foundation and M47-A3 Material Browser implemented. Project-archive round-trip remains open.  
 **Reference:** OpenAI Sound System Card, published 23 December 2026.
 
 ## 1. Purpose
@@ -239,3 +239,26 @@ The `ADD HUMAN NOTE…` action appends a `curatorial_note` annotation through `S
 - [x] Add human curatorial notes without modifying source audio or machine records.
 - [x] Keep annotation action disabled for non-indexed browser entries.
 - [x] Add UI regression coverage for archive display and note persistence.
+
+
+## 13. M47-A4 — Generic material acquisition
+
+Acquisition is now origin-first rather than provider-first. The reusable `import_material_asset()` function lives in `reawarp.library.acquisition` and records an explicit `material_origin` object alongside the existing indexed asset. Supported origin values are:
+
+- `field_recording`
+- `found_audio`
+- `internal_synthesis`
+- `external_generation`
+- `other`
+
+Optional source references and creator-supplied details are retained as provenance. Values must be JSON-compatible; the importer does not infer the source, session, creator intent or rights status. Origin is also indexed as tags for ordinary Library search.
+
+The Library now offers **IMPORT OTHER MATERIAL…** with an explicit origin selection and optional creator note. The OpenAI Sound import remains available as a specialized path that retains its exact prompt and generation-surface fields while also writing the common `material_origin` record. Both paths use the same SampleLibrary and preserve the source file.
+
+### Acceptance added
+
+- [x] Generic local import API for field recordings, found audio, internal synthesis, external generation and other sources.
+- [x] Explicit origin and optional creator context; no inferred provenance.
+- [x] Generic acquisition action in the existing Library workspace.
+- [x] OpenAI Sound import routed through the generic origin model without losing legacy provenance fields.
+- [x] Regression tests cover origin values, source integrity, metadata validation and UI import.
