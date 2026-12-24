@@ -69,7 +69,7 @@ class LibraryPage(QWidget):
         layout.addLayout(folder_row)
 
         external_row = QHBoxLayout()
-        external_row.addWidget(QLabel("EXTERNAL GENERATION / OPENAI SOUND"))
+        external_row.addWidget(QLabel("MATERIAL ACQUISITION"))
         self.external_surface = QComboBox()
         self.external_surface.addItem("SURFACE NOT RECORDED", None)
         self.external_surface.addItem("CHATGPT WORK", "chatgpt_work")
@@ -88,6 +88,13 @@ class LibraryPage(QWidget):
         )
         self.external_import_button.clicked.connect(self._choose_openai_sound_file)
         external_row.addWidget(self.external_import_button)
+        self.material_import_button = QPushButton("IMPORT OTHER MATERIAL…")
+        self.material_import_button.setToolTip(
+            "Import field recordings, found audio, internal synthesis or other "
+            "local material with an explicitly selected origin."
+        )
+        self.material_import_button.clicked.connect(self._choose_material_file)
+        external_row.addWidget(self.material_import_button)
         layout.addLayout(external_row)
 
         search_row = QHBoxLayout()
@@ -303,6 +310,93 @@ class LibraryPage(QWidget):
             f"SENT TO GENERATOR · {selected_role.upper()} · {path.name}"
         )
 
+    def _choose_material_file(self) -> None:
+        if self._worker is not None:
+            return
+        labels = {
+            "FIELD RECORDING": "field_recording",
+            "FOUND AUDIO / ARCHIVE": "found_audio",
+            "INTERNAL SYNTHESIS": "internal_synthesis",
+            "EXTERNAL GENERATION": "external_generation",
+            "OTHER": "other",
+        }
+        selected, accepted = QInputDialog.getItem(
+            self,
+            "Material origin",
+            "Choose the origin supplied by you; Reawarp will not infer it:",
+            list(labels),
+            0,
+            False,
+        )
+        if not accepted:
+            return
+        path, _selected_filter = QFileDialog.getOpenFileName(
+            self,
+            "Import local sound material",
+            str(Path.home()),
+            "Audio files (*.wav *.wave *.flac *.ogg *.aif *.aiff);;All files (*)",
+        )
+        if not path:
+            return
+        note, _note_accepted = QInputDialog.getMultiLineText(
+            self,
+            "Material acquisition note",
+            "Optional source/session context (not an automated interpretation):",
+        )
+        origin = labels[selected]
+        role = self.role.currentText()
+        role = None if role == "all" else role
+        self.material_import_button.setEnabled(False)
+        self.external_import_button.setEnabled(False)
+        self.material_import_button.setEnabled(False)
+        self.index_button.setEnabled(False)
+        self.index_corpus_button.setEnabled(False)
+        worker = RenderWorker(
+            lambda: self._import_material_file(path, origin, note, role)
+        )
+        self._worker = worker
+        worker.signals.finished.connect(self._material_import_finished)
+        worker.signals.error.connect(self._index_failed)
+        QThreadPool.globalInstance().start(worker)
+        self.details.setText(
+            f"Importing {Path(path).name} · origin declared as {origin}…"
+        )
+
+    @staticmethod
+    def _import_material_file(
+        path: str, origin: str, note: str, role: str | None
+    ) -> Any:
+        from reawarp.library.acquisition import import_material_asset
+        from reawarp.library.store import SampleLibrary
+
+        details = {"creator_note": note.strip()} if note.strip() else None
+        with SampleLibrary() as library:
+            return import_material_asset(
+                library,
+                path,
+                origin=origin,
+                details=details,
+                role=role,
+            )
+
+    def _material_import_finished(self, asset: object) -> None:
+        self._worker = None
+        self.index_button.setEnabled(True)
+        self.index_corpus_button.setEnabled(True)
+        self.external_import_button.setEnabled(True)
+        self.material_import_button.setEnabled(True)
+        if not hasattr(asset, "asset_id"):
+            self.details.setText("Material acquisition returned no indexed asset.")
+            return
+        self._result_source = "library"
+        self._iro_assets = {}
+        self._bundled_assets = {}
+        self._populate_results([asset], "material imported")
+        self.details.setText(
+            f"IMPORTED MATERIAL · {asset.file_name} · SHA-256 {asset.sha256[:16]}… "
+            "· original file preserved"
+        )
+
     def _choose_openai_sound_file(self) -> None:
         if self._worker is not None:
             return
@@ -350,6 +444,7 @@ class LibraryPage(QWidget):
         self.index_button.setEnabled(True)
         self.index_corpus_button.setEnabled(True)
         self.external_import_button.setEnabled(True)
+        self.material_import_button.setEnabled(True)
         if not hasattr(asset, "asset_id"):
             self.details.setText("External-generation import returned no asset.")
             return
@@ -586,6 +681,7 @@ class LibraryPage(QWidget):
         self.index_button.setEnabled(True)
         self.index_corpus_button.setEnabled(True)
         self.external_import_button.setEnabled(True)
+        self.material_import_button.setEnabled(True)
         self.details.setText(f"Library indexing failed: {message}")
 
     @staticmethod
@@ -611,6 +707,21 @@ class LibraryPage(QWidget):
                 )
                 if metadata.get(key) not in (None, "")
             }
+            material_origin = metadata.get("material_origin")
+            if isinstance(material_origin, dict):
+                lines.append(
+                    "MATERIAL ORIGIN · "
+                    f"{material_origin.get('origin', 'unknown')}"
+                )
+                source_reference = material_origin.get("source_reference")
+                if source_reference:
+                    lines.append(f"SOURCE REFERENCE · {source_reference}")
+                details = material_origin.get("details")
+                if isinstance(details, dict) and details:
+                    lines.append(
+                        "ORIGIN DETAILS · "
+                        + json.dumps(details, ensure_ascii=False, sort_keys=True)
+                    )
             external_generation = metadata.get("external_generation")
             if isinstance(external_generation, dict):
                 lines.append(
