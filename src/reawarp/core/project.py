@@ -30,6 +30,71 @@ def _check_cancelled(cancel_event: Any | None, operation: str) -> None:
         raise RuntimeError(f"{operation} cancelled")
 
 
+
+def _project_material_archive_snapshot(
+    source_assets: list[dict[str, Any]],
+) -> dict[str, Any] | None:
+    """Snapshot archive records for source files actually used by this project."""
+    from reawarp.library.store import SampleLibrary, default_database_path
+
+    database = default_database_path()
+    if not database.is_file():
+        return None
+
+    project_assets: dict[str, dict[str, Any]] = {}
+    relationships: dict[str, dict[str, Any]] = {}
+    related_material_ids: set[str] = set()
+    with SampleLibrary(database) as library:
+        for source in source_assets:
+            source_path = source.get("source_path")
+            source_hash = source.get("sha256")
+            if not source_path or not source_hash:
+                continue
+            asset = library.get_asset_by_path(source_path)
+            if asset is None or asset.sha256 != source_hash:
+                continue
+            annotations = [
+                item.to_dict()
+                for item in library.list_material_annotations(asset.asset_id)
+            ]
+            project_assets[asset.asset_id] = {
+                "asset_id": asset.asset_id,
+                "sha256": asset.sha256,
+                "file_name": asset.file_name,
+                "material_origin": asset.metadata.get("material_origin"),
+                "external_generation": asset.metadata.get("external_generation"),
+                "annotations": annotations,
+            }
+            for link in library.list_material_relationships(asset.asset_id):
+                relationships[link["relationship_id"]] = link
+                related_material_ids.add(link["source_asset_id"])
+                related_material_ids.add(link["target_asset_id"])
+
+        related_materials = []
+        for asset_id in sorted(related_material_ids - set(project_assets)):
+            related = library.get_asset(asset_id)
+            if related is None:
+                continue
+            related_materials.append(
+                {
+                    "asset_id": related.asset_id,
+                    "sha256": related.sha256,
+                    "file_name": related.file_name,
+                    "material_origin": related.metadata.get("material_origin"),
+                }
+            )
+
+    if not project_assets and not relationships:
+        return None
+    return {
+        "schema_version": 1,
+        "source": "local_sample_library_snapshot",
+        "assets": list(project_assets.values()),
+        "relationships": list(relationships.values()),
+        "related_materials": related_materials,
+    }
+
+
 @dataclass(slots=True)
 class ReawarpProject:
     config: GenerationConfig
@@ -77,7 +142,8 @@ class ReawarpProject:
     def render_master(self) -> np.ndarray:
         if not self.stems:
             return np.zeros((self.config.frame_count, 2), dtype=np.float32)
-        master = np.zeros_like(next(iter(self.stems.values())), dtype=np.float32)
+        master = np.zeros_like(
+            next(iter(self.stems.values())), dtype=np.float32)
         for stem in self.stems.values():
             master += stem
         peak = float(np.max(np.abs(master))) if master.size else 0.0
@@ -115,7 +181,8 @@ class ReawarpProject:
             for name, audio in self.stems.items():
                 _check_cancelled(cancel_event, "project export")
                 write_wav(
-                    stem_directory / f"{name}.wav", audio, self.sample_rate, bit_depth
+                    stem_directory /
+                    f"{name}.wav", audio, self.sample_rate, bit_depth
                 )
         _check_cancelled(cancel_event, "project export")
         if include_master:
@@ -126,7 +193,7 @@ class ReawarpProject:
         project_record = {
             "schema_version": 1,
             "application": "eli_lab-reawarp",
-            "application_version": "0.12.0",
+            "application_version": "0.13.0",
             "renderer_version": str(
                 self.metadata.get(
                     "renderer_version",
@@ -164,11 +231,13 @@ class ReawarpProject:
         }
         if fx_routing is None:
             saved_routing = self.metadata.get("project_fx_routing")
-            fx_routing = saved_routing if isinstance(saved_routing, dict) else None
+            fx_routing = saved_routing if isinstance(
+                saved_routing, dict) else None
         if fx_automation is None:
             saved_automation = self.metadata.get("project_fx_automation")
             fx_automation = (
-                saved_automation if isinstance(saved_automation, dict) else None
+                saved_automation if isinstance(
+                    saved_automation, dict) else None
             )
         if fx_routing is not None:
             from reawarp.fx_routing import normalise_fx_routing
@@ -177,7 +246,8 @@ class ReawarpProject:
                 fx_routing, tuple(self.stems), self.sample_rate
             )
             (output / "fx_routing.json").write_text(
-                json.dumps(normalized_routing, indent=2, ensure_ascii=False) + "\n",
+                json.dumps(normalized_routing, indent=2,
+                           ensure_ascii=False) + "\n",
                 encoding="utf-8",
             )
             project_record["fx_routing_file"] = "fx_routing.json"
@@ -188,7 +258,8 @@ class ReawarpProject:
                 fx_automation, tuple(self.stems)
             )
             (output / "fx_automation.json").write_text(
-                json.dumps(normalized_automation, indent=2, ensure_ascii=False) + "\n",
+                json.dumps(normalized_automation, indent=2,
+                           ensure_ascii=False) + "\n",
                 encoding="utf-8",
             )
             project_record["fx_automation_file"] = "fx_automation.json"
@@ -213,7 +284,7 @@ class ReawarpProject:
                     output / "candidates" / safe_id,
                     bit_depth=bit_depth,
                     include_stems=True,
-                    include_master=True,
+                    include_master=include_master,
                     asset_policy=asset_policy,
                     cancel_event=cancel_event,
                     _include_variations=False,
@@ -292,7 +363,8 @@ class ReawarpProject:
                 arrangement_record, output / "arrangement_prints"
             )
             (output / "arrangement_snapshot.json").write_text(
-                json.dumps(snapshot, indent=2, ensure_ascii=False, allow_nan=False)
+                json.dumps(snapshot, indent=2,
+                           ensure_ascii=False, allow_nan=False)
                 + "\n",
                 encoding="utf-8",
             )
@@ -328,12 +400,15 @@ class ReawarpProject:
                     modulations=(),
                 )
                 slug = (
-                    re.sub(r"[^A-Za-z0-9_-]+", "_", str(voice_id)).strip("_") or "voice"
+                    re.sub(r"[^A-Za-z0-9_-]+", "_",
+                           str(voice_id)).strip("_") or "voice"
                 )
-                digest = hashlib.sha256(str(voice_id).encode("utf-8")).hexdigest()[:8]
+                digest = hashlib.sha256(
+                    str(voice_id).encode("utf-8")).hexdigest()[:8]
                 voice_path = voice_root / f"{slug[:48]}-{digest}.mid"
                 voice_score.export_midi(voice_path)
-                exported_voice_files.append(voice_path.relative_to(output).as_posix())
+                exported_voice_files.append(
+                    voice_path.relative_to(output).as_posix())
             project_record["midi"] = {
                 "combined_score": "midi/score.mid",
                 "voice_files": exported_voice_files,
@@ -343,6 +418,27 @@ class ReawarpProject:
                     "event identity and orchestration metadata are retained in Reawarp text events."
                 ),
             }
+            (output / "project.json").write_text(
+                json.dumps(project_record, indent=2,
+                           ensure_ascii=False) + "\n",
+                encoding="utf-8",
+            )
+        material_archive = _project_material_archive_snapshot(asset_records)
+        if material_archive is None:
+            saved_archive = self.metadata.get("material_archive")
+            material_archive = saved_archive if isinstance(saved_archive, dict) else None
+        if material_archive is not None:
+            (output / "material_archive.json").write_text(
+                json.dumps(
+                    material_archive,
+                    indent=2,
+                    ensure_ascii=False,
+                    allow_nan=False,
+                )
+                + "\n",
+                encoding="utf-8",
+            )
+            project_record["material_archive_file"] = "material_archive.json"
             (output / "project.json").write_text(
                 json.dumps(project_record, indent=2, ensure_ascii=False) + "\n",
                 encoding="utf-8",
@@ -362,7 +458,8 @@ class ReawarpProject:
 
         _check_cancelled(cancel_event, "project load")
         root = Path(directory).expanduser().resolve()
-        record = json.loads((root / "project.json").read_text(encoding="utf-8"))
+        record = json.loads(
+            (root / "project.json").read_text(encoding="utf-8"))
         if not isinstance(record, dict) or record.get("schema_version") != 1:
             raise ValueError("unsupported or invalid Reawarp project schema")
         if record.get("application") != "eli_lab-reawarp":
@@ -408,7 +505,8 @@ class ReawarpProject:
         sample_rate = int(record.get("sample_rate", 0))
         frame_count = int(record.get("frame_count", 0))
         if sample_rate <= 0 or frame_count <= 0:
-            raise ValueError("project sample rate and frame count must be positive")
+            raise ValueError(
+                "project sample rate and frame count must be positive")
         if config.sample_rate != sample_rate or config.frame_count != frame_count:
             raise ValueError(
                 "project timing does not match its generation configuration"
@@ -450,7 +548,8 @@ class ReawarpProject:
                 raise ValueError(f"stem {name!r} contains non-finite samples")
             stems[name] = audio
 
-        event_record = json.loads((root / "events.json").read_text(encoding="utf-8"))
+        event_record = json.loads(
+            (root / "events.json").read_text(encoding="utf-8"))
         if (
             not isinstance(event_record, dict)
             or event_record.get("schema_version") != 1
@@ -465,6 +564,28 @@ class ReawarpProject:
         metadata = record.get("metadata", {})
         if not isinstance(metadata, dict):
             raise ValueError("project metadata must be a JSON object")
+        material_archive_name = record.get("material_archive_file")
+        if material_archive_name is not None:
+            material_archive_path = (root / str(material_archive_name)).resolve()
+            if (
+                not material_archive_path.is_relative_to(root)
+                or not material_archive_path.is_file()
+            ):
+                raise ValueError(
+                    f"project material archive is missing or unsafe: {material_archive_name}"
+                )
+            material_archive = json.loads(
+                material_archive_path.read_text(encoding="utf-8")
+            )
+            if (
+                not isinstance(material_archive, dict)
+                or material_archive.get("schema_version") != 1
+                or not isinstance(material_archive.get("assets"), list)
+                or not isinstance(material_archive.get("relationships"), list)
+                or not isinstance(material_archive.get("related_materials", []), list)
+            ):
+                raise ValueError("unsupported or invalid project material archive")
+            metadata["material_archive"] = material_archive
         brief_record = metadata.get("m27_composition_brief")
         if brief_record is not None:
             from reawarp.composition.brief import CompositionBrief
@@ -476,13 +597,15 @@ class ReawarpProject:
                     "project M27 brief is missing its resolved-intent provenance"
                 )
             if resolved_intent.get("schema_version") != 1:
-                raise ValueError("unsupported project M27 resolved-intent schema")
+                raise ValueError(
+                    "unsupported project M27 resolved-intent schema")
             if resolved_intent.get("brief_fingerprint") != brief.fingerprint:
                 raise ValueError(
                     "project M27 brief fingerprint does not match its provenance"
                 )
             if resolved_intent.get("brief_id") != brief.brief_id:
-                raise ValueError("project M27 brief ID does not match its provenance")
+                raise ValueError(
+                    "project M27 brief ID does not match its provenance")
             if resolved_intent.get("generation_seed") != config.seed:
                 raise ValueError(
                     "project M27 generation seed does not match its configuration"
@@ -497,7 +620,8 @@ class ReawarpProject:
                 "m27_bounded_exploration_enabled", exploration is not None
             )
             if not isinstance(exploration_enabled, bool):
-                raise ValueError("project M27 exploration-enabled flag must be boolean")
+                raise ValueError(
+                    "project M27 exploration-enabled flag must be boolean")
             if exploration_enabled != (exploration is not None):
                 raise ValueError(
                     "project M27 exploration flag and audit record disagree"
@@ -563,7 +687,8 @@ class ReawarpProject:
                         f"composition-brief:v{brief.schema_version}:"
                         f"{brief.brief_id}:{contract.contract_id}:{contract.scale}:{field_name}"
                     )
-                    expected_seeds[seed_name] = derive_seed(config.seed, seed_name)
+                    expected_seeds[seed_name] = derive_seed(
+                        config.seed, seed_name)
                     current_value = config_values.get(field_name)
                     if json.dumps(current_value, sort_keys=True) != json.dumps(
                         change["after"], sort_keys=True
@@ -599,7 +724,8 @@ class ReawarpProject:
         score_name = str(record.get("score_file", "score.json"))
         score_path = (root / score_name).resolve()
         if not score_path.is_relative_to(root) or not score_path.is_file():
-            raise ValueError(f"project Score file is missing or unsafe: {score_name}")
+            raise ValueError(
+                f"project Score file is missing or unsafe: {score_name}")
         score = Score.load(score_path)
         if (
             int(record.get("score_schema_version", score.schema_version))
@@ -609,9 +735,11 @@ class ReawarpProject:
                 "project score_schema_version does not match the archived Score"
             )
         if int(score.metadata.get("sample_rate", 0)) != sample_rate:
-            raise ValueError("project score sample rate does not match the audio stems")
+            raise ValueError(
+                "project score sample rate does not match the audio stems")
         if list(score.metadata.get("render_stems", [])) != list(stem_names):
-            raise ValueError("project score stem list does not match project.json")
+            raise ValueError(
+                "project score stem list does not match project.json")
 
         routing_name = record.get("fx_routing_file")
         if routing_name is None and (root / "fx_routing.json").is_file():
@@ -686,10 +814,12 @@ class ReawarpProject:
                     for ch in safe_id
                 )
             ):
-                raise ValueError(f"invalid variation candidate ID: {candidate_id!r}")
+                raise ValueError(
+                    f"invalid variation candidate ID: {candidate_id!r}")
             candidate_directory = root / "candidates" / safe_id
             if not candidate_directory.is_dir():
-                raise ValueError(f"variation candidate export is missing: {safe_id}")
+                raise ValueError(
+                    f"variation candidate export is missing: {safe_id}")
             project.variation_candidates[safe_id] = cls.load(
                 candidate_directory, cancel_event=cancel_event
             )

@@ -63,7 +63,8 @@ class CancellableRenderWorker(QRunnable):
                 self.signals.error.emit("CANCELLED: " + str(exc))
             else:
                 logger.error("Background render failed:\n%s", detail)
-                self.signals.error.emit(f"{type(exc).__name__}: {exc}\n\n{detail}")
+                self.signals.error.emit(
+                    f"{type(exc).__name__}: {exc}\n\n{detail}")
         else:
             if self.cancel_event.is_set():
                 self.signals.error.emit("CANCELLED: FX render cancelled")

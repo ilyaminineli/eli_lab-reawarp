@@ -129,7 +129,8 @@ class ArrangementEditorPage(QWidget):
         edit.addRow(self.move_button)
 
         self.duplicate_at = QLineEdit()
-        self.duplicate_at.setPlaceholderText("Blank = append after this phrase")
+        self.duplicate_at.setPlaceholderText(
+            "Blank = append after this phrase")
         self.duplicate_button = QPushButton("DUPLICATE PHRASE")
         self.duplicate_button.clicked.connect(self._duplicate)
         edit.addRow("Duplicate at", self.duplicate_at)
@@ -311,7 +312,8 @@ class ArrangementEditorPage(QWidget):
             )
         elif score is None:
             self.summary.setText("No composition loaded.")
-            self.status.setText("Generate or load a project, then define phrase spans.")
+            self.status.setText(
+                "Generate or load a project, then define phrase spans.")
         else:
             self.summary.setText("No arrangement created.")
             self.status.setText(
@@ -432,7 +434,8 @@ class ArrangementEditorPage(QWidget):
 
     def _move(self) -> None:
         if self._selected_kind == "phrase" and self._selected_item_id:
-            self.moveRequested.emit(self._selected_item_id, self.move_to.text().strip())
+            self.moveRequested.emit(
+                self._selected_item_id, self.move_to.text().strip())
 
     def _duplicate(self) -> None:
         if self._selected_kind == "phrase" and self._selected_item_id:
@@ -484,7 +487,8 @@ class ArrangementEditorPage(QWidget):
     def _replace(self) -> None:
         candidate_id = self.candidate.currentData()
         if self._selected_kind == "phrase" and self._selected_item_id and candidate_id:
-            self.replaceRequested.emit(self._selected_item_id, str(candidate_id))
+            self.replaceRequested.emit(
+                self._selected_item_id, str(candidate_id))
 
     def _freeze(self) -> None:
         if self._selected_kind == "phrase" and self._selected_item_id:

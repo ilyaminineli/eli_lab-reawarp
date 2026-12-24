@@ -42,10 +42,12 @@ REPORT_PROMPTS = {
 def _json_copy(value: Any, field_name: str) -> Any:
     try:
         return json.loads(
-            json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False)
+            json.dumps(value, ensure_ascii=False,
+                       sort_keys=True, allow_nan=False)
         )
     except (TypeError, ValueError) as exc:
-        raise ValueError(f"{field_name} must be finite JSON-compatible data") from exc
+        raise ValueError(
+            f"{field_name} must be finite JSON-compatible data") from exc
 
 
 def _audio_copy(value: Any, name: str) -> np.ndarray:
@@ -216,7 +218,8 @@ class ListeningEditHistory:
 
     def keep_current(self) -> dict[str, Any]:
         if self._index == 0:
-            raise ValueError("the unmodified audition has no transform to keep")
+            raise ValueError(
+                "the unmodified audition has no transform to keep")
         self._records[self._index - 1]["decision"] = "kept_for_review"
         return copy.deepcopy(self._records[self._index - 1])
 
@@ -272,7 +275,8 @@ def validate_listening_session(session: Mapping[str, Any]) -> dict[str, Any]:
         "human_notes",
     )
     if any(key not in value for key in required):
-        raise ValueError("critical-listening session is missing required provenance")
+        raise ValueError(
+            "critical-listening session is missing required provenance")
     if not isinstance(value["human_notes"], dict):
         raise ValueError("human_notes must be an object")
     value["human_notes"] = {
@@ -300,9 +304,11 @@ def update_human_notes(
     unknown = set(notes) - set(REPORT_PROMPTS)
     if unknown:
         raise ValueError(
-            "unknown listening report dimensions: " + ", ".join(sorted(unknown))
+            "unknown listening report dimensions: " +
+            ", ".join(sorted(unknown))
         )
-    value["human_notes"].update({key: str(note).strip() for key, note in notes.items()})
+    value["human_notes"].update({key: str(note).strip()
+                                for key, note in notes.items()})
     value["updated_at"] = datetime.now(timezone.utc).isoformat()
     return validate_listening_session(value)
 
@@ -318,7 +324,8 @@ def record_session_event(
         "invariance_trials",
     }
     if collection not in allowed:
-        raise ValueError(f"unsupported listening session collection: {collection}")
+        raise ValueError(
+            f"unsupported listening session collection: {collection}")
     if not isinstance(value[collection], list):
         raise ValueError(f"{collection} must be an array")
     value[collection].append(_json_copy(dict(record), f"{collection} record"))
@@ -345,8 +352,10 @@ def build_subtraction_pass(
         or int(percentage) != percentage
         or not 0 <= int(percentage) <= 100
     ):
-        raise ValueError("subtraction percentage must be an integer from 0 to 100")
-    selected = tuple(dict.fromkeys(_stem_for_role(str(item)) for item in roles))
+        raise ValueError(
+            "subtraction percentage must be an integer from 0 to 100")
+    selected = tuple(dict.fromkeys(_stem_for_role(str(item))
+                     for item in roles))
     if not selected:
         raise ValueError("select at least one role for subtraction")
     missing = [name for name in selected if name not in project.stems]
@@ -385,7 +394,8 @@ def build_subtraction_pass(
         sample_rate=project.sample_rate,
     )
     return AuditionResult(
-        label=str(label or f"WITHOUT {', '.join(selected).upper()} · {percentage}%"),
+        label=str(
+            label or f"WITHOUT {', '.join(selected).upper()} · {percentage}%"),
         audio=result,
         sample_rate=project.sample_rate,
         transform=transform,
@@ -410,13 +420,16 @@ def build_invariance_probe(
     anchors = tuple(dict.fromkeys(str(item) for item in anchor_roles))
     removed = tuple(dict.fromkeys(str(item) for item in removed_roles))
     if not str(identity_label).strip():
-        raise ValueError("invariance probe requires a human-readable identity label")
+        raise ValueError(
+            "invariance probe requires a human-readable identity label")
     if not anchors:
-        raise ValueError("invariance probe requires at least one declared anchor role")
+        raise ValueError(
+            "invariance probe requires at least one declared anchor role")
     overlap = set(anchors) & set(removed)
     if overlap:
         raise ValueError(
-            "anchor roles cannot also be removed: " + ", ".join(sorted(overlap))
+            "anchor roles cannot also be removed: " +
+            ", ".join(sorted(overlap))
         )
     result = build_subtraction_pass(
         project,
@@ -484,18 +497,21 @@ def _phrase_audio(
     from reawarp.score.timeline import RenderTimeline
 
     score = project.to_score()
-    timeline = RenderTimeline(project.sample_rate, score.tempo_map, score.meter_map)
+    timeline = RenderTimeline(
+        project.sample_rate, score.tempo_map, score.meter_map)
     start_frame = min(project.frame_count, timeline.beat_to_frame(start_beat))
     end_frame = min(project.frame_count, timeline.beat_to_frame(end_beat))
     if end_frame <= start_frame:
-        raise ValueError("selected phrase context falls outside the rendered project")
+        raise ValueError(
+            "selected phrase context falls outside the rendered project")
     available = tuple(dict.fromkeys(_stem_for_role(item) for item in roles))
     if not available:
         raise ValueError("the selected phrase context has no declared roles")
     missing = [name for name in available if name not in project.stems]
     if missing:
         raise KeyError(
-            "phrase context roles are missing from project stems: " + ", ".join(missing)
+            "phrase context roles are missing from project stems: " +
+            ", ".join(missing)
         )
     result = np.zeros((end_frame - start_frame, 2), dtype=np.float32)
     for name in available:
@@ -522,7 +538,8 @@ def _altered_register(
     score = project.to_score()
     plan = PhrasePlan.from_score(score)
     phrases = list(
-        sorted(plan.phrases, key=lambda item: (item.start_beats, item.end_beats))
+        sorted(plan.phrases, key=lambda item: (
+            item.start_beats, item.end_beats))
     )
     phrase_index = next(
         (i for i, item in enumerate(phrases) if item.phrase_id == phrase_id), None
@@ -538,9 +555,11 @@ def _altered_register(
         or int(semitones) != semitones
         or not -48 <= int(semitones) <= 48
     ):
-        raise ValueError("register shift must be an integer from -48 to 48 semitones")
+        raise ValueError(
+            "register shift must be an integer from -48 to 48 semitones")
     if int(semitones) == 0:
-        raise ValueError("altered-register audition requires a non-zero semitone shift")
+        raise ValueError(
+            "altered-register audition requires a non-zero semitone shift")
     ratio = 2.0 ** (int(semitones) / 12.0)
     shifted = []
     changed = 0
@@ -548,9 +567,11 @@ def _altered_register(
         if event.event_id not in selected_ids or event.kind != "note":
             shifted.append(event)
             continue
-        pitch = None if event.pitch is None else float(event.pitch) + int(semitones)
+        pitch = None if event.pitch is None else float(
+            event.pitch) + int(semitones)
         frequency = (
-            None if event.frequency_hz is None else float(event.frequency_hz) * ratio
+            None if event.frequency_hz is None else float(
+                event.frequency_hz) * ratio
         )
         shifted.append(replace(event, pitch=pitch, frequency_hz=frequency))
         changed += 1
@@ -565,9 +586,12 @@ def _altered_register(
         frame_count=project.frame_count,
         cancel_event=cancel_event,
     )
-    timeline = RenderTimeline(project.sample_rate, score.tempo_map, score.meter_map)
-    start_frame = min(project.frame_count, timeline.beat_to_frame(phrase.start_beats))
-    end_frame = min(project.frame_count, timeline.beat_to_frame(phrase.end_beats))
+    timeline = RenderTimeline(
+        project.sample_rate, score.tempo_map, score.meter_map)
+    start_frame = min(project.frame_count,
+                      timeline.beat_to_frame(phrase.start_beats))
+    end_frame = min(project.frame_count,
+                    timeline.beat_to_frame(phrase.end_beats))
     audio = rendered.render_master()[start_frame:end_frame].copy()
     from reawarp.variations import project_fingerprint
 
@@ -635,7 +659,8 @@ def build_contextual_audition_set(
             "ending": (2 / 3, 1),
         }
         start, end = spans[context]
-        lo, hi = int(round(len(selected) * start)), int(round(len(selected) * end))
+        lo, hi = int(round(len(selected) * start)
+                     ), int(round(len(selected) * end))
         result_audio = selected[lo:hi].copy()
         label = context.upper()
         params = {
@@ -654,10 +679,12 @@ def build_contextual_audition_set(
             raise ValueError(f"{context} requires a selected phrase ID")
         plan = _phrase_plan(project)
         ordered = list(
-            sorted(plan.phrases, key=lambda item: (item.start_beats, item.end_beats))
+            sorted(plan.phrases, key=lambda item: (
+                item.start_beats, item.end_beats))
         )
         index = next(
-            (i for i, item in enumerate(ordered) if item.phrase_id == phrase_id), None
+            (i for i, item in enumerate(ordered)
+             if item.phrase_id == phrase_id), None
         )
         if index is None:
             raise KeyError(f"unknown phrase ID: {phrase_id}")
@@ -673,7 +700,8 @@ def build_contextual_audition_set(
             start_beat, end_beat = previous.start_beats, phrase.end_beats
             selected_phrases = [previous, phrase] if index > 0 else [phrase]
         elif context == "candidate_to_successor":
-            following = ordered[index + 1] if index + 1 < len(ordered) else phrase
+            following = ordered[index + 1] if index + \
+                1 < len(ordered) else phrase
             start_beat, end_beat = phrase.start_beats, following.end_beats
             selected_phrases = (
                 [phrase, following] if index + 1 < len(ordered) else [phrase]
@@ -739,7 +767,8 @@ def build_contextual_audition_set(
     elif context == "invariance":
         if not roles:
             raise ValueError("invariance requires roles to remove")
-        anchors = tuple(name for name in project.stems if name not in set(roles))
+        anchors = tuple(
+            name for name in project.stems if name not in set(roles))
         result = build_invariance_probe(
             project,
             anchor_roles=anchors,
@@ -788,12 +817,13 @@ def _spectral_occupancy(audio: np.ndarray, sample_rate: int) -> dict[str, Any]:
     window = np.hanning(frame)[:, None]
     spectra = []
     for start in range(0, max(1, len(channels) - frame + 1), hop):
-        segment = channels[start : start + frame]
+        segment = channels[start: start + frame]
         if len(segment) < frame:
             segment = np.pad(segment, ((0, frame - len(segment)), (0, 0)))
         # Average channel power, not channel waveforms: an anti-phase stereo
         # signal must not disappear from the spectral diagnostic after mono fold.
-        channel_power = np.square(np.abs(np.fft.rfft(segment * window, axis=0)))
+        channel_power = np.square(
+            np.abs(np.fft.rfft(segment * window, axis=0)))
         spectra.append(np.mean(channel_power, axis=1))
     power = np.mean(np.stack(spectra), axis=0)
     power_db = 10.0 * np.log10(np.maximum(power, 1e-24))
@@ -808,7 +838,8 @@ def _spectral_occupancy(audio: np.ndarray, sample_rate: int) -> dict[str, Any]:
     for name, (lower, upper) in bands.items():
         mask = (frequency >= lower) & (frequency < upper)
         occupancy[name] = (
-            float(np.mean(power_db[mask] >= peak_db - 60.0)) if np.any(mask) else 0.0
+            float(np.mean(power_db[mask] >= peak_db - 60.0)
+                  ) if np.any(mask) else 0.0
         )
     return {
         "window_frames": frame,
@@ -841,10 +872,12 @@ def analyse_audio(
     clipped_count = int(np.count_nonzero(clipped))
     clip_fraction = float(clipped_count / max(1, value.size))
     if value.shape[1] == 2 and len(value):
-        left, right = value[:, 0].astype(np.float64), value[:, 1].astype(np.float64)
+        left, right = value[:, 0].astype(
+            np.float64), value[:, 1].astype(np.float64)
         stereo_rms = float(np.sqrt(np.mean(value.astype(np.float64) ** 2)))
         mono_rms = float(np.sqrt(np.mean(((left + right) * 0.5) ** 2)))
-        mono_loss_db = 20.0 * math.log10(max(mono_rms, 1e-12) / max(stereo_rms, 1e-12))
+        mono_loss_db = 20.0 * \
+            math.log10(max(mono_rms, 1e-12) / max(stereo_rms, 1e-12))
         left_c, right_c = left - np.mean(left), right - np.mean(right)
         denom = float(np.linalg.norm(left_c) * np.linalg.norm(right_c))
         lr_correlation = (
@@ -857,7 +890,8 @@ def analyse_audio(
         scaled = np.ascontiguousarray(
             value * (10.0 ** (offset / 20.0)), dtype=np.float32
         )
-        levels[str(offset)] = measure_signal(scaled, sample_rate=int(sample_rate))
+        levels[str(offset)] = measure_signal(
+            scaled, sample_rate=int(sample_rate))
     metrics.update(
         {
             "clipped_sample_count": clipped_count,
@@ -942,8 +976,9 @@ def _transient_activity(audio: Any, sample_rate: int) -> np.ndarray:
         return np.zeros(0, dtype=bool)
     envelope = np.zeros(count, dtype=np.float64)
     for index in range(count):
-        chunk = mono[index * frame_size : (index + 1) * frame_size]
-        envelope[index] = float(np.sqrt(np.mean(chunk * chunk))) if len(chunk) else 0.0
+        chunk = mono[index * frame_size: (index + 1) * frame_size]
+        envelope[index] = float(
+            np.sqrt(np.mean(chunk * chunk))) if len(chunk) else 0.0
     flux = np.maximum(0.0, np.diff(envelope, prepend=envelope[:1]))
     positive = flux[flux > 0]
     if not len(positive):
@@ -998,7 +1033,7 @@ def analyse_project(project: ReawarpProject, *, enabled: bool = True) -> dict[st
             )
     names = sorted(transient)
     for index, left_name in enumerate(names):
-        for right_name in names[index + 1 :]:
+        for right_name in names[index + 1:]:
             left, right = transient[left_name], transient[right_name]
             frames = min(len(left), len(right))
             if frames == 0:
@@ -1138,7 +1173,8 @@ def listening_report_markdown(session: Mapping[str, Any]) -> str:
                 f"Evidence: {evidence}"
             )
         if not analysis.get("warnings"):
-            lines.append("No technical warnings were raised by the selected analysis.")
+            lines.append(
+                "No technical warnings were raised by the selected analysis.")
     lines.extend(
         [
             "",

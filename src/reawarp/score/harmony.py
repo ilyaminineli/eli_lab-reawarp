@@ -86,7 +86,8 @@ class VoiceLeadingWeights:
         unknown = set(data) - allowed
         if unknown:
             raise ValueError(
-                "unknown voice-leading weight(s): " + ", ".join(sorted(unknown))
+                "unknown voice-leading weight(s): " +
+                ", ".join(sorted(unknown))
             )
         return cls(**{key: value for key, value in data.items()})
 
@@ -141,7 +142,8 @@ def assign_voice_leading(
         or not math.isfinite(float(common_tone_tolerance))
         or common_tone_tolerance < 0
     ):
-        raise ValueError("common_tone_tolerance must be finite and non-negative")
+        raise ValueError(
+            "common_tone_tolerance must be finite and non-negative")
 
     best_key: tuple[float, tuple[int, ...]] | None = None
     best_components: dict[str, float] | None = None
@@ -149,7 +151,8 @@ def assign_voice_leading(
     best_assignment: tuple[int, ...] | None = None
 
     for assignment in itertools.permutations(range(len(target))):
-        assigned_targets = tuple(target[target_index] for target_index in assignment)
+        assigned_targets = tuple(target[target_index]
+                                 for target_index in assignment)
         deltas = tuple(
             assigned_targets[index] - source[index] for index in range(len(source))
         )
@@ -180,7 +183,8 @@ def assign_voice_leading(
         leap_cost = weights.leap * sum(
             max(0.0, distance - weights.leap_threshold) ** 2 for distance in distances
         )
-        common_tones = sum(distance <= common_tone_tolerance for distance in distances)
+        common_tones = sum(
+            distance <= common_tone_tolerance for distance in distances)
         common_cost = -weights.common_tone_bonus * common_tones
         crossing_cost = weights.crossing * len(crossed)
         components = {
@@ -198,7 +202,8 @@ def assign_voice_leading(
             best_crossings = crossed
 
     if best_assignment is None or best_components is None or best_key is None:
-        raise ValueError("no voice-leading assignment satisfies the hard constraints")
+        raise ValueError(
+            "no voice-leading assignment satisfies the hard constraints")
 
     assignments = tuple(
         (index, target_index, source[index], target[target_index])

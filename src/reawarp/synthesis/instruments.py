@@ -48,7 +48,8 @@ def render_kick(
     time = np.arange(length, dtype=np.float64) / sample_rate
     tau = max(float(pitch_tau), 1e-4)
     phase = (
-        2.0 * np.pi * (end * time + (start - end) * tau * (1.0 - np.exp(-time / tau)))
+        2.0 * np.pi * (end * time + (start - end) *
+                       tau * (1.0 - np.exp(-time / tau)))
     )
     envelope = exponential_decay(length, sample_rate, amp_tau, 0.0015).astype(
         np.float64
@@ -84,9 +85,11 @@ def render_snare(
     high = np.empty_like(noise)
     high[0] = noise[0]
     high[1:] = noise[1:] - shape.noise_highpass * noise[:-1]
-    noise_env = np.exp(-time / shape.noise_decay) * (1.0 - np.exp(-time / 0.001))
+    noise_env = np.exp(-time / shape.noise_decay) * \
+        (1.0 - np.exp(-time / 0.001))
     body_env = np.exp(-time / shape.body_decay) * (1.0 - np.exp(-time / 0.002))
-    body_frequency = shape.body_frequency - shape.body_sweep * np.exp(-time / 0.012)
+    body_frequency = shape.body_frequency - \
+        shape.body_sweep * np.exp(-time / 0.012)
     body = np.sin(2.0 * np.pi * body_frequency * time)
     signal = shape.noise_gain * high * noise_env + shape.body_gain * body * body_env
     signal = np.tanh(signal * shape.drive) / shape.drive
@@ -118,7 +121,8 @@ def render_hat(
             2.0 * np.pi * frequency * time + rng.uniform(0.0, 2.0 * np.pi)
         )
     envelope = np.exp(-time / shape.decay) * (1.0 - np.exp(-time / 0.0007))
-    signal = (shape.noise_gain * high + shape.metallic_gain * metallic) * envelope
+    signal = (shape.noise_gain * high +
+              shape.metallic_gain * metallic) * envelope
     signal = np.tanh(signal * shape.drive) / shape.drive
     return (signal * float(np.clip(velocity, 0.0, 1.0)) * 0.35).astype(np.float32)
 
@@ -160,7 +164,8 @@ def _carrier_phase(
     depth = float(vibrato_depth_semitones)
     rate = float(vibrato_rate_hz)
     if not np.isfinite(depth) or not 0.0 <= depth <= 2.0:
-        raise ValueError("vibrato_depth_semitones must be finite and between 0 and 2")
+        raise ValueError(
+            "vibrato_depth_semitones must be finite and between 0 and 2")
     if not np.isfinite(rate) or not 0.0 <= rate <= 40.0:
         raise ValueError("vibrato_rate_hz must be finite and between 0 and 40")
     if depth <= 0.0 or rate <= 0.0 or len(time) < 2:
@@ -169,7 +174,8 @@ def _carrier_phase(
     ratios = np.power(2.0, bend / 12.0)
     cycles = np.empty(len(time), dtype=np.float64)
     cycles[0] = 0.0
-    cycles[1:] = np.cumsum(0.5 * (ratios[:-1] + ratios[1:])) / float(sample_rate)
+    cycles[1:] = np.cumsum(
+        0.5 * (ratios[:-1] + ratios[1:])) / float(sample_rate)
     return 2.0 * np.pi * float(frequency) * cycles
 
 
@@ -197,7 +203,8 @@ def render_fm_note(
     entire timbral identity, avoiding the brittle two-oscillator sound.
     """
     if sample_rate <= 0 or duration <= 0 or frequency <= 0:
-        raise ValueError("frequency, sample_rate, and duration must be positive")
+        raise ValueError(
+            "frequency, sample_rate, and duration must be positive")
     if not 0.0 <= brightness <= 1.0:
         raise ValueError("brightness must be between zero and one")
     if not 0.0 <= instability <= 1.0:
@@ -207,23 +214,28 @@ def render_fm_note(
             f"unknown melody profile: {profile}; choose from {', '.join(MELODY_PROFILES)}"
         )
     shape = MELODY_PROFILES[profile]
-    attack = _envelope_time(attack_seconds, shape.attack, 0.001, "attack_seconds")
+    attack = _envelope_time(attack_seconds, shape.attack,
+                            0.001, "attack_seconds")
     decay = _envelope_time(decay_seconds, shape.decay, 0.01, "decay_seconds")
-    release = _envelope_time(release_seconds, shape.release, 0.02, "release_seconds")
+    release = _envelope_time(
+        release_seconds, shape.release, 0.02, "release_seconds")
     length = max(48, int(round(sample_rate * (duration + release))))
     time = np.arange(length, dtype=np.float64) / float(sample_rate)
     carrier_phase = _carrier_phase(
         frequency, time, sample_rate, vibrato_depth_semitones, vibrato_rate_hz
     )
 
-    ratio = float(modulation_ratio if modulation_ratio is not None else shape.fm_ratio)
-    index = float(modulation_index if modulation_index is not None else shape.fm_index)
+    ratio = float(
+        modulation_ratio if modulation_ratio is not None else shape.fm_ratio)
+    index = float(
+        modulation_index if modulation_index is not None else shape.fm_index)
     mod_phase = float(rng.uniform(0.0, 2.0 * np.pi))
     modulator = np.sin(carrier_phase * ratio + mod_phase)
     bounded_drift = 1.0 + 0.16 * float(instability) * np.sin(
         2.0 * np.pi * 0.19 * time + mod_phase * 0.37
     )
-    index_curve = index * bounded_drift * np.exp(-time / max(0.04, duration * 0.55))
+    index_curve = index * bounded_drift * \
+        np.exp(-time / max(0.04, duration * 0.55))
 
     signal = np.zeros(length, dtype=np.float64)
     for partial_ratio, amplitude in shape.partials:
@@ -253,7 +265,8 @@ def render_fm_note(
     decay_curve = sustain + (1.0 - sustain) * np.exp(-time / decay)
     envelope = attack_curve * decay_curve
     release_mask = time >= float(duration)
-    envelope[release_mask] *= np.exp(-(time[release_mask] - float(duration)) / release)
+    envelope[release_mask] *= np.exp(-(time[release_mask] -
+                                     float(duration)) / release)
 
     signal *= envelope
     brightness_scale = 0.55 + 0.90 * float(brightness)
@@ -316,9 +329,11 @@ def render_extended_note(
     optional specialist backends can be added without changing event data.
     """
     if frequency <= 0 or sample_rate <= 0 or duration <= 0:
-        raise ValueError("frequency, sample_rate, and duration must be positive")
+        raise ValueError(
+            "frequency, sample_rate, and duration must be positive")
     if not 0 <= brightness <= 1 or not 0 <= instability <= 1:
-        raise ValueError("brightness and instability must be between zero and one")
+        raise ValueError(
+            "brightness and instability must be between zero and one")
     if palette not in {
         "hybrid",
         "fm",
@@ -340,7 +355,8 @@ def render_extended_note(
         if value is not None and (
             not np.isfinite(float(value)) or not low <= float(value) <= high
         ):
-            raise ValueError(f"{name} must be finite and between {low:g} and {high:g}")
+            raise ValueError(
+                f"{name} must be finite and between {low:g} and {high:g}")
 
     if palette in {"hybrid", "fm"}:
         profile = "soft_keys" if palette == "hybrid" else "metallic_fm"
@@ -360,8 +376,10 @@ def render_extended_note(
             vibrato_rate_hz=vibrato_rate_hz,
         )
 
-    attack_time = _envelope_time(attack_seconds, 0.006, 0.001, "attack_seconds")
-    release_time = _envelope_time(release_seconds, 0.28, 0.02, "release_seconds")
+    attack_time = _envelope_time(
+        attack_seconds, 0.006, 0.001, "attack_seconds")
+    release_time = _envelope_time(
+        release_seconds, 0.28, 0.02, "release_seconds")
     length = max(64, int(round(sample_rate * (duration + release_time))))
     t = np.arange(length, dtype=np.float64) / float(sample_rate)
     note_end = float(duration)
@@ -495,7 +513,8 @@ def render_extended_note(
                 + rng_phase[index % len(rng_phase)]
                 + grain_phase_offset
             )
-            signal[start:end] += grain * window * (0.55 / max(1, grain_count) ** 0.35)
+            signal[start:end] += grain * window * \
+                (0.55 / max(1, grain_count) ** 0.35)
     else:
         # Wavetable/pulsar hybrid: smoothly scan harmonic tables by varying
         # partial amplitudes over a slow cycle; pulses expose microscopic slices.
@@ -510,7 +529,8 @@ def render_extended_note(
             + 2 * np.pi * (table_position - 0.5)
         )
         for index, ratio in enumerate((1.0, 2.0, 3.01, 4.2, 5.7, 7.4)):
-            amp = (0.55 / (index + 1)) * (0.2 + 0.8 * scan ** (1 + index * 0.35))
+            amp = (0.55 / (index + 1)) * \
+                (0.2 + 0.8 * scan ** (1 + index * 0.35))
             signal += (
                 amp
                 * partial_level(float(ratio))
@@ -539,7 +559,8 @@ def _one_pole_lowpass(
     cutoff_hz: float | np.ndarray,
 ) -> np.ndarray:
     """One-pole low-pass with scalar or per-sample cutoff automation."""
-    cutoff = np.clip(np.asarray(cutoff_hz, dtype=np.float64), 20.0, sample_rate * 0.45)
+    cutoff = np.clip(np.asarray(cutoff_hz, dtype=np.float64),
+                     20.0, sample_rate * 0.45)
     if cutoff.ndim == 0:
         coefficient = np.full(
             len(signal), 1.0 - np.exp(-2.0 * np.pi * float(cutoff) / sample_rate)
@@ -577,20 +598,26 @@ def render_subtractive_note(
     a time-varying one-pole ladder approximation. No FM operator is involved.
     """
     if frequency <= 0 or sample_rate <= 0 or duration <= 0:
-        raise ValueError("frequency, sample_rate, and duration must be positive")
+        raise ValueError(
+            "frequency, sample_rate, and duration must be positive")
     if profile not in SUBTRACTIVE_VOICES:
         raise ValueError(f"unknown subtractive profile: {profile}")
     if not 0.0 <= brightness <= 1.0 or not 0.0 <= instability <= 1.0:
-        raise ValueError("brightness and instability must be between zero and one")
+        raise ValueError(
+            "brightness and instability must be between zero and one")
     shape = SUBTRACTIVE_VOICES[profile]
-    attack_time = _envelope_time(attack_seconds, shape.attack, 0.0001, "attack_seconds")
-    decay_time = _envelope_time(decay_seconds, shape.decay, 0.0001, "decay_seconds")
+    attack_time = _envelope_time(
+        attack_seconds, shape.attack, 0.0001, "attack_seconds")
+    decay_time = _envelope_time(
+        decay_seconds, shape.decay, 0.0001, "decay_seconds")
     release_time = _envelope_time(
         release_seconds, shape.release, 0.0001, "release_seconds"
     )
-    length = max(64, int(round(sample_rate * (duration + release_time + 0.04))))
+    length = max(
+        64, int(round(sample_rate * (duration + release_time + 0.04))))
     t = np.arange(length, dtype=np.float64) / float(sample_rate)
-    phase_drift = np.sin(2 * np.pi * 0.13 * t) * shape.drift_cents * instability
+    phase_drift = np.sin(2 * np.pi * 0.13 * t) * \
+        shape.drift_cents * instability
     source = np.zeros(length, dtype=np.float64)
     carrier_phase = _carrier_phase(
         frequency, t, sample_rate, vibrato_depth_semitones, vibrato_rate_hz
@@ -606,7 +633,8 @@ def render_subtractive_note(
     )
     envelope = attack * decay
     release_start = duration
-    release = np.exp(-np.maximum(0.0, t - release_start) / max(release_time, 1e-4))
+    release = np.exp(-np.maximum(0.0, t - release_start) /
+                     max(release_time, 1e-4))
     envelope *= np.where(t >= release_start, release, 1.0)
     filter_env = np.exp(-t / max(shape.decay * 1.8, 1e-3))
     cutoff = frequency * (
@@ -650,7 +678,8 @@ def render_synthetic_percussion(
         signal += body * np.exp(-t / max(shape.body_decay, 1e-4))
     if shape.transient_gain:
         transient_noise = rng.standard_normal(length)
-        transient = transient_noise * np.exp(-t / max(shape.transient_decay, 1e-4))
+        transient = transient_noise * \
+            np.exp(-t / max(shape.transient_decay, 1e-4))
         signal += shape.transient_gain * transient
     if shape.noise_gain:
         noise = rng.standard_normal(length)
@@ -658,15 +687,18 @@ def render_synthetic_percussion(
         high = np.empty_like(noise)
         high[0] = noise[0]
         high[1:] = noise[1:] - 0.92 * noise[:-1]
-        signal += shape.noise_gain * high * np.exp(-t / max(shape.body_decay, 1e-4))
+        signal += shape.noise_gain * high * \
+            np.exp(-t / max(shape.body_decay, 1e-4))
     if shape.tail_gain:
         tail = np.zeros(length, dtype=np.float64)
         ratios = (1.0, 2.31, 3.87, 6.14)
         for index, ratio in enumerate(ratios):
             tail += np.sin(
-                2 * np.pi * float(pitch_hz or shape.body_hz) * ratio * t + index * 0.7
+                2 * np.pi * float(pitch_hz or shape.body_hz) *
+                ratio * t + index * 0.7
             ) / (index + 1)
-        signal += shape.tail_gain * tail * np.exp(-t / max(shape.tail_decay, 1e-4))
+        signal += shape.tail_gain * tail * \
+            np.exp(-t / max(shape.tail_decay, 1e-4))
     # A short onset ramp and restrained output level make dry hits sit naturally.
     attack = 1.0 - np.exp(-t / 0.0008)
     signal *= attack

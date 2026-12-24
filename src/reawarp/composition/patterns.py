@@ -125,7 +125,8 @@ def relate_patterns(
         return a, tuple(step for step in b if step not in set(a))
     if relationship == "shadow":
         return a, tuple(
-            sorted({(step + max(1, cycle_steps // 8)) % cycle_steps for step in a})
+            sorted({(step + max(1, cycle_steps // 8)) %
+                   cycle_steps for step in a})
         )
     if relationship == "call_response":
         midpoint = cycle_steps / 2.0

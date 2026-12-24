@@ -290,7 +290,8 @@ def build_drum_part_plan(
             rng = np.random.default_rng(seed)
             density = float(
                 np.clip(
-                    section.density * (0.55 + 0.45 * config.drum_change_intensity),
+                    section.density *
+                    (0.55 + 0.45 * config.drum_change_intensity),
                     0.08,
                     1.0,
                 )
@@ -327,7 +328,8 @@ def build_drum_part_plan(
             "counter_accent",
             "call_response",
         }:
-            hat_steps = tuple(step for step in hat_steps if step not in set(kick_steps))
+            hat_steps = tuple(
+                step for step in hat_steps if step not in set(kick_steps))
         if function == "establishment":
             anchor_family = kick_family
         plans.append(
@@ -355,7 +357,8 @@ def _build_section_aware_drum_events(
     drum_plan: tuple[DrumSectionPlan, ...],
 ) -> dict[str, list[PercussionEvent]]:
     """Render section-aware role patterns with controlled cycle-level evolution."""
-    result: dict[str, list[PercussionEvent]] = {"kick": [], "snare": [], "hat": []}
+    result: dict[str, list[PercussionEvent]] = {
+        "kick": [], "snare": [], "hat": []}
     step_seconds = config.sixteenth_seconds
     cycle_bars = int(config.drum_part_cycle_bars)
     intensity = float(config.drum_change_intensity)
@@ -381,7 +384,8 @@ def _build_section_aware_drum_events(
             if cycle_index and drift_limit:
                 drift = int(
                     round(
-                        np.sin((cycle_index + 1) * 1.61803398875 + plan.section_index)
+                        np.sin((cycle_index + 1) *
+                               1.61803398875 + plan.section_index)
                         * drift_limit
                     )
                 )
@@ -456,7 +460,8 @@ def _build_section_aware_drum_events(
                             )
                         )
                         pan = float(
-                            np.clip(np.sin(absolute_step * 0.31) * 0.18, -0.24, 0.24)
+                            np.clip(np.sin(absolute_step * 0.31)
+                                    * 0.18, -0.24, 0.24)
                         )
                         kind = "metal_noise"
                     result[role].append(
@@ -486,13 +491,15 @@ def _mutate_break_bar(
 
     # Variation acts as an actual probability, not just a label. High values
     # can permit a second local edit; low values preserve the learned phrase.
-    mutation_count = 1 + int(float(rng.random()) < max(0.0, (variation - 0.5) * 2.0))
+    mutation_count = 1 + int(float(rng.random()) <
+                             max(0.0, (variation - 0.5) * 2.0))
     ghost_steps = (1, 3, 5, 9, 11, 13, 15)
 
     for _ in range(mutation_count):
         operation = float(rng.random())
         occupied = {item[0] for item in result}
-        movable = [index for index, item in enumerate(result) if item[0] not in anchors]
+        movable = [index for index, item in enumerate(
+            result) if item[0] not in anchors]
 
         if operation < 0.52 and movable:
             # Move a single non-anchor event by one sixteenth, never off-grid.
@@ -562,10 +569,12 @@ def _build_break_events(
     cycle_phrase: list[tuple[int, str, float, float, float]] | None = None
     cycle_section_index = -1
     for bar in range(bar_count):
-        section = section_for_time(composition_plan, bar * 4.0 * 60.0 / config.bpm)
+        section = section_for_time(
+            composition_plan, bar * 4.0 * 60.0 / config.bpm)
         target_count = 4 + int(round(float(config.break_density) * 4.0))
         selected = sorted(
-            sorted(template, key=lambda item: item[2], reverse=True)[:target_count],
+            sorted(template, key=lambda item: item[2], reverse=True)[
+                :target_count],
             key=lambda item: item[0],
         )
         cycle_start = bar % int(config.break_cycle_bars) == 0
@@ -634,9 +643,11 @@ def _build_break_events(
                             break
                         _step, kind, priority, velocity, pan = item
                         remapped.append(
-                            (selected_steps[index], kind, priority, velocity, pan)
+                            (selected_steps[index], kind,
+                             priority, velocity, pan)
                         )
-                    cycle_phrase = sorted(anchors + remapped, key=lambda item: item[0])
+                    cycle_phrase = sorted(
+                        anchors + remapped, key=lambda item: item[0])
         previous_section_index = section.index
 
         is_cycle_end = (bar + 1) % int(config.break_cycle_bars) == 0
@@ -693,7 +704,8 @@ def build_percussion_events(
             pattern_relationship=config.pattern_relationship,
         )
     if config.pattern_follow_structure:
-        selected_plan = drum_plan or build_drum_part_plan(config, composition_plan)
+        selected_plan = drum_plan or build_drum_part_plan(
+            config, composition_plan)
         lane_events = _build_section_aware_drum_events(
             config, composition_plan, rngs, selected_plan
         )

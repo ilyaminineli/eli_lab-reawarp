@@ -61,8 +61,10 @@ class VariationBrowserPage(QWidget):
         intro.setWordWrap(True)
         root.addWidget(intro)
         project_actions = QHBoxLayout()
-        self.load_project_button = QPushButton("LOAD EXPORTED PROJECT / SESSION")
-        self.load_project_button.clicked.connect(self.loadProjectRequested.emit)
+        self.load_project_button = QPushButton(
+            "LOAD EXPORTED PROJECT / SESSION")
+        self.load_project_button.clicked.connect(
+            self.loadProjectRequested.emit)
         project_actions.addWidget(self.load_project_button)
         project_actions.addStretch(1)
         root.addLayout(project_actions)
@@ -153,7 +155,8 @@ class VariationBrowserPage(QWidget):
         self.reveal.setChecked(False)
         details_row.addWidget(self.reveal)
         right_layout.addLayout(details_row)
-        self.details = QLabel("Candidate parameters remain hidden until requested.")
+        self.details = QLabel(
+            "Candidate parameters remain hidden until requested.")
         self.details.setObjectName("muted")
         self.details.setWordWrap(True)
         right_layout.addWidget(self.details)
@@ -232,7 +235,8 @@ class VariationBrowserPage(QWidget):
         self.listening_item = QComboBox()
         self.listening_item.currentIndexChanged.connect(
             lambda: (
-                self.listeningItemRequested.emit(str(self.listening_item.currentData()))
+                self.listeningItemRequested.emit(
+                    str(self.listening_item.currentData()))
                 if self.listening_item.currentData() is not None
                 else None
             )
@@ -395,9 +399,12 @@ class VariationBrowserPage(QWidget):
         self.reference_preview = AudioPreview()
         self.candidate_preview = AudioPreview()
         self.difference_preview = AudioPreview()
-        previews.addWidget(self._preview_panel("REFERENCE / A", self.reference_preview))
-        previews.addWidget(self._preview_panel("CANDIDATE / B", self.candidate_preview))
-        previews.addWidget(self._preview_panel("DIFFERENCE", self.difference_preview))
+        previews.addWidget(self._preview_panel(
+            "REFERENCE / A", self.reference_preview))
+        previews.addWidget(self._preview_panel(
+            "CANDIDATE / B", self.candidate_preview))
+        previews.addWidget(self._preview_panel(
+            "DIFFERENCE", self.difference_preview))
         right_layout.addWidget(previews, 1)
         splitter.addWidget(right)
         splitter.setSizes([320, 900])
@@ -571,7 +578,8 @@ class VariationBrowserPage(QWidget):
 
     def _mode_changed(self, *_args: Any) -> None:
         mode = str(self.mode.currentData() or "stems")
-        self.targets.setEnabled(mode in {"stems", "sound_object", "automation"})
+        self.targets.setEnabled(
+            mode in {"stems", "sound_object", "automation"})
         self._populate_targets()
 
     def _request_batch(self) -> None:
@@ -623,7 +631,8 @@ class VariationBrowserPage(QWidget):
                 ):
                     selected_index = index
                     break
-        self.candidates.setCurrentRow(selected_index if self.candidates.count() else -1)
+        self.candidates.setCurrentRow(
+            selected_index if self.candidates.count() else -1)
         self.candidates.blockSignals(False)
         self._selected_id = previous
         self._selected_changed(self.candidates.currentItem(), None)
@@ -644,7 +653,8 @@ class VariationBrowserPage(QWidget):
     def _refresh_details(self, *_args: Any) -> None:
         record = self._records.get(self._selected_id or "")
         if record is None:
-            self.details.setText("Candidate parameters remain hidden until requested.")
+            self.details.setText(
+                "Candidate parameters remain hidden until requested.")
             return
         if self.reveal.isChecked() and not self.blind.isChecked():
             changed = json_summary(record.changed_parameters)
@@ -710,7 +720,8 @@ class VariationBrowserPage(QWidget):
         self.listening_item.blockSignals(False)
         if self.listening_item.count():
             self.listening_item.setCurrentIndex(0)
-            self.listeningItemRequested.emit(str(self.listening_item.currentData()))
+            self.listeningItemRequested.emit(
+                str(self.listening_item.currentData()))
 
     def set_listening_audio(self, audio: np.ndarray | None, sample_rate: int) -> None:
         self.difference_preview.set_audio(audio, sample_rate)

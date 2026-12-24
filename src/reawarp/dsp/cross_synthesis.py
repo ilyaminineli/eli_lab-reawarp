@@ -140,7 +140,8 @@ def frequency_shift(
         )
     pad = int(round(rate * pad_ms / 1000.0))
     if len(source) > 1 and pad:
-        padded = np.pad(source.astype(np.float64), ((pad, pad), (0, 0)), mode="reflect")
+        padded = np.pad(source.astype(np.float64),
+                        ((pad, pad), (0, 0)), mode="reflect")
     else:
         padded = np.pad(source.astype(np.float64), ((pad, pad), (0, 0)))
     count = len(padded)
@@ -148,14 +149,15 @@ def frequency_shift(
     analytic_mask = np.zeros(count, dtype=np.float64)
     analytic_mask[0] = 1.0
     if count % 2 == 0:
-        analytic_mask[1 : count // 2] = 2.0
+        analytic_mask[1: count // 2] = 2.0
         analytic_mask[count // 2] = 1.0
     else:
-        analytic_mask[1 : (count + 1) // 2] = 2.0
+        analytic_mask[1: (count + 1) // 2] = 2.0
     analytic = np.fft.ifft(spectrum * analytic_mask[:, None], axis=0)
     time_axis = np.arange(count, dtype=np.float64) / rate
-    translated = np.real(analytic * np.exp(1j * math.tau * shift * time_axis)[:, None])
-    translated = translated[pad : pad + len(source)]
+    translated = np.real(
+        analytic * np.exp(1j * math.tau * shift * time_axis)[:, None])
+    translated = translated[pad: pad + len(source)]
     output = source.astype(np.float64) * (1.0 - amount) + translated * amount
     output = restore_shape(output, was_vector)
     return CrossSynthesisResult(
@@ -185,7 +187,8 @@ def _smooth_frequency(magnitude: np.ndarray, width: int) -> np.ndarray:
         or width < 3
         or width > 255
     ):
-        raise ValueError("envelope_bins must be an odd integer between 3 and 255")
+        raise ValueError(
+            "envelope_bins must be an odd integer between 3 and 255")
     if width % 2 == 0:
         raise ValueError("envelope_bins must be odd")
     kernel = np.ones(width, dtype=np.float64) / width
@@ -193,8 +196,10 @@ def _smooth_frequency(magnitude: np.ndarray, width: int) -> np.ndarray:
     result = np.empty_like(magnitude, dtype=np.float64)
     for frame in range(magnitude.shape[0]):
         for channel in range(magnitude.shape[2]):
-            values = np.pad(magnitude[frame, :, channel], (pad, pad), mode="edge")
-            result[frame, :, channel] = np.convolve(values, kernel, mode="valid")
+            values = np.pad(magnitude[frame, :, channel],
+                            (pad, pad), mode="edge")
+            result[frame, :, channel] = np.convolve(
+                values, kernel, mode="valid")
     return result
 
 
@@ -251,7 +256,8 @@ def spectral_envelope_transfer(
     scale = np.power(ratio, amt)
     transformed = carrier_spec * scale
     rendered = istft(transformed, metadata, len(c))
-    output = c * np.float32(1.0 - wet_amount) + rendered * np.float32(wet_amount)
+    output = c * np.float32(1.0 - wet_amount) + \
+        rendered * np.float32(wet_amount)
     output = restore_shape(output, was_vector)
     return CrossSynthesisResult(
         output,
@@ -397,19 +403,23 @@ def vocoder(
     # Weighted RMS band levels retain the modulator's evolving articulation.
     denom = np.sum(weights, axis=1)[None, :, None]
     carrier_level = np.sqrt(
-        np.einsum("bk,fkc->fbc", weights, carrier_mag**2) / np.maximum(denom, 1e-12)
+        np.einsum("bk,fkc->fbc", weights, carrier_mag**2) /
+        np.maximum(denom, 1e-12)
     )
     modulator_level = np.sqrt(
-        np.einsum("bk,fkc->fbc", weights, modulator_mag**2) / np.maximum(denom, 1e-12)
+        np.einsum("bk,fkc->fbc", weights, modulator_mag**2) /
+        np.maximum(denom, 1e-12)
     )
-    followed = _envelope_follow(modulator_level, rate, hop_size, attack, release)
+    followed = _envelope_follow(
+        modulator_level, rate, hop_size, attack, release)
     ratio = followed / np.maximum(carrier_level, 1e-8)
     ratio = np.clip(ratio, 0.0, gain_limit)
     ratio = np.power(ratio, amt)
     bin_scale = np.einsum("bk,fbc->fkc", weights, ratio)
     transformed = carrier_spec * bin_scale
     rendered = istft(transformed, metadata, len(c))
-    output = c * np.float32(1.0 - wet_amount) + rendered * np.float32(wet_amount)
+    output = c * np.float32(1.0 - wet_amount) + \
+        rendered * np.float32(wet_amount)
     output = restore_shape(output, was_vector)
     return CrossSynthesisResult(
         output,

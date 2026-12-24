@@ -33,7 +33,8 @@ def project_to_score(project, *, title: str | None = None) -> Score:
         voice = str(source.get("lane", "unknown"))
         source_kind = str(source.get("kind", "hit"))
         is_note = (
-            source.get("midi_note") is not None or source.get("frequency") is not None
+            source.get("midi_note") is not None or source.get(
+                "frequency") is not None
         )
         kind = (
             "note"
@@ -50,7 +51,8 @@ def project_to_score(project, *, title: str | None = None) -> Score:
         )
         duration_seconds = float(source.get("duration", 0.0))
         duration = (
-            Fraction(str(duration_seconds * bpm / 60.0)).limit_denominator(15_360)
+            Fraction(str(duration_seconds * bpm / 60.0)
+                     ).limit_denominator(15_360)
             if duration_seconds > 0
             else Fraction(1, 16)
         )
@@ -90,7 +92,8 @@ def project_to_score(project, *, title: str | None = None) -> Score:
                     if source.get("midi_note") is not None
                     else None
                 ),
-                frequency_hz=float(frequency) if frequency is not None else None,
+                frequency_hz=float(
+                    frequency) if frequency is not None else None,
                 velocity=float(source.get("velocity", 0.8)),
                 articulation="default",
                 parameters=parameters,

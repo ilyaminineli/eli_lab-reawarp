@@ -407,3 +407,20 @@ def select_profile_name(
             f"unknown profile {profile!r}; choose one of: {', '.join(catalog)}"
         )
     return profile
+
+
+def melody_profile_catalogue_for_palette(synth_palette: str) -> dict:
+    """Return the melody-profile catalogue accepted by a synthesis palette."""
+    if str(synth_palette) == "subtractive":
+        return SUBTRACTIVE_VOICES
+    return MELODY_PROFILES
+
+
+def automatic_melody_profile_choices(synth_palette: str) -> tuple[str, ...]:
+    """Return deterministic-auto candidates from the selected palette's catalogue."""
+    catalogue = melody_profile_catalogue_for_palette(synth_palette)
+    if str(synth_palette) == "subtractive":
+        return tuple(
+            name for name in AUTO_MELODY_PROFILES if name in catalogue
+        )
+    return tuple(catalogue)

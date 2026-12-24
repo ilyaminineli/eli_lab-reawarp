@@ -75,7 +75,8 @@ def estimate_attention_descriptors(
             event
             for event in event_list
             if aliases.get(
-                str(getattr(event, "voice_id", "")), str(getattr(event, "voice_id", ""))
+                str(getattr(event, "voice_id", "")), str(
+                    getattr(event, "voice_id", ""))
             )
             == role
             and span.start_beats <= event.onset_beats < span.end_beats
@@ -86,7 +87,8 @@ def estimate_attention_descriptors(
             event for event in selected if event.kind in {"hit", "trigger", "grain"}
         ]
         panned = [
-            float(event.parameters.get("spatial_position", event.parameters.get("pan")))
+            float(event.parameters.get(
+                "spatial_position", event.parameters.get("pan")))
             for event in selected
             if event.parameters.get("spatial_position", event.parameters.get("pan"))
             is not None
@@ -101,7 +103,8 @@ def estimate_attention_descriptors(
             "sustain": (
                 min(
                     1.0,
-                    sum(float(event.duration_beats) for event in selected) / duration,
+                    sum(float(event.duration_beats)
+                        for event in selected) / duration,
                 )
                 if selected and duration > 0.0
                 else None
@@ -145,13 +148,15 @@ def record_attention_review(
 ) -> Any:
     """Return a Score with human disposition and diagnostic provenance attached."""
     if disposition not in ATTENTION_REVIEW_STATES:
-        raise ValueError(f"unsupported attention review disposition: {disposition}")
+        raise ValueError(
+            f"unsupported attention review disposition: {disposition}")
     conflict_id = attention_conflict_id(conflict)
     metadata = copy.deepcopy(score.metadata)
     reviews = copy.deepcopy(metadata.get("m29_attention_reviews", {}))
     plan = score.orchestration_plan or {}
     plan_fingerprint = (
-        hashlib.sha256(_stable_json(plan).encode("utf-8")).hexdigest() if plan else None
+        hashlib.sha256(_stable_json(plan).encode(
+            "utf-8")).hexdigest() if plan else None
     )
     reviews[conflict_id] = {
         "schema_version": 1,
@@ -178,20 +183,23 @@ def build_attention_translation_check(
             "translation-check audio must be mono or frame-major multichannel"
         )
     if not np.all(np.isfinite(source)):
-        raise ValueError("translation-check audio must contain only finite samples")
+        raise ValueError(
+            "translation-check audio must contain only finite samples")
     if mode == "mono":
         if source.ndim == 1:
             mono = source.copy()
         else:
             if source.shape[1] not in {1, 2}:
-                raise ValueError("mono check currently supports mono or stereo sources")
+                raise ValueError(
+                    "mono check currently supports mono or stereo sources")
             mono = source.mean(axis=1, dtype=np.float32)
         result = np.repeat(mono[:, None], 2, axis=1)
         return np.ascontiguousarray(result, dtype=np.float32)
     if mode == "low_volume":
         attenuation = float(attenuation_db)
         if not np.isfinite(attenuation) or not 0.0 <= attenuation <= 60.0:
-            raise ValueError("attenuation_db must be finite and between 0 and 60")
+            raise ValueError(
+                "attenuation_db must be finite and between 0 and 60")
         gain = np.float32(10.0 ** (-attenuation / 20.0))
         return np.ascontiguousarray(source.copy() * gain, dtype=np.float32)
     raise ValueError(f"unsupported translation check: {mode}")
@@ -243,10 +251,12 @@ def _validated_attention_gestures(records: Any) -> tuple[dict[str, Any], ...]:
         start = as_fraction(str(item.get("start_beats", "")))
         end = as_fraction(str(item.get("end_beats", "")))
         if start < 0 or end <= start:
-            raise ValueError(f"attention gesture {index} requires 0 <= start < end")
+            raise ValueError(
+                f"attention gesture {index} requires 0 <= start < end")
         action = str(item.get("action", ""))
         if action not in ATTENTION_GESTURE_ACTIONS:
-            raise ValueError(f"attention gesture {index} has an unsupported action")
+            raise ValueError(
+                f"attention gesture {index} has an unsupported action")
         shift = float(item.get("register_shift_semitones", 0.0))
         if not np.isfinite(shift) or not -24.0 <= shift <= 24.0:
             raise ValueError(
@@ -298,7 +308,8 @@ def apply_attention_gesture(
         raise ValueError("attention gesture action must be focus or recede")
     shift = float(register_shift_semitones)
     if not np.isfinite(shift) or not -24.0 <= shift <= 24.0:
-        raise ValueError("register_shift_semitones must be finite and within -24..24")
+        raise ValueError(
+            "register_shift_semitones must be finite and within -24..24")
     aliases = {"hats": "hat", "synthetic_break": "break"}
     canonical_role = aliases.get(role, role)
     has_event_material = any(
@@ -314,7 +325,8 @@ def apply_attention_gesture(
         )
 
     metadata = copy.deepcopy(score.metadata)
-    records = _validated_attention_gestures(metadata.get("m29_attention_gestures", []))
+    records = _validated_attention_gestures(
+        metadata.get("m29_attention_gestures", []))
     gesture_id = _attention_gesture_key(role, start, end)
     updated = [item for item in records if item["gesture_id"] != gesture_id]
     updated.append(
@@ -361,7 +373,8 @@ def remove_attention_gesture(
         )
     gesture_id = _attention_gesture_key(role, start, end)
     metadata = copy.deepcopy(score.metadata)
-    records = _validated_attention_gestures(metadata.get("m29_attention_gestures", []))
+    records = _validated_attention_gestures(
+        metadata.get("m29_attention_gestures", []))
     remaining = [item for item in records if item["gesture_id"] != gesture_id]
     if len(remaining) == len(records):
         return score
@@ -391,7 +404,8 @@ def reconcile_attention_gestures(
         for span in attention_spans
     }
     metadata = copy.deepcopy(score.metadata)
-    records = _validated_attention_gestures(metadata.get("m29_attention_gestures", []))
+    records = _validated_attention_gestures(
+        metadata.get("m29_attention_gestures", []))
     remaining = [
         item
         for item in records
@@ -457,7 +471,8 @@ def apply_attention_gesture_to_event(
     )
 
     if action == "recede" and not protected:
-        material = f"reawarp:m29-recede:{gesture_id}:{event.event_id}".encode("utf-8")
+        material = f"reawarp:m29-recede:{gesture_id}:{event.event_id}".encode(
+            "utf-8")
         value = int.from_bytes(
             hashlib.blake2b(material, digest_size=8).digest(), "little"
         ) / float(1 << 64)
@@ -489,7 +504,8 @@ def apply_attention_gesture_to_event(
             )
             gate_ratio = 1.08 if action == "focus" else 0.58
             floor = min(Fraction(1, 64), duration)
-            gate = max(floor, min(duration, base_gate * Fraction(str(gate_ratio))))
+            gate = max(floor, min(duration, base_gate *
+                       Fraction(str(gate_ratio))))
             parameters["gate_duration_beats"] = str(gate)
             changes["articulation"] = "legato" if action == "focus" else "staccato"
 
@@ -510,7 +526,8 @@ def apply_attention_gesture_to_event(
                 -1.0
                 if (
                     int.from_bytes(
-                        hashlib.blake2b(material, digest_size=1).digest(), "little"
+                        hashlib.blake2b(
+                            material, digest_size=1).digest(), "little"
                     )
                     & 1
                 )
@@ -558,7 +575,8 @@ def build_attention_send_envelope(
     if not callable(getattr(timeline, "beat_to_frame", None)) or not callable(
         getattr(timeline, "frame_to_beat", None)
     ):
-        raise TypeError("attention send envelope requires a Score render timeline")
+        raise TypeError(
+            "attention send envelope requires a Score render timeline")
 
     neutral = np.ones(frames, dtype=np.float32)
     if frames == 0:
@@ -594,7 +612,8 @@ def build_attention_send_envelope(
             start = as_fraction(item["start_beats"])
             end = as_fraction(item["end_beats"])
             if start <= beat < end:
-                matching.append((end - start, -start, gesture_id, item, start, end))
+                matching.append(
+                    (end - start, -start, gesture_id, item, start, end))
         if not matching:
             return 1.0
 

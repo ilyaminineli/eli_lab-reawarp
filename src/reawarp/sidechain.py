@@ -46,9 +46,11 @@ class SidechainRoute:
         if not self.route_id.strip() or len(self.route_id) > 96:
             raise ValueError("sidechain route_id must contain 1–96 characters")
         if not self.source_stem.strip() or not self.target_stem.strip():
-            raise ValueError("sidechain source_stem and target_stem cannot be empty")
+            raise ValueError(
+                "sidechain source_stem and target_stem cannot be empty")
         if self.source_stem == self.target_stem:
-            raise ValueError("sidechain source and target must be different stems")
+            raise ValueError(
+                "sidechain source and target must be different stems")
         if self.detector_mode not in {"peak", "rms"}:
             raise ValueError("sidechain detector_mode must be peak or rms")
         _number(self.threshold_db, "sidechain threshold_db", -96.0, 0.0)
@@ -92,7 +94,8 @@ class SidechainRoute:
         unknown = set(value) - allowed
         if unknown:
             raise ValueError(
-                "unknown sidechain field(s): " + ", ".join(sorted(map(str, unknown)))
+                "unknown sidechain field(s): " +
+                ", ".join(sorted(map(str, unknown)))
             )
         return cls(
             route_id=str(value.get("route_id", "")),
@@ -100,9 +103,11 @@ class SidechainRoute:
             target_stem=str(value.get("target_stem", "")),
             detector_mode=str(value.get("detector_mode", "peak")),
             threshold_db=_number(
-                value.get("threshold_db", -24.0), "sidechain threshold_db", -96.0, 0.0
+                value.get("threshold_db", -
+                          24.0), "sidechain threshold_db", -96.0, 0.0
             ),
-            ratio=_number(value.get("ratio", 8.0), "sidechain ratio", 1.0, 20.0),
+            ratio=_number(value.get("ratio", 8.0),
+                          "sidechain ratio", 1.0, 20.0),
             max_reduction_db=_number(
                 value.get("max_reduction_db", 9.0),
                 "sidechain max_reduction_db",
@@ -113,10 +118,12 @@ class SidechainRoute:
                 value.get("attack_ms", 2.0), "sidechain attack_ms", 0.1, 500.0
             ),
             release_ms=_number(
-                value.get("release_ms", 120.0), "sidechain release_ms", 1.0, 5_000.0
+                value.get("release_ms",
+                          120.0), "sidechain release_ms", 1.0, 5_000.0
             ),
             hysteresis_db=_number(
-                value.get("hysteresis_db", 1.5), "sidechain hysteresis_db", 0.0, 24.0
+                value.get("hysteresis_db",
+                          1.5), "sidechain hysteresis_db", 0.0, 24.0
             ),
             control_rate_hz=_number(
                 value.get("control_rate_hz", 1_000.0),
@@ -158,7 +165,8 @@ def normalise_sidechain_routes(
                 f"sidechain {route.route_id!r} references unknown target stem {route.target_stem!r}"
             )
         if route.control_rate_hz > float(sample_rate):
-            raise ValueError("sidechain control_rate_hz cannot exceed the sample rate")
+            raise ValueError(
+                "sidechain control_rate_hz cannot exceed the sample rate")
         result.append(route.to_dict())
     return result
 
@@ -189,7 +197,8 @@ def render_sidechain_gain_envelope(
     frames = int(frames)
     sample_rate = int(sample_rate)
     if route.control_rate_hz > float(sample_rate):
-        raise ValueError("sidechain control_rate_hz cannot exceed the sample rate")
+        raise ValueError(
+            "sidechain control_rate_hz cannot exceed the sample rate")
     source = np.asarray(source_audio, dtype=np.float32)
     if source.ndim == 1:
         source = source[:, None]
@@ -250,7 +259,8 @@ def render_sidechain_gain_envelope(
         if held:
             requested = min(
                 route.max_reduction_db,
-                max(0.0, float(detector_level) - route.threshold_db) * ratio_factor,
+                max(0.0, float(detector_level) -
+                    route.threshold_db) * ratio_factor,
             )
         coefficient = attack_coefficient if requested > current else release_coefficient
         current += coefficient * (requested - current)

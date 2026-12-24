@@ -70,6 +70,8 @@ TRANSFORMATIONS = frozenset(
         "re_orchestration",
         "resampling",
         "timbral_translation",
+        "rhythmic_rupture",
+        "polymetric_phase_weave",
     }
 )
 VARIATION_LADDER = {
@@ -95,7 +97,8 @@ def _json_copy(value: Any, field: str) -> Any:
     try:
         return json.loads(json.dumps(value, ensure_ascii=False, allow_nan=False))
     except (TypeError, ValueError) as exc:
-        raise ValueError(f"{field} must be finite JSON-compatible data") from exc
+        raise ValueError(
+            f"{field} must be finite JSON-compatible data") from exc
 
 
 def _fraction(value: Any, field: str, *, positive: bool = False) -> Fraction:
@@ -104,7 +107,8 @@ def _fraction(value: Any, field: str, *, positive: bool = False) -> Fraction:
             raise TypeError("boolean is not a beat value")
         result = value if isinstance(value, Fraction) else Fraction(str(value))
     except (TypeError, ValueError, ZeroDivisionError) as exc:
-        raise ValueError(f"{field} must be a valid rational beat value") from exc
+        raise ValueError(
+            f"{field} must be a valid rational beat value") from exc
     if result < 0 or (positive and result <= 0):
         comparator = "positive" if positive else "non-negative"
         raise ValueError(f"{field} must be {comparator}")
@@ -141,12 +145,14 @@ class PhraseBoundary:
     event_ids: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "at_beats", _fraction(self.at_beats, "boundary beat"))
+        object.__setattr__(self, "at_beats", _fraction(
+            self.at_beats, "boundary beat"))
         if self.kind not in BOUNDARY_KINDS:
             raise ValueError(f"unsupported phrase boundary kind: {self.kind}")
         ids = tuple(str(item).strip() for item in self.event_ids)
         if any(not item for item in ids) or len(ids) != len(set(ids)):
-            raise ValueError("boundary event IDs must be unique non-empty strings")
+            raise ValueError(
+                "boundary event IDs must be unique non-empty strings")
         object.__setattr__(self, "event_ids", ids)
         object.__setattr__(self, "label", str(self.label).strip())
 
@@ -204,7 +210,8 @@ class PhraseSpan:
                     f"unsupported phrase function: {function}; use custom_function for extensions"
                 )
         if self.state not in PHRASE_STATES:
-            raise ValueError(f"phrase state must be one of {sorted(PHRASE_STATES)}")
+            raise ValueError(
+                f"phrase state must be one of {sorted(PHRASE_STATES)}")
         motif_ids = tuple(str(item).strip() for item in self.motif_ids)
         roles = tuple(str(item).strip() for item in self.roles)
         event_ids = tuple(str(item).strip() for item in self.event_ids)
@@ -214,7 +221,8 @@ class PhraseSpan:
             ("event_ids", event_ids),
         ):
             if any(not item for item in values) or len(values) != len(set(values)):
-                raise ValueError(f"{name} must contain unique non-empty values")
+                raise ValueError(
+                    f"{name} must contain unique non-empty values")
         cycles = tuple(
             _fraction(item, "internal cycle", positive=True)
             for item in self.internal_cycles
@@ -224,7 +232,8 @@ class PhraseSpan:
                 "internal cycle lengths must be shorter than the phrase span"
             )
         boundaries = tuple(
-            item if isinstance(item, PhraseBoundary) else PhraseBoundary.from_dict(item)
+            item if isinstance(
+                item, PhraseBoundary) else PhraseBoundary.from_dict(item)
             for item in self.boundaries
         )
         if any(item.at_beats < start or item.at_beats > end for item in boundaries):
@@ -239,7 +248,8 @@ class PhraseSpan:
                 raise ValueError("parent_section_id must be non-empty or None")
             object.__setattr__(self, "parent_section_id", parent)
         custom = (
-            None if self.custom_function is None else str(self.custom_function).strip()
+            None if self.custom_function is None else str(
+                self.custom_function).strip()
         )
         if self.custom_function is not None and not custom:
             raise ValueError("custom_function must be non-empty")
@@ -256,7 +266,8 @@ class PhraseSpan:
             "boundaries",
             tuple(
                 sorted(
-                    boundaries, key=lambda item: (item.at_beats, item.kind, item.label)
+                    boundaries, key=lambda item: (
+                        item.at_beats, item.kind, item.label)
                 )
             ),
         )
@@ -326,7 +337,8 @@ class MotifIdentity:
             raise ValueError("motif version must be positive")
         dimensions = tuple(str(item) for item in self.dimensions)
         if not dimensions or len(dimensions) != len(set(dimensions)):
-            raise ValueError("motif identity dimensions must be non-empty and unique")
+            raise ValueError(
+                "motif identity dimensions must be non-empty and unique")
         unknown = set(dimensions) - set(MOTIF_DIMENSIONS)
         if unknown:
             raise ValueError(
@@ -336,7 +348,8 @@ class MotifIdentity:
             dict(self.feature_references or {}), "motif feature references"
         )
         if set(refs) - set(dimensions):
-            raise ValueError("feature references supplied for undeclared dimensions")
+            raise ValueError(
+                "feature references supplied for undeclared dimensions")
         object.__setattr__(self, "motif_id", motif_id)
         object.__setattr__(self, "version", int(self.version))
         object.__setattr__(self, "dimensions", dimensions)
@@ -388,7 +401,8 @@ class MotifTransformation:
             if not str(getattr(self, name)).strip():
                 raise ValueError(f"{name} cannot be empty")
         if self.operation not in TRANSFORMATIONS:
-            raise ValueError(f"unsupported motif transformation: {self.operation}")
+            raise ValueError(
+                f"unsupported motif transformation: {self.operation}")
         if self.source_version < 1 or self.target_version <= self.source_version:
             raise ValueError("transformation versions must increase")
         changed = tuple(self.changed_dimensions)
@@ -407,7 +421,8 @@ class MotifTransformation:
         if self.seed is not None and (
             isinstance(self.seed, bool) or int(self.seed) < 0
         ):
-            raise ValueError("transformation seed must be a non-negative integer")
+            raise ValueError(
+                "transformation seed must be a non-negative integer")
         object.__setattr__(
             self,
             "changed_dimensions",
@@ -421,8 +436,10 @@ class MotifTransformation:
         object.__setattr__(
             self, "amount", _json_copy(self.amount, "transformation amount")
         )
-        object.__setattr__(self, "source_event_ids", tuple(self.source_event_ids))
-        object.__setattr__(self, "target_event_ids", tuple(self.target_event_ids))
+        object.__setattr__(self, "source_event_ids",
+                           tuple(self.source_event_ids))
+        object.__setattr__(self, "target_event_ids",
+                           tuple(self.target_event_ids))
         object.__setattr__(self, "notes", str(self.notes).strip())
 
     def to_dict(self) -> dict[str, Any]:
@@ -446,7 +463,8 @@ class MotifFamily:
         if not family_id:
             raise ValueError("motif family ID cannot be empty")
         versions = tuple(
-            item if isinstance(item, MotifIdentity) else MotifIdentity.from_dict(item)
+            item if isinstance(
+                item, MotifIdentity) else MotifIdentity.from_dict(item)
             for item in self.versions
         )
         transforms = tuple(
@@ -467,7 +485,8 @@ class MotifFamily:
         by_version = {item.version for item in ordered}
         for transform in transforms:
             if transform.motif_id != family_id:
-                raise ValueError("motif transformation belongs to another family")
+                raise ValueError(
+                    "motif transformation belongs to another family")
             if (
                 transform.source_version not in by_version
                 or transform.target_version not in by_version
@@ -487,9 +506,11 @@ class MotifFamily:
         if transformation.motif_id != self.family_id:
             raise ValueError("transformation belongs to another motif family")
         if transformation.source_version != self.current.version:
-            raise ValueError("transformation source is not the current motif version")
+            raise ValueError(
+                "transformation source is not the current motif version")
         if transformation.target_version != self.current.version + 1:
-            raise ValueError("transformation must create the next motif version")
+            raise ValueError(
+                "transformation must create the next motif version")
         identity = MotifIdentity(
             motif_id=self.family_id,
             version=transformation.target_version,
@@ -534,21 +555,25 @@ class PhrasePlan:
 
     def __post_init__(self) -> None:
         if self.schema_version != PHRASE_SCHEMA_VERSION:
-            raise ValueError(f"unsupported phrase plan schema: {self.schema_version}")
+            raise ValueError(
+                f"unsupported phrase plan schema: {self.schema_version}")
         phrases = tuple(
-            item if isinstance(item, PhraseSpan) else PhraseSpan.from_dict(item)
+            item if isinstance(
+                item, PhraseSpan) else PhraseSpan.from_dict(item)
             for item in self.phrases
         )
         if len({item.phrase_id for item in phrases}) != len(phrases):
             raise ValueError("phrase IDs must be unique")
         families = tuple(
-            item if isinstance(item, MotifFamily) else MotifFamily.from_dict(item)
+            item if isinstance(
+                item, MotifFamily) else MotifFamily.from_dict(item)
             for item in self.motif_families
         )
         if len({item.family_id for item in families}) != len(families):
             raise ValueError("motif family IDs must be unique")
         family_ids = {item.family_id for item in families}
-        unknown = {motif for item in phrases for motif in item.motif_ids} - family_ids
+        unknown = {
+            motif for item in phrases for motif in item.motif_ids} - family_ids
         if unknown:
             raise ValueError(
                 "phrase references unknown motif families: "
@@ -560,7 +585,8 @@ class PhrasePlan:
             tuple(
                 sorted(
                     phrases,
-                    key=lambda item: (item.start_beats, item.end_beats, item.phrase_id),
+                    key=lambda item: (item.start_beats,
+                                      item.end_beats, item.phrase_id),
                 )
             ),
         )
@@ -580,7 +606,8 @@ class PhrasePlan:
             raise ValueError("not a Reawarp phrase plan")
         return cls(
             schema_version=int(data.get("schema_version", 0)),
-            phrases=tuple(PhraseSpan.from_dict(x) for x in data.get("phrases", ())),
+            phrases=tuple(PhraseSpan.from_dict(x)
+                          for x in data.get("phrases", ())),
             motif_families=tuple(
                 MotifFamily.from_dict(x) for x in data.get("motif_families", ())
             ),
@@ -621,7 +648,8 @@ class PhrasePlan:
         plan.validate_score(score)
         expected = score.metadata.get("m28_phrase_plan_fingerprint")
         if expected and expected != _fingerprint(plan.to_dict()):
-            raise ValueError("M28 phrase plan fingerprint does not match its contents")
+            raise ValueError(
+                "M28 phrase plan fingerprint does not match its contents")
         return plan
 
 
@@ -646,24 +674,30 @@ class PhraseCandidate:
 
     def __post_init__(self) -> None:
         if not self.candidate_id or not self.phrase_id or self.index < 1:
-            raise ValueError("phrase candidate identity and index must be valid")
+            raise ValueError(
+                "phrase candidate identity and index must be valid")
         if self.operation != self.transformation.operation:
-            raise ValueError("candidate operation and transformation provenance differ")
+            raise ValueError(
+                "candidate operation and transformation provenance differ")
         if self.seed < 0 or not self.seed_name or not self.generator_version:
             raise ValueError(
                 "candidate seed lineage and generator version are required"
             )
         if not callable(getattr(self.candidate_score, "to_dict", None)):
-            raise ValueError("candidate_score must provide Score serialization")
+            raise ValueError(
+                "candidate_score must provide Score serialization")
         object.__setattr__(
-            self, "config_delta", _json_copy(dict(self.config_delta), "config delta")
+            self, "config_delta", _json_copy(
+                dict(self.config_delta), "config delta")
         )
         object.__setattr__(
             self,
             "context_event_ids",
-            {key: tuple(value) for key, value in dict(self.context_event_ids).items()},
+            {key: tuple(value)
+             for key, value in dict(self.context_event_ids).items()},
         )
-        object.__setattr__(self, "selection_note", str(self.selection_note).strip())
+        object.__setattr__(self, "selection_note",
+                           str(self.selection_note).strip())
 
     def to_dict(self, *, include_score: bool = False) -> dict[str, Any]:
         data = {
@@ -700,7 +734,8 @@ class PhraseCandidateBatch:
 
     def __post_init__(self) -> None:
         if not self.batch_id or not self.phrase_id or not self.candidates:
-            raise ValueError("phrase candidate batch requires identity and candidates")
+            raise ValueError(
+                "phrase candidate batch requires identity and candidates")
         ids = [item.candidate_id for item in self.candidates]
         if len(ids) != len(set(ids)):
             raise ValueError("phrase candidate IDs must be unique")
@@ -726,8 +761,10 @@ class PhraseFreezeRecord:
         ):
             if not str(getattr(self, name)).strip():
                 raise ValueError(f"{name} cannot be empty")
-        object.__setattr__(self, "frozen_event_ids", tuple(self.frozen_event_ids))
-        object.__setattr__(self, "selection_note", str(self.selection_note).strip())
+        object.__setattr__(self, "frozen_event_ids",
+                           tuple(self.frozen_event_ids))
+        object.__setattr__(self, "selection_note",
+                           str(self.selection_note).strip())
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -803,7 +840,8 @@ def _transform_events(
             replace(
                 event,
                 pitch=None if event.pitch is None else 2 * pitch_axis - event.pitch,
-                parameters={**event.parameters, "m28_inversion_axis": pitch_axis},
+                parameters={**event.parameters,
+                            "m28_inversion_axis": pitch_axis},
             )
             for event in source
         ]
@@ -824,7 +862,8 @@ def _transform_events(
         # boundary so the following phrase is never overwritten.
         offsets = [event.onset_beats - phrase.start_beats for event in source]
         last_offset = max(offsets, default=Fraction(0))
-        scale = phrase.duration_beats / last_offset if last_offset > 0 else Fraction(1)
+        scale = phrase.duration_beats / \
+            last_offset if last_offset > 0 else Fraction(1)
         output = []
         for event, offset in zip(source, offsets, strict=True):
             onset = phrase.start_beats + offset * scale
@@ -848,7 +887,8 @@ def _transform_events(
             for event in source
         ]
     elif operation == "fragmentation":
-        output = [event for index, event in enumerate(source) if index % 2 == 0]
+        output = [event for index, event in enumerate(
+            source) if index % 2 == 0]
     elif operation == "extension":
         output = list(source)
         for event in source:
@@ -870,24 +910,35 @@ def _transform_events(
         output = [
             replace(
                 event,
-                duration_beats=min(event.duration_beats, midpoint - event.onset_beats),
+                duration_beats=min(event.duration_beats,
+                                   midpoint - event.onset_beats),
             )
             for event in source
             if event.onset_beats < midpoint
         ]
         output = [event for event in output if event.duration_beats > 0]
     else:  # displacement
+        # Rotate each onset within the phrase, but keep the complete event
+        # inside the phrase as well. Modulo by the phrase span alone is not
+        # sufficient: a late, sustained hit can wrap to an onset that still
+        # leaves its tail beyond the phrase boundary.
         shift = Fraction(1, 2)
-        output = [
-            replace(
-                event,
-                onset_beats=phrase.start_beats
-                + (event.onset_beats - phrase.start_beats + shift) % span,
+        output = []
+        for event in source:
+            shifted_offset = (
+                event.onset_beats - phrase.start_beats + shift
+            ) % span
+            latest_safe_offset = span - event.duration_beats
+            safe_offset = min(shifted_offset, latest_safe_offset)
+            output.append(
+                replace(
+                    event,
+                    onset_beats=phrase.start_beats + safe_offset,
+                )
             )
-            for event in source
-        ]
 
-    output.sort(key=lambda item: (item.onset_beats, item.voice_id, item.event_id))
+    output.sort(key=lambda item: (
+        item.onset_beats, item.voice_id, item.event_id))
     for event in output:
         if event.onset_beats < phrase.start_beats or event.end_beats > phrase.end_beats:
             raise ValueError(
@@ -908,7 +959,16 @@ def _transform_events(
         preserved_dimensions=tuple(
             item for item in MOTIF_DIMENSIONS if item not in changed_set
         ),
-        amount={"development_policy": policy},
+        amount=(
+            {
+                "development_policy": policy,
+                "shift_beats": "1/2",
+                "boundary_policy": "clamp_onset_to_fit_event_duration",
+                "event_durations_preserved": True,
+            }
+            if operation == "displacement"
+            else {"development_policy": policy}
+        ),
         seed=seed,
         source_event_ids=tuple(item.event_id for item in source),
         target_event_ids=target_ids,
@@ -919,7 +979,8 @@ def _transform_events(
 def _phrase_for_score(score: Score, phrase_id: str) -> PhraseSpan:
     """Resolve a phrase using persisted freeze lineage when its original span changed."""
     plan = PhrasePlan.from_score(score)
-    phrase = next((item for item in plan.phrases if item.phrase_id == phrase_id), None)
+    phrase = next(
+        (item for item in plan.phrases if item.phrase_id == phrase_id), None)
     if phrase is None:
         raise ValueError(f"unknown phrase ID: {phrase_id}")
     freeze = score.metadata.get("m28_phrase_freezes", {}).get(phrase_id)
@@ -975,10 +1036,12 @@ def build_phrase_candidate_batch(
     if variation_ladder not in VARIATION_LADDER:
         raise ValueError(f"unknown variation ladder: {variation_ladder}")
     if development_policy not in {"one_principal_change", "open"}:
-        raise ValueError("development_policy must be one_principal_change or open")
+        raise ValueError(
+            "development_policy must be one_principal_change or open")
     choices = tuple(operations or VARIATION_LADDER[variation_ladder])
     if not choices or any(item not in TRANSFORMATIONS for item in choices):
-        raise ValueError("candidate operations must be supported transformation IDs")
+        raise ValueError(
+            "candidate operations must be supported transformation IDs")
     executable = {
         "no_change",
         "transposition",
@@ -998,7 +1061,8 @@ def build_phrase_candidate_batch(
             + ", ".join(sorted(unavailable))
         )
     source_ids = set(phrase.event_ids)
-    existing_freeze = score.metadata.get("m28_phrase_freezes", {}).get(phrase_id)
+    existing_freeze = score.metadata.get(
+        "m28_phrase_freezes", {}).get(phrase_id)
     if existing_freeze:
         source_ids = set(existing_freeze.get("frozen_event_ids", ()))
         phrase = replace(
@@ -1007,8 +1071,10 @@ def build_phrase_candidate_batch(
                 event.event_id for event in score.events if event.event_id in source_ids
             ),
         )
-    source_events = tuple(item for item in score.events if item.event_id in source_ids)
-    source_provenance = score.metadata.get("m28_phrase_freezes", {}).get(phrase_id)
+    source_events = tuple(
+        item for item in score.events if item.event_id in source_ids)
+    source_provenance = score.metadata.get(
+        "m28_phrase_freezes", {}).get(phrase_id)
     if source_provenance:
         prior = source_provenance.get("transformation", {})
         parent_candidate_id = source_provenance.get("candidate_id")
@@ -1041,7 +1107,8 @@ def build_phrase_candidate_batch(
     for index in range(1, int(count) + 1):
         seed_name = f"m28:{phrase_id}:{resolved_batch_id}:candidate:{index}"
         seed = derive_seed(root_seed, seed_name)
-        operation = choices[int(np.random.default_rng(seed).integers(0, len(choices)))]
+        operation = choices[int(np.random.default_rng(
+            seed).integers(0, len(choices)))]
         transformed, transformation = _transform_events(
             source_events,
             phrase,
@@ -1055,10 +1122,12 @@ def build_phrase_candidate_batch(
         )
         transformed_ids = {item.event_id for item in transformed}
         if len(transformed_ids) != len(transformed):
-            raise ValueError("candidate transformation produced duplicate event IDs")
+            raise ValueError(
+                "candidate transformation produced duplicate event IDs")
         collision = transformed_ids & {item.event_id for item in outside}
         if collision:
-            raise ValueError("candidate event IDs collide with unrelated Score events")
+            raise ValueError(
+                "candidate event IDs collide with unrelated Score events")
         # Candidate Scores must carry their own phrase membership. Without
         # this update, contextual audition would resolve the original source
         # event IDs and silently audition the wrong material.
@@ -1068,7 +1137,8 @@ def build_phrase_candidate_batch(
                 replace(item, event_ids=tuple(item.event_ids))
                 if item.phrase_id != phrase_id
                 else replace(
-                    item, event_ids=tuple(event.event_id for event in transformed)
+                    item, event_ids=tuple(
+                        event.event_id for event in transformed)
                 )
             )
             for item in phrase_plan.phrases
@@ -1112,7 +1182,8 @@ def build_phrase_candidate_batch(
                 transformation=transformation,
                 seed_name=seed_name,
                 seed=seed,
-                source_event_ids=tuple(item.event_id for item in source_events),
+                source_event_ids=tuple(
+                    item.event_id for item in source_events),
                 target_event_ids=tuple(item.event_id for item in transformed),
                 config_delta={},
                 generator_version="reawarp-m28-phrase-v1",
@@ -1197,7 +1268,8 @@ def freeze_phrase_candidate(
         else str(current_phrase.end_beats)
     )
     resolved_parent_candidate = (
-        prior_freeze.get("candidate_id") if prior_freeze else parent_candidate_id
+        prior_freeze.get(
+            "candidate_id") if prior_freeze else parent_candidate_id
     )
     root_base_fingerprint = (
         prior_freeze.get("root_base_score_fingerprint")
@@ -1240,7 +1312,8 @@ def freeze_phrase_candidate(
         motif_families=phrase_plan.motif_families,
     )
     metadata["m28_phrase_plan"] = updated_plan.to_dict()
-    metadata["m28_phrase_plan_fingerprint"] = _fingerprint(updated_plan.to_dict())
+    metadata["m28_phrase_plan_fingerprint"] = _fingerprint(
+        updated_plan.to_dict())
     freezes[candidate.phrase_id] = record
     metadata["m28_phrase_freezes"] = freezes
     frozen_score = replace(base_score, events=new_events, metadata=metadata)
@@ -1257,7 +1330,8 @@ def restore_phrase_base(
     phrase_id: str,
 ) -> Score:
     """Restore a frozen phrase's original source events without reverting other edits."""
-    freezes = copy.deepcopy(current_score.metadata.get("m28_phrase_freezes", {}))
+    freezes = copy.deepcopy(
+        current_score.metadata.get("m28_phrase_freezes", {}))
     record = freezes.get(phrase_id)
     if not isinstance(record, dict):
         raise ValueError(f"phrase {phrase_id!r} is not frozen")
@@ -1272,7 +1346,8 @@ def restore_phrase_base(
     ]
     occupied = {item.event_id for item in remaining}
     if occupied & {item.event_id for item in source_events}:
-        raise ValueError("restore would collide with an existing Score event ID")
+        raise ValueError(
+            "restore would collide with an existing Score event ID")
     restored = tuple(remaining) + source_events
     freezes.pop(phrase_id, None)
     metadata = copy.deepcopy(current_score.metadata)
@@ -1293,7 +1368,8 @@ def restore_phrase_base(
         motif_families=phrase_plan.motif_families,
     )
     metadata["m28_phrase_plan"] = updated_plan.to_dict()
-    metadata["m28_phrase_plan_fingerprint"] = _fingerprint(updated_plan.to_dict())
+    metadata["m28_phrase_plan_fingerprint"] = _fingerprint(
+        updated_plan.to_dict())
     metadata["m28_phrase_freezes"] = freezes
     return replace(current_score, events=restored, metadata=metadata)
 
@@ -1361,7 +1437,8 @@ def phrase_context_events(
         phrases[index - 1].start_beats if index > 0 else phrase.start_beats
     )
     successor_end = (
-        phrases[index + 1].end_beats if index + 1 < len(phrases) else phrase.end_beats
+        phrases[index + 1].end_beats if index +
+        1 < len(phrases) else phrase.end_beats
     )
     return {
         "solo": solo,

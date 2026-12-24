@@ -12,7 +12,8 @@ def euclidean_rhythm(pulses: int, steps: int, rotation: int = 0) -> list[bool]:
     if pulses == 0:
         pattern = [False] * steps
     else:
-        pattern = [((index * pulses) % steps) < pulses for index in range(steps)]
+        pattern = [((index * pulses) % steps) <
+                   pulses for index in range(steps)]
     shift = rotation % steps
     if shift:
         pattern = pattern[-shift:] + pattern[:-shift]

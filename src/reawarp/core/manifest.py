@@ -127,23 +127,27 @@ def prepare_project_assets(
                 )
                 if asset_policy == "copy":
                     destination = (
-                        root / "assets" / f"{digest[:16]}-{_safe_filename(source)}"
+                        root / "assets" /
+                        f"{digest[:16]}-{_safe_filename(source)}"
                     )
                     destination.parent.mkdir(parents=True, exist_ok=True)
                     if (
                         not destination.is_file()
                         or sha256_file(destination, cancel_event=cancel_event) != digest
                     ):
-                        temporary = destination.with_suffix(destination.suffix + ".tmp")
+                        temporary = destination.with_suffix(
+                            destination.suffix + ".tmp")
                         try:
                             with (
                                 source.open("rb") as source_handle,
                                 temporary.open("wb") as destination_handle,
                             ):
                                 for block in iter(
-                                    lambda: source_handle.read(1024 * 1024), b""
+                                    lambda: source_handle.read(
+                                        1024 * 1024), b""
                                 ):
-                                    _check_cancelled(cancel_event, "asset packaging")
+                                    _check_cancelled(
+                                        cancel_event, "asset packaging")
                                     destination_handle.write(block)
                             shutil.copystat(source, temporary)
                             temporary.replace(destination)
@@ -154,8 +158,10 @@ def prepare_project_assets(
                         raise IOError(
                             f"copied asset hash verification failed: {source}"
                         )
-                    relative = Path(os.path.relpath(destination, root)).as_posix()
-                    asset = {**base, "project_path": relative, "status": "embedded"}
+                    relative = Path(os.path.relpath(
+                        destination, root)).as_posix()
+                    asset = {**base, "project_path": relative,
+                             "status": "embedded"}
                     rewritten_path = relative
                 else:
                     asset = {**base, "status": "external_reference"}
@@ -185,7 +191,8 @@ def prepare_project_assets(
                 if isinstance(entry, dict) and reference_id in rewritten_paths:
                     entry["path"] = rewritten_paths[reference_id]
 
-    assets = sorted(assets_by_source.values(), key=lambda item: item["asset_id"])
+    assets = sorted(assets_by_source.values(),
+                    key=lambda item: item["asset_id"])
     return assets, rewritten
 
 
@@ -250,7 +257,8 @@ def audit_project_assets(
     changed: list[dict[str, Any]] = []
     for index, asset in enumerate(source_assets):
         if not isinstance(asset, Mapping):
-            raise ValueError(f"manifest source_assets[{index}] must be an object")
+            raise ValueError(
+                f"manifest source_assets[{index}] must be an object")
         record = dict(asset)
         status = str(record.get("status", "unknown"))
         project_path = record.get("project_path")
@@ -338,7 +346,8 @@ def audit_project_file_inventory(
     for index, entry in enumerate(file_inventory):
         _check_cancelled(cancel_event, "project integrity audit")
         if not isinstance(entry, Mapping):
-            raise ValueError(f"manifest file_inventory[{index}] must be an object")
+            raise ValueError(
+                f"manifest file_inventory[{index}] must be an object")
         relative = Path(str(entry.get("path", "")))
         actual = (root / relative).resolve()
         item = {"path": str(relative), "sha256": entry.get("sha256")}
@@ -445,7 +454,8 @@ def write_project_manifest(
     root = Path(project_directory).expanduser().resolve()
     project_path = root / "project.json"
     if not project_path.is_file():
-        raise FileNotFoundError(f"project.json is required to write a manifest: {root}")
+        raise FileNotFoundError(
+            f"project.json is required to write a manifest: {root}")
     project_record = json.loads(project_path.read_text(encoding="utf-8"))
     old_manifest_path = root / "manifest.json"
     prior: dict[str, Any] = {}
@@ -491,7 +501,8 @@ def write_project_manifest(
     fx_files = {
         "routing": "fx_routing.json" if (root / "fx_routing.json").is_file() else None,
         "automation": (
-            "fx_automation.json" if (root / "fx_automation.json").is_file() else None
+            "fx_automation.json" if (
+                root / "fx_automation.json").is_file() else None
         ),
         "mix": "mix.json" if (root / "mix.json").is_file() else None,
     }
@@ -524,7 +535,8 @@ def write_project_manifest(
         "application": {
             "id": str(project_record.get("application", "eli_lab-reawarp")),
             "version": str(
-                project_record.get("application_version", _application_version())
+                project_record.get("application_version",
+                                   _application_version())
             ),
             "renderer_version": str(project_record.get("renderer_version", "unknown")),
         },
@@ -533,7 +545,8 @@ def write_project_manifest(
             "events": 1,
             "score": int(
                 project_record.get(
-                    "score_schema_version", score_record.get("schema_version", 1)
+                    "score_schema_version", score_record.get(
+                        "schema_version", 1)
                 )
             ),
             "fx_routing": 3 if fx_files["routing"] else None,
@@ -610,7 +623,8 @@ def write_project_manifest(
     }
     temporary = root / "manifest.json.tmp"
     temporary.write_text(
-        json.dumps(report, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
+        json.dumps(report, indent=2, ensure_ascii=False,
+                   allow_nan=False) + "\n",
         encoding="utf-8",
     )
     temporary.replace(root / "manifest.json")

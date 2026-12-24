@@ -62,7 +62,8 @@ class TempoPoint:
         return cls(
             at_beats=as_fraction(str(data["at_beats"])),
             bpm=float(data["bpm"]),
-            interpolation_to_next=str(data.get("interpolation_to_next", "step")),
+            interpolation_to_next=str(
+                data.get("interpolation_to_next", "step")),
         )
 
 
@@ -127,23 +128,27 @@ class TempoMap:
             if target <= point.at_beats:
                 break
             next_point = (
-                self.points[index + 1] if index + 1 < len(self.points) else None
+                self.points[index + 1] if index +
+                1 < len(self.points) else None
             )
-            segment_end = min(target, next_point.at_beats) if next_point else target
+            segment_end = min(
+                target, next_point.at_beats) if next_point else target
             span_total = (
                 float(next_point.at_beats - point.at_beats)
                 if next_point
                 else float(segment_end - point.at_beats)
             )
             span_used = float(segment_end - point.at_beats)
-            linear = bool(next_point and point.interpolation_to_next == "linear")
+            linear = bool(
+                next_point and point.interpolation_to_next == "linear")
             if linear and next_point is not None:
                 end_bpm = point.bpm + (next_point.bpm - point.bpm) * (
                     span_used / span_total
                 )
             else:
                 end_bpm = point.bpm
-            elapsed += self._segment_seconds(point.bpm, end_bpm, span_used, linear)
+            elapsed += self._segment_seconds(point.bpm,
+                                             end_bpm, span_used, linear)
             if segment_end >= target:
                 break
         return elapsed
@@ -157,7 +162,8 @@ class TempoMap:
         remaining = float(seconds)
         for index, point in enumerate(self.points):
             next_point = (
-                self.points[index + 1] if index + 1 < len(self.points) else None
+                self.points[index + 1] if index +
+                1 < len(self.points) else None
             )
             if next_point is None:
                 offset = remaining * point.bpm / 60.0
@@ -174,7 +180,8 @@ class TempoMap:
                     offset = remaining * point.bpm / 60.0
                 else:
                     ratio = math.exp(
-                        remaining * (next_point.bpm - point.bpm) / (60.0 * span)
+                        remaining * (next_point.bpm - point.bpm) /
+                        (60.0 * span)
                     )
                     instantaneous_bpm = point.bpm * ratio
                     offset = (
@@ -212,7 +219,8 @@ class MeterPoint:
         if not 1 <= int(self.numerator) <= 32:
             raise ValueError("meter numerator must be between 1 and 32")
         if int(self.denominator) not in {1, 2, 4, 8, 16, 32, 64}:
-            raise ValueError("meter denominator must be a power of two from 1 to 64")
+            raise ValueError(
+                "meter denominator must be a power of two from 1 to 64")
         object.__setattr__(self, "numerator", int(self.numerator))
         object.__setattr__(self, "denominator", int(self.denominator))
 

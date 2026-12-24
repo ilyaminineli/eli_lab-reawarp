@@ -147,12 +147,14 @@ class CompositionIntentEditor(QGroupBox):
         self.anchor_material = QComboBox()
         self.anchor_material.addItem("Unassigned", "")
         for material_id in ("A", "B", "C"):
-            self.anchor_material.addItem(f"Material {material_id}", material_id)
+            self.anchor_material.addItem(
+                f"Material {material_id}", material_id)
         anchor_form.addRow("Material", self.anchor_material)
         self.anchor_role = self._role_combo(allow_unassigned=True)
         anchor_form.addRow("Role", self.anchor_role)
         self.anchor_description = QLineEdit()
-        self.anchor_description.setPlaceholderText("What should remain recognisable?")
+        self.anchor_description.setPlaceholderText(
+            "What should remain recognisable?")
         anchor_form.addRow("Description", self.anchor_description)
         form.addRow(anchor_group)
 
@@ -164,7 +166,8 @@ class CompositionIntentEditor(QGroupBox):
         )
         contrast_form.addRow("Target contrast", self.contrast_label)
         self.contrast_dimensions = QLineEdit()
-        self.contrast_dimensions.setPlaceholderText("e.g. rhythm, timbre, register")
+        self.contrast_dimensions.setPlaceholderText(
+            "e.g. rhythm, timbre, register")
         contrast_form.addRow("Dimensions", self.contrast_dimensions)
         self.ending_mode = QComboBox()
         for value in sorted(ENDING_MODES):
@@ -200,8 +203,10 @@ class CompositionIntentEditor(QGroupBox):
         )
         pitch_form.addRow("Tuning identity", self.tuning_id)
         self._pitch_world_explicit = False
-        self.pitch_scale.currentTextChanged.connect(self._mark_pitch_world_explicit)
-        self.pitch_root.currentIndexChanged.connect(self._mark_pitch_world_explicit)
+        self.pitch_scale.currentTextChanged.connect(
+            self._mark_pitch_world_explicit)
+        self.pitch_root.currentIndexChanged.connect(
+            self._mark_pitch_world_explicit)
         self.tuning_id.textChanged.connect(self._mark_pitch_world_explicit)
         root.addWidget(pitch_group)
 
@@ -475,7 +480,8 @@ class CompositionIntentEditor(QGroupBox):
             max(0, self.anchor_kind.findData(brief.anchor.kind))
         )
         self.anchor_material.setCurrentIndex(
-            max(0, self.anchor_material.findData(brief.anchor.material_id or ""))
+            max(0, self.anchor_material.findData(
+                brief.anchor.material_id or ""))
         )
         self.anchor_role.setCurrentIndex(
             max(0, self.anchor_role.findData(brief.anchor.role or ""))

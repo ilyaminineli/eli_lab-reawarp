@@ -39,11 +39,13 @@ def validate_stft(frame_size: int, hop_size: int) -> tuple[int, int]:
     if isinstance(frame_size, bool) or not isinstance(frame_size, int):
         raise ValueError("frame_size must be an integer power of two")
     if frame_size < 256 or frame_size > 8192 or frame_size & (frame_size - 1):
-        raise ValueError("frame_size must be a power of two between 256 and 8192")
+        raise ValueError(
+            "frame_size must be a power of two between 256 and 8192")
     if isinstance(hop_size, bool) or not isinstance(hop_size, int):
         raise ValueError("hop_size must be an integer")
     if hop_size < 1 or hop_size > frame_size // 2 or frame_size % hop_size:
-        raise ValueError("hop_size must divide frame_size and be <= frame_size/2")
+        raise ValueError(
+            "hop_size must divide frame_size and be <= frame_size/2")
     return frame_size, hop_size
 
 
@@ -54,7 +56,8 @@ def stft(
     source, was_vector = audio_channels(audio)
     validate_stft(frame_size, hop_size)
     frame_count = (
-        0 if len(source) == 0 else 1 + int(math.ceil((len(source) - 1) / hop_size))
+        0 if len(source) == 0 else 1 +
+        int(math.ceil((len(source) - 1) / hop_size))
     )
     window = np.hanning(frame_size + 1)[:-1].astype(np.float64)
     if frame_count == 0:
@@ -70,10 +73,11 @@ def stft(
         }
     pad = frame_size // 2
     padded = np.pad(source.astype(np.float64), ((pad, pad + hop_size), (0, 0)))
-    frames = np.empty((frame_count, frame_size, source.shape[1]), dtype=np.float64)
+    frames = np.empty(
+        (frame_count, frame_size, source.shape[1]), dtype=np.float64)
     for index in range(frame_count):
         start = index * hop_size
-        frames[index] = padded[start : start + frame_size] * window[:, None]
+        frames[index] = padded[start: start + frame_size] * window[:, None]
     spectra = np.fft.rfft(frames, axis=1)
     return spectra, {
         "window": window,
@@ -101,13 +105,14 @@ def istft(
     window_sq = window * window
     for index, frame in enumerate(frames):
         start = index * hop_size
-        accumulated[start : start + frame_size] += frame * window[:, None]
-        weights[start : start + frame_size] += window_sq
+        accumulated[start: start + frame_size] += frame * window[:, None]
+        weights[start: start + frame_size] += window_sq
     valid = weights > 1e-12
     accumulated[valid] /= weights[valid, None]
     accumulated[~valid] = 0.0
-    length = int(metadata["input_frames"] if output_frames is None else output_frames)
-    result = accumulated[pad : pad + length]
+    length = int(metadata["input_frames"]
+                 if output_frames is None else output_frames)
+    result = accumulated[pad: pad + length]
     if len(result) < length:
         result = np.pad(result, ((0, length - len(result)), (0, 0)))
     if not np.isfinite(result).all():
