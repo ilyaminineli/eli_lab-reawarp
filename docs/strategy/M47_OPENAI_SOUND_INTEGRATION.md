@@ -1,12 +1,12 @@
-# M47 — OpenAI Sound Material Integration
+# M47 — Sound Material Archive
 
 **Target branch:** `strategy/intelligent-creative-lab`  
-**Status:** A0 complete; M47-A1 local import UI and provenance display implemented. Archive-level linkage remains open.  
+**Status:** M47-A0/A1 complete; M47-A2 archive records implemented. Project-archive round-trip and archive-specific browser surfaces remain open.  
 **Reference:** OpenAI Sound System Card, published 23 December 2026.
 
 ## 1. Purpose
 
-Use OpenAI Sound as an external, human-directed source of new audio material for Reawarp. The generated result is not a replacement for the canonical Score, deterministic synthesis, Chemistry, Sound Object Workshop, or offline production pipeline.
+Build a curated, local-first archive of sound materials inside the existing Sample Library. OpenAI Sound is one human-directed acquisition source alongside field recordings, found audio, internal synthesis and other external tools. The generated result is not a replacement for the canonical Score, deterministic synthesis, Chemistry, Sound Object Workshop, or offline production pipeline.
 
 The governing loop remains:
 
@@ -157,3 +157,66 @@ The library's SQLite record is persistent, but this does not yet mean that the p
 - No assumption that one generated stereo file contains separable stems.
 - No automatic promotion into an active arrangement.
 - No claim that generated material is automatically cleared for every intended use.
+
+
+## 11. M47-A2 — Archive data foundation
+
+The first archive layer extends the existing SampleLibrary SQLite database. It does not introduce a second database, replace asset indexing, or move audio blobs into SQLite.
+
+### Material identity
+
+An indexed audio asset remains the canonical material file record. Its existing path, SHA-256, technical descriptors, tags, metadata and analysis provenance remain authoritative. The archive adds two relational layers:
+
+- **Material annotations** — append-only statements attached to an asset. Every record identifies its author type as `human` or `machine`, a namespace, JSON value, optional author label and timestamp. Human interpretation is never overwritten by machine analysis; revisions are new records.
+- **Material relationships** — typed, directional links between two assets, with optional JSON evidence. Examples include `derived_from`, `resembles`, `same_recording_session` and `used_in_project`. Relationship names are an open vocabulary. Similarity evidence describes why two assets were surfaced together; it is not an artistic score or identity claim.
+
+The schema is additive and created with `CREATE TABLE IF NOT EXISTS`, so existing library databases gain the new tables when opened without rebuilding the asset catalogue.
+
+### Python interface
+
+```python
+library.add_material_annotation(
+    asset_id,
+    author_type="human",
+    namespace="character",
+    value={"words": ["brittle", "distant"]},
+    author="curator",
+)
+
+library.add_material_annotation(
+    asset_id,
+    author_type="machine",
+    namespace="computed_descriptor",
+    value={"spectral_centroid_hz": 2340.0},
+)
+
+library.link_materials(
+    source_asset_id,
+    derived_asset_id,
+    relation_type="derived_from",
+    evidence={"operation": "granular_resynthesis", "seed": 42},
+)
+```
+
+Read APIs: `list_material_annotations()` and `list_material_relationships()`. Relationships can be queried as incoming, outgoing or both. Repeating the same directed relationship updates its evidence without creating a duplicate; annotations remain append-only.
+
+### Deliberate boundaries
+
+- No automated semantic labelling is asserted as artistic meaning.
+- No similarity score is stored as quality, value, or material identity.
+- No audio is rewritten by annotation or relationship operations.
+- No new cloud service, generation API, or network dependency is introduced.
+- Collections and existing asset tags remain available for curatorial groupings; the new relationship layer is for explicit links between individual materials.
+
+### Acceptance added
+
+- [x] Additive SQLite schema for material annotations and relationships.
+- [x] Typed Python records and SampleLibrary read/write methods.
+- [x] Human and machine annotations are separately queryable and append-only.
+- [x] Relationships preserve direction and explanatory evidence.
+- [x] Duplicate links are idempotent; self-links and missing assets are rejected.
+- [x] JSON data is validated rather than silently stringified.
+- [x] Regression tests cover persistence, separation, directionality, validation and idempotence.
+- [ ] Project archive export/reopen retains annotations and relationships.
+- [ ] Library UI exposes annotations and relationship navigation.
+- [ ] Generic acquisition workflow records origin for field recordings, found audio and internal synthesis as well as OpenAI Sound.
