@@ -69,7 +69,7 @@ class LibraryPage(QWidget):
         layout.addLayout(folder_row)
 
         external_row = QHBoxLayout()
-        external_row.addWidget(QLabel("MATERIAL ACQUISITION"))
+        external_row.addWidget(QLabel("OPENAI SOUND / EXTERNAL GENERATION"))
         self.external_surface = QComboBox()
         self.external_surface.addItem("SURFACE NOT RECORDED", None)
         self.external_surface.addItem("CHATGPT WORK", "chatgpt_work")
@@ -88,14 +88,19 @@ class LibraryPage(QWidget):
         )
         self.external_import_button.clicked.connect(self._choose_openai_sound_file)
         external_row.addWidget(self.external_import_button)
-        self.material_import_button = QPushButton("IMPORT OTHER MATERIAL…")
+        layout.addLayout(external_row)
+
+        material_row = QHBoxLayout()
+        material_row.addWidget(QLabel("OTHER MATERIAL ORIGINS"))
+        material_row.addStretch(1)
+        self.material_import_button = QPushButton("IMPORT MATERIAL…")
         self.material_import_button.setToolTip(
             "Import field recordings, found audio, internal synthesis or other "
             "local material with an explicitly selected origin."
         )
         self.material_import_button.clicked.connect(self._choose_material_file)
-        external_row.addWidget(self.material_import_button)
-        layout.addLayout(external_row)
+        material_row.addWidget(self.material_import_button)
+        layout.addLayout(material_row)
 
         search_row = QHBoxLayout()
         self.query = QLineEdit()
