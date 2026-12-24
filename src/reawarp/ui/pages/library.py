@@ -67,6 +67,28 @@ class LibraryPage(QWidget):
         folder_row.addWidget(self.index_corpus_button)
         layout.addLayout(folder_row)
 
+        external_row = QHBoxLayout()
+        external_row.addWidget(QLabel("EXTERNAL GENERATION / OPENAI SOUND"))
+        self.external_surface = QComboBox()
+        self.external_surface.addItem("SURFACE NOT RECORDED", None)
+        self.external_surface.addItem("CHATGPT WORK", "chatgpt_work")
+        self.external_surface.addItem("CODEX", "codex")
+        external_row.addWidget(self.external_surface)
+        self.external_prompt = QPlainTextEdit()
+        self.external_prompt.setPlaceholderText(
+            "Exact generation prompt (optional; leave blank if unavailable)"
+        )
+        self.external_prompt.setMaximumHeight(58)
+        external_row.addWidget(self.external_prompt, 2)
+        self.external_import_button = QPushButton("IMPORT GENERATED AUDIO…")
+        self.external_import_button.setToolTip(
+            "Index an audio file you generated and downloaded yourself. "
+            "No network connection or automated generation is used."
+        )
+        self.external_import_button.clicked.connect(self._choose_openai_sound_file)
+        external_row.addWidget(self.external_import_button)
+        layout.addLayout(external_row)
+
         search_row = QHBoxLayout()
         self.query = QLineEdit()
         self.query.setPlaceholderText(
@@ -269,6 +291,65 @@ class LibraryPage(QWidget):
         self.sampleSelected.emit(selected_role, str(path))
         self.details.setText(
             f"SENT TO GENERATOR · {selected_role.upper()} · {path.name}"
+        )
+
+    def _choose_openai_sound_file(self) -> None:
+        if self._worker is not None:
+            return
+        path, _selected_filter = QFileDialog.getOpenFileName(
+            self,
+            "Import generated audio into the local material library",
+            str(Path.home()),
+            "Audio files (*.wav *.wave *.flac *.ogg *.aif *.aiff);;All files (*)",
+        )
+        if not path:
+            return
+        prompt = self.external_prompt.toPlainText()
+        surface = self.external_surface.currentData()
+        self.external_import_button.setEnabled(False)
+        self.index_button.setEnabled(False)
+        self.index_corpus_button.setEnabled(False)
+        worker = RenderWorker(
+            lambda: self._import_openai_sound_file(path, prompt, surface)
+        )
+        self._worker = worker
+        worker.signals.finished.connect(self._external_import_finished)
+        worker.signals.error.connect(self._index_failed)
+        QThreadPool.globalInstance().start(worker)
+        self.details.setText(
+            f"Importing {Path(path).name} · source bytes remain untouched…"
+        )
+
+    @staticmethod
+    def _import_openai_sound_file(
+        path: str, prompt: str, surface: str | None
+    ) -> Any:
+        from reawarp.library.external_generation import import_openai_sound_asset
+        from reawarp.library.store import SampleLibrary
+
+        with SampleLibrary() as library:
+            return import_openai_sound_asset(
+                library,
+                path,
+                prompt=prompt if prompt else None,
+                generation_surface=surface,
+            )
+
+    def _external_import_finished(self, asset: object) -> None:
+        self._worker = None
+        self.index_button.setEnabled(True)
+        self.index_corpus_button.setEnabled(True)
+        self.external_import_button.setEnabled(True)
+        if not hasattr(asset, "asset_id"):
+            self.details.setText("External-generation import returned no asset.")
+            return
+        self._result_source = "library"
+        self._iro_assets = {}
+        self._bundled_assets = {}
+        self._populate_results([asset], "external generation imported")
+        self.details.setText(
+            f"IMPORTED · {asset.file_name} · SHA-256 {asset.sha256[:16]}… "
+            "· original file preserved"
         )
 
     def _browse_bundled_samples(self) -> None:
@@ -494,6 +575,7 @@ class LibraryPage(QWidget):
         self._worker = None
         self.index_button.setEnabled(True)
         self.index_corpus_button.setEnabled(True)
+        self.external_import_button.setEnabled(True)
         self.details.setText(f"Library indexing failed: {message}")
 
     @staticmethod
@@ -519,6 +601,16 @@ class LibraryPage(QWidget):
                 )
                 if metadata.get(key) not in (None, "")
             }
+            external_generation = metadata.get("external_generation")
+            if isinstance(external_generation, dict):
+                lines.append(
+                    "EXTERNAL GENERATION · "
+                    f"provider: {external_generation.get('provider', 'unknown')} · "
+                    f"surface: {external_generation.get('generation_surface', 'not recorded')}"
+                )
+                prompt = external_generation.get("prompt")
+                if isinstance(prompt, str) and prompt:
+                    lines.append("GENERATION PROMPT · " + prompt)
             if source_meta:
                 lines.append(
                     "SOURCE / MANIFEST METADATA · "
