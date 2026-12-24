@@ -1,14 +1,23 @@
 from __future__ import annotations
 
 import hashlib
+import wave
 
+import numpy as np
 import pytest
 
 from reawarp.library.acquisition import import_material_asset
 from reawarp.library.store import SampleLibrary
 from reawarp.library.external_generation import import_openai_sound_asset
 
-from test_openai_sound_import import _write_test_wav
+def _write_test_wav(path):
+    samples = (np.sin(np.linspace(0, 12, 4800)) * 12000).astype("<i2")
+    with wave.open(str(path), "wb") as handle:
+        handle.setnchannels(1)
+        handle.setsampwidth(2)
+        handle.setframerate(48000)
+        handle.writeframes(samples.tobytes())
+    return path
 
 
 @pytest.mark.parametrize(
