@@ -363,6 +363,9 @@ def test_generic_material_import_action_uses_declared_origin(monkeypatch, tmp_pa
         "details": {"creator_note": "Evening ambience near the railway."},
     }
     assert "origin:field_recording" in asset.tags
+    evidence = LibraryPage._asset_evidence_text(asset)
+    assert "MATERIAL ORIGIN · field_recording" in evidence
+    assert "ORIGIN DETAILS" in evidence
     with SampleLibrary(database) as library:
         reopened = library.get_asset(asset.asset_id)
     assert reopened is not None
