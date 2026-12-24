@@ -913,7 +913,7 @@ class LibraryPage(QWidget):
                     f"  {source_name} --{link['relation_type']}--> {target_name} "
                     f"· {evidence}"
                 )
-        return "\\n".join(lines)
+        return "\n".join(lines)
 
     def _add_human_annotation(self) -> None:
         """Append a human-authored curatorial note to the selected library asset."""
@@ -1031,7 +1031,7 @@ class LibraryPage(QWidget):
             except Exception as exc:
                 archive = f"ARCHIVE RECORDS · unavailable: {exc}"
             self.evidence_panel.setPlainText(
-                evidence + ("\\n\\n" if evidence else "") + archive
+                evidence + ("\n\n" if evidence else "") + archive
             )
             self.preview.set_audio(
                 read_sample(asset.path, asset.analysis_sample_rate),
