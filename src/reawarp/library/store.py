@@ -685,7 +685,7 @@ class SampleLibrary:
         rows = self._connection.execute(
             "SELECT * FROM material_annotations WHERE "
             + " AND ".join(clauses)
-            + " ORDER BY created_at, annotation_id",
+            + " ORDER BY rowid",
             params,
         ).fetchall()
         return [
