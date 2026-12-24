@@ -24,6 +24,10 @@ The Score is canonical for event-backed generation: `ReawarpEngine.generate()` p
 
 The mixer intentionally uses a bounded role-aware model: per-stem serial inserts and two shared wet-only returns (SPACE and ECHO). It is not an arbitrary routing graph or a live plug-in host.
 
+## OpenAI Sound material workflow
+
+OpenAI Sound can be used externally in ChatGPT Work or Codex to generate new sound effects, ambience, instrumental textures and scripted speech. Reawarp imports the resulting audio as source material through its existing Sample Library and Sound Object Workshop; no OpenAI Sound API is assumed. See [M47 OpenAI Sound Integration](docs/strategy/M47_OPENAI_SOUND_INTEGRATION.md) for capability limits, provenance, creative workflows and the implementation contract.
+
 ## Install
 
 Python 3.10 or newer is required. Create a virtual environment:
