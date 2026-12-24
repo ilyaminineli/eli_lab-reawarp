@@ -30,6 +30,71 @@ def _check_cancelled(cancel_event: Any | None, operation: str) -> None:
         raise RuntimeError(f"{operation} cancelled")
 
 
+
+def _project_material_archive_snapshot(
+    source_assets: list[dict[str, Any]],
+) -> dict[str, Any] | None:
+    """Snapshot archive records for source files actually used by this project."""
+    from reawarp.library.store import SampleLibrary, default_database_path
+
+    database = default_database_path()
+    if not database.is_file():
+        return None
+
+    project_assets: dict[str, dict[str, Any]] = {}
+    relationships: dict[str, dict[str, Any]] = {}
+    related_material_ids: set[str] = set()
+    with SampleLibrary(database) as library:
+        for source in source_assets:
+            source_path = source.get("source_path")
+            source_hash = source.get("sha256")
+            if not source_path or not source_hash:
+                continue
+            asset = library.get_asset_by_path(source_path)
+            if asset is None or asset.sha256 != source_hash:
+                continue
+            annotations = [
+                item.to_dict()
+                for item in library.list_material_annotations(asset.asset_id)
+            ]
+            project_assets[asset.asset_id] = {
+                "asset_id": asset.asset_id,
+                "sha256": asset.sha256,
+                "file_name": asset.file_name,
+                "material_origin": asset.metadata.get("material_origin"),
+                "external_generation": asset.metadata.get("external_generation"),
+                "annotations": annotations,
+            }
+            for link in library.list_material_relationships(asset.asset_id):
+                relationships[link["relationship_id"]] = link
+                related_material_ids.add(link["source_asset_id"])
+                related_material_ids.add(link["target_asset_id"])
+
+        related_materials = []
+        for asset_id in sorted(related_material_ids - set(project_assets)):
+            related = library.get_asset(asset_id)
+            if related is None:
+                continue
+            related_materials.append(
+                {
+                    "asset_id": related.asset_id,
+                    "sha256": related.sha256,
+                    "file_name": related.file_name,
+                    "material_origin": related.metadata.get("material_origin"),
+                }
+            )
+
+    if not project_assets and not relationships:
+        return None
+    return {
+        "schema_version": 1,
+        "source": "local_sample_library_snapshot",
+        "assets": list(project_assets.values()),
+        "relationships": list(relationships.values()),
+        "related_materials": related_materials,
+    }
+
+
 @dataclass(slots=True)
 class ReawarpProject:
     config: GenerationConfig
@@ -358,6 +423,26 @@ class ReawarpProject:
                            ensure_ascii=False) + "\n",
                 encoding="utf-8",
             )
+        material_archive = _project_material_archive_snapshot(asset_records)
+        if material_archive is None:
+            saved_archive = self.metadata.get("material_archive")
+            material_archive = saved_archive if isinstance(saved_archive, dict) else None
+        if material_archive is not None:
+            (output / "material_archive.json").write_text(
+                json.dumps(
+                    material_archive,
+                    indent=2,
+                    ensure_ascii=False,
+                    allow_nan=False,
+                )
+                + "\\n",
+                encoding="utf-8",
+            )
+            project_record["material_archive_file"] = "material_archive.json"
+            (output / "project.json").write_text(
+                json.dumps(project_record, indent=2, ensure_ascii=False) + "\\n",
+                encoding="utf-8",
+            )
         write_project_manifest(
             output, source_assets=asset_records, cancel_event=cancel_event
         )
@@ -479,6 +564,28 @@ class ReawarpProject:
         metadata = record.get("metadata", {})
         if not isinstance(metadata, dict):
             raise ValueError("project metadata must be a JSON object")
+        material_archive_name = record.get("material_archive_file")
+        if material_archive_name is not None:
+            material_archive_path = (root / str(material_archive_name)).resolve()
+            if (
+                not material_archive_path.is_relative_to(root)
+                or not material_archive_path.is_file()
+            ):
+                raise ValueError(
+                    f"project material archive is missing or unsafe: {material_archive_name}"
+                )
+            material_archive = json.loads(
+                material_archive_path.read_text(encoding="utf-8")
+            )
+            if (
+                not isinstance(material_archive, dict)
+                or material_archive.get("schema_version") != 1
+                or not isinstance(material_archive.get("assets"), list)
+                or not isinstance(material_archive.get("relationships"), list)
+                or not isinstance(material_archive.get("related_materials", []), list)
+            ):
+                raise ValueError("unsupported or invalid project material archive")
+            metadata["material_archive"] = material_archive
         brief_record = metadata.get("m27_composition_brief")
         if brief_record is not None:
             from reawarp.composition.brief import CompositionBrief
