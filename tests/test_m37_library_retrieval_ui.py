@@ -331,3 +331,43 @@ def test_library_material_browser_shows_archive_records_and_accepts_human_note(
     assert [item.author_type for item in annotations] == ["machine", "human"]
     assert annotations[1].namespace == "curatorial_note"
     page.close()
+
+
+def test_generic_material_import_action_uses_declared_origin(monkeypatch, tmp_path):
+    import wave
+
+    from reawarp.library import store as store_module
+    from reawarp.library.store import SampleLibrary
+
+    _app()
+    database = tmp_path / "generic-ui-library.sqlite3"
+    monkeypatch.setattr(store_module, "default_database_path", lambda: database)
+    source = tmp_path / "field-recording.wav"
+    samples = (np.sin(np.linspace(0, 12, 4800)) * 12000).astype("<i2")
+    with wave.open(str(source), "wb") as handle:
+        handle.setnchannels(1)
+        handle.setsampwidth(2)
+        handle.setframerate(48000)
+        handle.writeframes(samples.tobytes())
+
+    asset = LibraryPage._import_material_file(
+        str(source),
+        "field_recording",
+        "Evening ambience near the railway.",
+        "ambience",
+    )
+
+    assert asset.metadata["material_origin"] == {
+        "schema_version": 1,
+        "origin": "field_recording",
+        "details": {"creator_note": "Evening ambience near the railway."},
+    }
+    assert "origin:field_recording" in asset.tags
+    with SampleLibrary(database) as library:
+        reopened = library.get_asset(asset.asset_id)
+    assert reopened is not None
+    assert reopened.metadata["material_origin"]["origin"] == "field_recording"
+
+    page = LibraryPage()
+    assert page.material_import_button.isEnabled()
+    page.close()
