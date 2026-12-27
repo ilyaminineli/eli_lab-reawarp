@@ -11,9 +11,13 @@ from fractions import Fraction
 
 
 def _score():
-    return Score(title="Graph fixture", events=(
-        MusicalEvent("note-a", "lead", Fraction(0), Fraction(1, 4), "note", pitch=60),
-    ))
+    return Score(
+        title="Graph fixture",
+        events=(
+            MusicalEvent("note-a", "lead", Fraction(0), Fraction(1, 4), "note", pitch=60),
+        ),
+        metadata={"sample_rate": 22_050, "render_stems": ["kick"]},
+    )
 
 
 def test_graph_adds_stable_typed_references_without_copying_domain_payload(small_project):
