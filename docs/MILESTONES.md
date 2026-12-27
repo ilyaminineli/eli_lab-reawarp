@@ -607,3 +607,18 @@ The existing PySide6 workspace shell now has a clearable sidebar search field. F
 The implementation retains the existing `WorkspaceNavigator`, `MainWindow` stack, theme and signal/slot architecture. VibeGUI is treated as a reference for declarative organization only; no UI toolkit migration or new runtime dependency is introduced.
 
 **Verification:** focused navigation tests and the branch CI run are pending. This is the first incremental UI cleanup, not the completion of the wider M50 redesign.
+
+
+## M49-A1 — cross-workspace creative context retrieval — 27 December 2026
+
+Added `CreativeContextService` over the M48 project graph:
+
+- deterministic lexical search over node labels, typed references and lightweight metadata;
+- optional node-kind and reference-type filters with bounded result count;
+- directed neighborhood retrieval with incoming/outgoing/both traversal, depth capped at three and a node limit;
+- optional relationship-type filtering;
+- detached read results; no project mutation, hidden relevance score, embedding model or cloud index.
+
+The service retrieves graph references only; each workspace's canonical domain model remains authoritative.
+
+**Verification:** test-first red confirmed the missing service module. The initial M49 implementation commit is pending CI; broader cross-workspace workflow acceptance remains deferred.
