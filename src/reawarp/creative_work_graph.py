@@ -7,6 +7,7 @@ from __future__ import annotations
 import hashlib
 import json
 from datetime import datetime, timezone
+from types import SimpleNamespace
 from typing import Any, Mapping
 
 CREATIVE_WORK_GRAPH_SCHEMA_VERSION = 1
@@ -178,6 +179,216 @@ class CreativeWorkGraph:
         state["edges"].append(edge)
         self._save(project, state)
         return _json_copy(edge, "graph edge")
+
+    def index_project_references(self, project: Any) -> dict[str, int]:
+        """Index M47 material archive and M36 review references atomically.
+
+        Only stable IDs, concise labels and lightweight descriptors enter the
+        graph. Canonical annotation values, proposal payloads, audio and Score
+        events remain in their owning archive/review/project records.
+        """
+        metadata = getattr(project, "metadata", None)
+        if not isinstance(metadata, dict):
+            raise ValueError("Reawarp project metadata must be an object")
+
+        archive = metadata.get("material_archive")
+        if archive is not None:
+            if not isinstance(archive, dict) or archive.get("schema_version") != 1:
+                raise ValueError("unsupported material archive schema")
+            for field_name in ("assets", "related_materials", "relationships"):
+                records = archive.get(field_name, [])
+                if not isinstance(records, list) or any(
+                    not isinstance(item, dict) for item in records
+                ):
+                    raise ValueError(f"material archive {field_name} must be a list of objects")
+        else:
+            archive = {"assets": [], "related_materials": [], "relationships": []}
+
+        review_log = metadata.get("m36_review_log")
+        if review_log is not None:
+            if not isinstance(review_log, dict) or review_log.get("schema_version") != 1:
+                raise ValueError("unsupported M36 review log schema")
+            review_records = review_log.get("records")
+            if not isinstance(review_records, list) or any(
+                not isinstance(item, dict) for item in review_records
+            ):
+                raise ValueError("M36 review records must be a list of objects")
+        else:
+            review_records = []
+
+        # Work on a detached metadata holder. A malformed late record cannot
+        # leave half of the project graph indexed.
+        working_metadata: dict[str, Any] = {}
+        existing_graph = metadata.get(CREATIVE_WORK_GRAPH_METADATA_KEY)
+        if existing_graph is not None:
+            working_metadata[CREATIVE_WORK_GRAPH_METADATA_KEY] = existing_graph
+        working_project = SimpleNamespace(metadata=working_metadata)
+
+        work_node = self.add_node(
+            working_project,
+            kind="work",
+            ref_type="reawarp_project",
+            ref_id="project",
+            label="Reawarp project",
+            metadata={"source": "project_metadata"},
+        )
+
+        material_nodes: dict[str, dict[str, Any]] = {}
+        material_records = [
+            (record, True) for record in archive["assets"]
+        ] + [
+            (record, False) for record in archive["related_materials"]
+        ]
+        for record, used_in_project in material_records:
+            asset_id = _required(record.get("asset_id", ""), "material asset_id")
+            sha256 = str(record.get("sha256") or "").strip()
+            revision_ref = f"{asset_id}:{sha256}" if sha256 else asset_id
+            file_name = str(record.get("file_name") or asset_id).strip()
+            node = self.add_node(
+                working_project,
+                kind="material",
+                ref_type="sample_library_asset_revision",
+                ref_id=revision_ref,
+                label=file_name or asset_id,
+                metadata={"asset_id": asset_id, "sha256": sha256},
+            )
+            material_nodes[asset_id] = node
+            if used_in_project:
+                self.link(
+                    working_project,
+                    node["node_id"],
+                    work_node["node_id"],
+                    relation_type="used_in_project",
+                    evidence={"source": "material_archive"},
+                )
+
+            for annotation in record.get("annotations", []):
+                if not isinstance(annotation, dict):
+                    raise ValueError("material annotations must be objects")
+                annotation_id = _required(
+                    annotation.get("annotation_id", ""), "annotation_id"
+                )
+                namespace = str(annotation.get("namespace") or "annotation").strip()
+                author_type = str(annotation.get("author_type") or "unknown").strip()
+                context_node = self.add_node(
+                    working_project,
+                    kind="context",
+                    ref_type="material_annotation",
+                    ref_id=annotation_id,
+                    label=namespace or "Material annotation",
+                    metadata={
+                        "namespace": namespace,
+                        "author_type": author_type,
+                        "author": annotation.get("author"),
+                        "created_at": annotation.get("created_at"),
+                    },
+                )
+                self.link(
+                    working_project,
+                    node["node_id"],
+                    context_node["node_id"],
+                    relation_type="annotated_with",
+                    evidence={"author_type": author_type},
+                )
+
+        for relationship in archive["relationships"]:
+            relationship_id = _required(
+                relationship.get("relationship_id", ""), "relationship_id"
+            )
+            source_asset = _required(
+                relationship.get("source_asset_id", ""), "source_asset_id"
+            )
+            target_asset = _required(
+                relationship.get("target_asset_id", ""), "target_asset_id"
+            )
+            if source_asset not in material_nodes or target_asset not in material_nodes:
+                raise ValueError(
+                    "material archive relationship references an unindexed asset"
+                )
+            relation_type = _required(
+                relationship.get("relation_type", ""), "relation_type"
+            )
+            evidence = relationship.get("evidence") or {}
+            if not isinstance(evidence, dict):
+                raise ValueError("material relationship evidence must be an object")
+            self.link(
+                working_project,
+                material_nodes[source_asset]["node_id"],
+                material_nodes[target_asset]["node_id"],
+                relation_type=relation_type,
+                evidence={
+                    "material_relationship_id": relationship_id,
+                    "source": "material_archive",
+                    "evidence": evidence,
+                },
+                created_at=relationship.get("created_at"),
+            )
+
+        for record in review_records:
+            review_id = _required(record.get("review_id", ""), "review_id")
+            proposal_id = _required(record.get("proposal_id", ""), "proposal_id")
+            proposal = record.get("proposal")
+            decision = record.get("decision")
+            if not isinstance(proposal, dict) or not isinstance(decision, dict):
+                raise ValueError("M36 review proposal and decision must be objects")
+            status = _required(record.get("status", ""), "review status")
+            if status not in {"approved", "rejected"}:
+                raise ValueError("M36 review status must be approved or rejected")
+            phrase_id = str(proposal.get("phrase_id") or "").strip()
+            operation = str(proposal.get("operation") or "creative proposal").strip()
+            candidate_node = self.add_node(
+                working_project,
+                kind="candidate",
+                ref_type="m36_proposal",
+                ref_id=proposal_id,
+                label=" · ".join(part for part in (operation, phrase_id) if part),
+                metadata={
+                    "phrase_id": phrase_id or None,
+                    "operation": operation,
+                    "source_fingerprint": record.get("source_fingerprint"),
+                },
+            )
+            decision_node = self.add_node(
+                working_project,
+                kind="decision",
+                ref_type="m36_review",
+                ref_id=review_id,
+                label=f"{status} · {proposal_id}",
+                metadata={
+                    "status": status,
+                    "recorded_at": record.get("recorded_at"),
+                    "decision": decision.get("decision"),
+                },
+            )
+            self.link(
+                working_project,
+                candidate_node["node_id"],
+                decision_node["node_id"],
+                relation_type="reviewed_by",
+                evidence={"status": status},
+            )
+            self.link(
+                working_project,
+                decision_node["node_id"],
+                work_node["node_id"],
+                relation_type="decision_in",
+            )
+
+        project.metadata = {
+            **metadata,
+            CREATIVE_WORK_GRAPH_METADATA_KEY:
+                working_project.metadata[CREATIVE_WORK_GRAPH_METADATA_KEY],
+        }
+        return {
+            "materials": len(material_nodes),
+            "annotations": sum(
+                len(record.get("annotations", [])) for record in archive["assets"]
+            ),
+            "relationships": len(archive["relationships"]),
+            "reviews": len(review_records),
+            "nodes": len(self.list_nodes(project)),
+            "edges": len(self.list_edges(project)),
+        }
 
     def list_nodes(self, project: Any) -> tuple[dict[str, Any], ...]:
         """Return detached nodes in insertion order."""
