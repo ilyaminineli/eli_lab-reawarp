@@ -41,11 +41,11 @@
 - `CreativeWorkGraph.list_nodes(project) -> tuple[dict, ...]`
 - `CreativeWorkGraph.list_edges(project) -> tuple[dict, ...]`
 
-- [ ] Write tests for stable node IDs, idempotent edges, detached reads, validation, Score invariance and project archive round-trip.
-- [ ] Run the focused tests and confirm expected missing-module failure.
-- [ ] Implement the graph using project metadata only; canonical JSON and SHA-256 stable IDs.
-- [ ] Run focused tests and the full suite.
-- [ ] Record M48-A1 in the milestone ledger.
+- [x] Write tests for stable node IDs, idempotent edges, detached reads, validation, Score invariance and project archive round-trip.
+- [x] Run the focused tests and confirm expected missing-module failure.
+- [x] Implement the graph using project metadata only; canonical JSON and SHA-256 stable IDs.
+- [x] Run focused tests and the full suite (365 passed on Windows and Python 3.10–3.14).
+- [x] Record M48-A1 in the milestone ledger.
 
 ### Task 2: M50-A1 compact workspace navigation
 
@@ -59,13 +59,21 @@
 - `WorkspaceNavigator.set_filter(query: str) -> None`
 - A clearable sidebar `QLineEdit` drives the navigator filter; page indices and stack contents remain unchanged.
 
-- [ ] Write filtering tests for case-insensitive match, empty-group hiding and clear-to-restore.
-- [ ] Run the focused test and confirm expected missing-method failure.
-- [ ] Implement filtering and integrate the search field into the existing sidebar.
-- [ ] Shorten the HIRO page's redundant introductory text.
-- [ ] Run focused UI tests and the full suite.
-- [ ] Record M50-A1 in the milestone ledger.
+- [x] Write filtering tests for case-insensitive match, empty-group hiding and clear-to-restore.
+- [x] Run the focused test and confirm expected missing-method failure.
+- [x] Implement filtering and integrate the search field into the existing sidebar.
+- [x] Shorten the HIRO page's redundant introductory text.
+- [x] Run focused UI tests and the full suite (365 passed on Windows and Python 3.10–3.14).
+- [x] Record M50-A1 in the milestone ledger.
 
 ## Final verification
 
 Run `pytest` and the repository's configured lint command. Inspect the final diff and confirm the branch head advanced only on `strategy/intelligent-creative-lab`. Do not claim full acceptance; this plan deliberately leaves broader acceptance/debugging for the consolidated post-milestone phase.
+
+### Task 3: M50-A2 Library progressive disclosure
+
+**Files:** Modify src/reawarp/ui/pages/library.py; Test tests/test_m37_library_retrieval_ui.py.
+
+- [x] Add a failing test proving material management is collapsed by default and toggles without disabling controls.
+- [x] Move corpus indexing, acquisition, IRO and collection rows into the disclosure panel.
+- [x] Verify the complete suite: 370 passed on Windows and Linux Python 3.10–3.14 (workflow #52110376367).

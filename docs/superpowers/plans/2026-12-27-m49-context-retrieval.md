@@ -38,11 +38,11 @@
 - search_nodes(project, query, *, kinds=None, ref_type=None, limit=50) -> tuple[dict, ...]
 - collect_context(project, root_node_id, *, direction="both", depth=1, relation_types=None, max_nodes=100) -> dict
 
-- [ ] Write failing tests for lexical filters, deterministic order, direction, depth, cycles, limits, detached results and read-only behavior.
-- [ ] Run focused tests and confirm missing-module failure.
-- [ ] Implement bounded traversal over CreativeWorkGraph.
-- [ ] Run focused tests and the full suite.
-- [ ] Record M49-A1 in the milestone ledger.
+- [x] Write failing tests for lexical filters, deterministic order, direction, depth, cycles, limits, detached results and read-only behavior.
+- [x] Run focused tests and confirm missing-module failure.
+- [x] Implement bounded traversal over CreativeWorkGraph.
+- [x] Run focused tests and the full suite (369 passed on Windows and Python 3.10–3.14).
+- [x] Record M49-A1 in the milestone ledger.
 
 ## Final verification
 

@@ -622,3 +622,15 @@ Added `CreativeContextService` over the M48 project graph:
 The service retrieves graph references only; each workspace's canonical domain model remains authoritative.
 
 **Verification:** test-first red confirmed the missing service module. The initial M49 implementation commit is pending CI; broader cross-workspace workflow acceptance remains deferred.
+
+
+## M48 / M49 / M50 implementation verification — 27 December 2026
+
+The first implementation slices are complete; this is implementation/regression evidence, not final human creative acceptance.
+
+- **M48-A1 Creative Work Graph:** commit `51b7c036`, workflow [#52109847637](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/52109847637) passed on Windows and Linux Python 3.10, 3.11, 3.12 and 3.14. Each job reported **365 passed**; package compile step passed.
+- **M49-A1 Context Retrieval:** commit `3d9ea052`, workflow [#52110186199](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/52110186199) passed on the same five environments. Each job reported **369 passed**; package compile step passed.
+- **M50-A1 Searchable Navigation + HIRO copy cleanup:** included in the M48 verification commit; navigation filtering and the existing workspace stack passed the same five-environment regression matrix.
+- **M50-A2 Library progressive disclosure:** commit `1e2b6d28`, workflow [#52110376367](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/52110376367) passed on Windows and Linux Python 3.10, 3.11, 3.12 and 3.14. Each job reported **370 passed**; package compile step passed.
+
+The M48 graph remains project-local and reference-only. M49 retrieval remains lexical/deterministic and bounded. M50 preserves all existing Library controls and specialist workspaces while reducing their default visual footprint. Consolidated human workflow, listening, target-device and visual acceptance remains deferred until the implementation milestones are complete.
