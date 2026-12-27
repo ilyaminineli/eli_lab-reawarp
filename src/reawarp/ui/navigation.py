@@ -96,6 +96,48 @@ class WorkspaceNavigator(QTreeWidget):
         self._workspace_items[index] = item
         return item
 
+    def set_filter(self, query: str) -> None:
+        """Show only workspaces matching a case-insensitive query.
+
+        Workspace indices and page instances are never changed. Group labels,
+        workspace labels and tooltip descriptions are searchable.
+        """
+        needle = str(query).strip().casefold()
+        for group in self._iter_group_items():
+            visible = self._filter_group(group, needle)
+            group.setHidden(not visible)
+            if needle and visible:
+                group.setExpanded(True)
+            elif not needle:
+                group.setExpanded(True)
+
+    def _iter_group_items(self):
+        for index in range(self.topLevelItemCount()):
+            yield self.topLevelItem(index)
+
+    @classmethod
+    def _filter_group(cls, group: QTreeWidgetItem, needle: str) -> bool:
+        if not needle:
+            for index in range(group.childCount()):
+                child = group.child(index)
+                child.setHidden(False)
+                if child.childCount():
+                    cls._filter_group(child, needle)
+            return True
+
+        group_match = needle in group.text(0).casefold()
+        any_visible = False
+        for index in range(group.childCount()):
+            child = group.child(index)
+            if child.childCount():
+                child_visible = cls._filter_group(child, needle)
+            else:
+                searchable = " ".join((child.text(0), child.toolTip(0))).casefold()
+                child_visible = group_match or needle in searchable
+            child.setHidden(not child_visible)
+            any_visible = any_visible or child_visible
+        return group_match or any_visible
+
     def _on_item_clicked(self, item: QTreeWidgetItem, _column: int) -> None:
         index = item.data(0, Qt.ItemDataRole.UserRole)
         if index is not None:

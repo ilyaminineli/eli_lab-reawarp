@@ -59,12 +59,9 @@ class VocalProductionPage(QWidget):
         heading.setObjectName("sectionTitle")
         root.addWidget(heading)
         intro = QLabel(
-            "Bring a Japanese vocal composition from HIRO into Reawarp. The source lane, "
-            "phoneme alignment and original timing remain immutable while Reawarp develops "
-            "independent rhythmic, harmonic and textural layers around it."
+            "HIRO stays locked; develop and revise the independent accompaniment here."
         )
         intro.setObjectName("muted")
-        intro.setWordWrap(True)
         root.addWidget(intro)
 
         splitter = QSplitter(Qt.Orientation.Horizontal)

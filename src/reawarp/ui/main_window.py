@@ -713,7 +713,22 @@ class MainWindow(QMainWindow):
         body_layout = QHBoxLayout(body)
         body_layout.setContentsMargins(12, 10, 12, 12)
         body_layout.setSpacing(12)
-        body_layout.addWidget(self.navigator)
+        sidebar = QWidget()
+        sidebar_layout = QVBoxLayout(sidebar)
+        sidebar_layout.setContentsMargins(0, 0, 0, 0)
+        sidebar_layout.setSpacing(6)
+        self.workspace_search = QLineEdit()
+        self.workspace_search.setObjectName("workspaceSearch")
+        self.workspace_search.setPlaceholderText("FIND WORKSPACE")
+        self.workspace_search.setClearButtonEnabled(True)
+        self.workspace_search.setToolTip(
+            "Filter workspaces by name or their help description."
+        )
+        self.workspace_search.textChanged.connect(self.navigator.set_filter)
+        sidebar_layout.addWidget(self.workspace_search)
+        sidebar_layout.addWidget(self.navigator, 1)
+        sidebar.setMaximumWidth(205)
+        body_layout.addWidget(sidebar)
         body_layout.addWidget(self.workspace_stack, 1)
         root_layout.addWidget(body, 1)
 
