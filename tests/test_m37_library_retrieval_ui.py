@@ -374,3 +374,17 @@ def test_generic_material_import_action_uses_declared_origin(monkeypatch, tmp_pa
     page = LibraryPage()
     assert page.material_import_button.isEnabled()
     page.close()
+
+
+def test_library_material_management_is_progressively_disclosed():
+    _app()
+    page = LibraryPage()
+
+    assert page.management_panel.isHidden()
+    assert page.management_toggle.isCheckable()
+    page.management_toggle.click()
+    assert page.management_panel.isHidden() is False
+    assert page.index_button.isEnabled()
+    page.management_toggle.click()
+    assert page.management_panel.isHidden()
+    page.close()

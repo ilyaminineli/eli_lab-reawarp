@@ -33,3 +33,8 @@ Add case-insensitive, whitespace-trimmed filtering to `WorkspaceNavigator`; hide
 1. Replace the UI toolkit — rejected because it would duplicate or destabilize existing page and signal integration.
 2. Rewrite MainWindow and all pages at once — rejected because it couples unrelated behavior and makes incremental integration difficult.
 3. Progressive decluttering inside the current workspace shell — selected because it improves navigation immediately while retaining the current architecture.
+
+
+## M50-A2 — progressive disclosure for material management
+
+The Library keeps search, results, selected-material evidence and audition in the primary view. Corpus indexing, external/generic acquisition, IRO browsing and collection management move behind one compact, initially collapsed “MATERIAL MANAGEMENT” disclosure. All existing controls remain instantiated and retain their signal connections; the change is visibility and hierarchy only.
