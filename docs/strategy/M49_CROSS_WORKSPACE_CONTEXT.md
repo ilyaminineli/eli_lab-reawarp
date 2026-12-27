@@ -1,6 +1,6 @@
 # M49 — Cross-Workspace Creative Context
 
-**Status:** M49-A1 retrieval foundation in implementation.
+**Status:** M49-A1 implemented.
 **Scope:** retrieve a bounded, project-local context around existing Creative Work Graph references.
 
 ## Intent

@@ -1,6 +1,6 @@
 # M50 — Reawarp Workspace Redesign
 
-**Status:** M50-A1 navigation decluttering in implementation.
+**Status:** M50-A1–A2 implemented.
 **Platform:** retain PySide6 and the existing shared MainWindow/project/session architecture.
 
 ## Intent

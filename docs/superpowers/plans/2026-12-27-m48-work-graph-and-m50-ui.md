@@ -77,3 +77,13 @@ Run `pytest` and the repository's configured lint command. Inspect the final dif
 - [x] Add a failing test proving material management is collapsed by default and toggles without disabling controls.
 - [x] Move corpus indexing, acquisition, IRO and collection rows into the disclosure panel.
 - [x] Verify the complete suite: 370 passed on Windows and Linux Python 3.10–3.14 (workflow #52110376367).
+
+### Task 4: M48-A2 index existing project archive and review records
+
+**Files:** Modify src/reawarp/creative_work_graph.py; Test tests/test_creative_work_graph.py.
+
+- [x] Write failing tests for M47 material archive and M36 review indexing, idempotence, Score invariance and atomic invalid-schema handling.
+- [x] Run tests-first CI and confirm missing-method failure.
+- [x] Implement atomic reference indexing for materials, annotations, relationships, proposals and decisions.
+- [x] Run the full regression matrix: 372 passed on Windows and Linux Python 3.10–3.14 (workflow #52110926332).
+- [x] Record M48-A2 in the milestone ledger.

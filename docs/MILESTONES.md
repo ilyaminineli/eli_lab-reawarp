@@ -634,3 +634,17 @@ The first implementation slices are complete; this is implementation/regression 
 - **M50-A2 Library progressive disclosure:** commit `1e2b6d28`, workflow [#52110376367](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/52110376367) passed on Windows and Linux Python 3.10, 3.11, 3.12 and 3.14. Each job reported **370 passed**; package compile step passed.
 
 The M48 graph remains project-local and reference-only. M49 retrieval remains lexical/deterministic and bounded. M50 preserves all existing Library controls and specialist workspaces while reducing their default visual footprint. Consolidated human workflow, listening, target-device and visual acceptance remains deferred until the implementation milestones are complete.
+
+
+## M48-A2 — project archive and review references — 27 December 2026
+
+Added explicit, atomic indexing from the existing M47 project material archive and M36 review log into the M48 Creative Work Graph.
+
+- Material assets are revision-addressed using the asset ID and content hash; related-material references are retained.
+- Material annotations become context references; their canonical values remain in the archive.
+- Material relationships become directed edges with the source relationship ID and evidence retained.
+- M36 proposals become candidate references; M36 approvals/rejections become decision references linked to their proposal and project.
+- The operation is idempotent and atomic: invalid archive/review schemas or malformed references do not leave partial graph state.
+- No audio, Score events or complete proposal payloads are copied into the graph.
+
+**Verification:** workflow [#52110926332](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/52110926332) passed on Windows and Linux Python 3.10, 3.11, 3.12 and 3.14. Each job reported **372 passed**; package compile and configured smoke checks passed.

@@ -1,6 +1,6 @@
 # M48 — Creative Work Graph
 
-**Status:** M48-A1 foundation in implementation.
+**Status:** M48-A1–A2 implemented.
 **Scope:** project-scoped index of creative entities and their relationships.
 
 ## Intent
@@ -48,3 +48,5 @@ Add an explicit, idempotent indexing operation that projects M47 material archiv
 - M36 proposals become candidate nodes; review decisions become decision nodes linked to their proposal and project.
 - A project/work node provides the local root.
 - The operation is atomic on invalid source metadata, repeatable without duplicate nodes/edges, and never copies audio, Score events or complete proposal payloads.
+
+M48-A2 indexes M47 material archive and M36 review records into typed references. See the milestone ledger for implementation and verification details.
