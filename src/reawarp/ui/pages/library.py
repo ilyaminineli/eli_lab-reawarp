@@ -18,6 +18,7 @@ from PySide6.QtWidgets import (
     QVBoxLayout,
     QWidget,
     QInputDialog,
+    QToolButton,
 )
 
 from reawarp.samples.io import read_sample
@@ -46,6 +47,35 @@ class LibraryPage(QWidget):
         self.database_label.setObjectName("muted")
         layout.addWidget(self.database_label)
 
+        self.management_toggle = QToolButton()
+        self.management_toggle.setObjectName("libraryManagementToggle")
+        self.management_toggle.setText("MATERIAL MANAGEMENT")
+        self.management_toggle.setCheckable(True)
+        self.management_toggle.setChecked(False)
+        self.management_toggle.setArrowType(Qt.ArrowType.RightArrow)
+        self.management_toggle.setToolButtonStyle(
+            Qt.ToolButtonStyle.ToolButtonTextBesideIcon
+        )
+        self.management_toggle.setToolTip(
+            "Index, import and organise material sources."
+        )
+        self.management_panel = QWidget()
+        self.management_panel.setObjectName("libraryManagementPanel")
+        self.management_panel.setVisible(False)
+        management_layout = QVBoxLayout(self.management_panel)
+        management_layout.setContentsMargins(0, 0, 0, 0)
+        management_layout.setSpacing(7)
+        self.management_toggle.toggled.connect(
+            self.management_panel.setVisible
+        )
+        self.management_toggle.toggled.connect(
+            lambda expanded: self.management_toggle.setArrowType(
+                Qt.ArrowType.DownArrow if expanded else Qt.ArrowType.RightArrow
+            )
+        )
+        layout.addWidget(self.management_toggle)
+        layout.addWidget(self.management_panel)
+
         folder_row = QHBoxLayout()
         self.folder = QLineEdit(str(SAMPLE_ROOT))
         self.folder.setPlaceholderText(
@@ -66,7 +96,7 @@ class LibraryPage(QWidget):
         )
         self.index_corpus_button.clicked.connect(self._index_sample_corpus)
         folder_row.addWidget(self.index_corpus_button)
-        layout.addLayout(folder_row)
+        management_layout.addLayout(folder_row)
 
         external_row = QHBoxLayout()
         external_row.addWidget(QLabel("OPENAI SOUND / EXTERNAL GENERATION"))
@@ -88,7 +118,7 @@ class LibraryPage(QWidget):
         )
         self.external_import_button.clicked.connect(self._choose_openai_sound_file)
         external_row.addWidget(self.external_import_button)
-        layout.addLayout(external_row)
+        management_layout.addLayout(external_row)
 
         material_row = QHBoxLayout()
         material_row.addWidget(QLabel("OTHER MATERIAL ORIGINS"))
@@ -100,7 +130,7 @@ class LibraryPage(QWidget):
         )
         self.material_import_button.clicked.connect(self._choose_material_file)
         material_row.addWidget(self.material_import_button)
-        layout.addLayout(material_row)
+        management_layout.addLayout(material_row)
 
         search_row = QHBoxLayout()
         self.query = QLineEdit()
@@ -167,7 +197,7 @@ class LibraryPage(QWidget):
         self.iro_verify_button = QPushButton("VERIFY HASHES")
         self.iro_verify_button.clicked.connect(self._verify_iro)
         iro_row.addWidget(self.iro_verify_button)
-        layout.addLayout(iro_row)
+        management_layout.addLayout(iro_row)
 
         collection_row = QHBoxLayout()
         self.collections = QComboBox()
@@ -182,7 +212,7 @@ class LibraryPage(QWidget):
         show_collection = QPushButton("SHOW")
         show_collection.clicked.connect(self._show_collection)
         collection_row.addWidget(show_collection)
-        layout.addLayout(collection_row)
+        management_layout.addLayout(collection_row)
 
         self.results = QComboBox()
         self.results.currentIndexChanged.connect(self._preview_selected)
