@@ -134,3 +134,90 @@ def test_graph_survives_project_archive_round_trip(small_project, tmp_path):
     assert graph.list_nodes(reopened) == graph.list_nodes(small_project)
     assert graph.list_edges(reopened) == graph.list_edges(small_project)
     assert reopened.to_score().to_dict() == before_score
+
+
+def test_graph_indexes_material_archive_and_m36_reviews_as_references(small_project):
+    graph = CreativeWorkGraph()
+    small_project.score = _score()
+    small_project.metadata["material_archive"] = {
+        "schema_version": 1,
+        "assets": [{
+            "asset_id": "asset-source",
+            "sha256": "a" * 64,
+            "file_name": "source.wav",
+            "annotations": [{
+                "annotation_id": "annotation-1",
+                "author_type": "human",
+                "namespace": "curatorial_note",
+                "created_at": "2026-12-27T00:00:00Z",
+            }],
+        }],
+        "related_materials": [{
+            "asset_id": "asset-related",
+            "sha256": "b" * 64,
+            "file_name": "related.wav",
+        }],
+        "relationships": [{
+            "relationship_id": "relationship-1",
+            "source_asset_id": "asset-source",
+            "target_asset_id": "asset-related",
+            "relation_type": "derived_from",
+            "evidence": {"operation": "granular_resynthesis", "seed": 42},
+        }],
+    }
+    small_project.metadata["m36_review_log"] = {
+        "schema_version": 1,
+        "records": [{
+            "review_id": "review-1",
+            "proposal_id": "proposal-1",
+            "status": "approved",
+            "recorded_at": "2026-12-27T00:01:00Z",
+            "proposal": {
+                "phrase_id": "phrase-1",
+                "operation": "transposition",
+            },
+            "decision": {"decision": "approve"},
+        }],
+    }
+    before_score = small_project.to_score().to_dict()
+
+    summary = graph.index_project_references(small_project)
+
+    nodes = graph.list_nodes(small_project)
+    edges = graph.list_edges(small_project)
+    by_ref = {(node["ref_type"], node["ref_id"]): node for node in nodes}
+    assert ("sample_library_asset_revision", "asset-source:" + "a" * 64) in by_ref
+    assert ("sample_library_asset_revision", "asset-related:" + "b" * 64) in by_ref
+    assert ("material_annotation", "annotation-1") in by_ref
+    assert ("m36_proposal", "proposal-1") in by_ref
+    assert ("m36_review", "review-1") in by_ref
+    assert summary["materials"] == 2
+    assert summary["annotations"] == 1
+    assert summary["reviews"] == 1
+    assert any(edge["relation_type"] == "derived_from" for edge in edges)
+    assert any(edge["relation_type"] == "reviewed_by" for edge in edges)
+    assert all("audio" not in node and "score" not in node for node in nodes)
+    assert small_project.to_score().to_dict() == before_score
+
+    first_nodes = graph.list_nodes(small_project)
+    first_edges = graph.list_edges(small_project)
+    graph.index_project_references(small_project)
+    assert graph.list_nodes(small_project) == first_nodes
+    assert graph.list_edges(small_project) == first_edges
+
+
+def test_graph_indexing_rejects_invalid_source_metadata_atomically(small_project):
+    graph = CreativeWorkGraph()
+    small_project.metadata["material_archive"] = {
+        "schema_version": 99,
+        "assets": [],
+        "relationships": [],
+        "related_materials": [],
+    }
+    before = dict(small_project.metadata)
+
+    with pytest.raises(ValueError, match="unsupported material archive schema"):
+        graph.index_project_references(small_project)
+
+    assert small_project.metadata == before
+    assert graph.list_nodes(small_project) == ()

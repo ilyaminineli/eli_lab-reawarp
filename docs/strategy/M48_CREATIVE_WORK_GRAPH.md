@@ -36,3 +36,15 @@ The graph is stored under `ReawarpProject.metadata["creative_work_graph"]`, so n
 ## M48-A1 deliverable
 
 A typed, validated, deterministic project metadata graph with node/edge CRUD-by-append APIs, detached reads, idempotent insertion and project archive round-trip coverage.
+
+
+## M48-A2 — Existing project archive and review references
+
+Add an explicit, idempotent indexing operation that projects M47 material archive records and M36 review history into graph references:
+
+- Material assets and related-material references become revision-addressed material nodes.
+- Material annotations become context reference nodes; annotation values remain in the material archive.
+- Material relationships become directed graph edges with their relationship ID retained in evidence.
+- M36 proposals become candidate nodes; review decisions become decision nodes linked to their proposal and project.
+- A project/work node provides the local root.
+- The operation is atomic on invalid source metadata, repeatable without duplicate nodes/edges, and never copies audio, Score events or complete proposal payloads.
