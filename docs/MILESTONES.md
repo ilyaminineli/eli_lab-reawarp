@@ -585,3 +585,25 @@ Tests verify the route selection, Pyo renderer invocation point, source immutabi
 **CI:** push [#50338144876](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50338144876) and PR [#50338152559](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/50338152559) passed on `d8340b9397071edc02c9271c5caa0c0fb1a7f556`. Windows and Linux Python 3.10/3.11/3.12/3.14 each report **328 passed**, with no Qt deleted-signal, cross-thread timer, fatal Python or segmentation-fault diagnostics. This is portable contract coverage; the default workflow does not install Pyo.
 
 **Human/backend acceptance remains open.** Run the command on the target Windows machine with `.[pyo]` installed, inspect the Pyo version and report, listen to dry/Pyo masters at matched level, and record a human keep/revise/reject decision for M22/M26. M35-A1 also still requires target-Windows 30/180-second M24.5/M24.6/M25 profiles, manual worker lifecycle checks and the M27–M34 listening matrix.
+
+
+## M48-A1 — project-scoped Creative Work Graph — 27 December 2026
+
+Implemented the first Creative Work Graph foundation in `src/reawarp/creative_work_graph.py`.
+
+- Typed nodes reference existing work, material, transformation, candidate, context, decision and artifact records.
+- Directed edges preserve relation type and optional evidence.
+- Stable SHA-256-derived node/edge IDs make identical inserts idempotent.
+- The graph lives in `ReawarpProject.metadata["creative_work_graph"]`; it does not copy Score events, audio, patches or other canonical payloads.
+- Reads return detached records; invalid schema, duplicate identity conflicts, malformed JSON, self-links and dangling edges are rejected.
+- Focused tests cover project archive round-trip and Score invariance.
+
+**Verification:** implementation and regression tests have been pushed; current branch CI is running. Broad creative-workflow acceptance remains deferred to the post-milestone phase.
+
+## M50-A1 — searchable workspace navigation — 27 December 2026
+
+The existing PySide6 workspace shell now has a clearable sidebar search field. Filtering is case-insensitive, searches workspace names and their help descriptions, hides empty groups, expands matching groups and preserves the original page indices and instances. The HIRO workspace introduction was shortened to remove repeated workflow explanation.
+
+The implementation retains the existing `WorkspaceNavigator`, `MainWindow` stack, theme and signal/slot architecture. VibeGUI is treated as a reference for declarative organization only; no UI toolkit migration or new runtime dependency is introduced.
+
+**Verification:** focused navigation tests and the branch CI run are pending. This is the first incremental UI cleanup, not the completion of the wider M50 redesign.
