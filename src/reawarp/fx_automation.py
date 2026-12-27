@@ -72,13 +72,15 @@ def normalise_fx_automation(
     unknown = set(lanes) - allowed
     if unknown:
         raise ValueError(
-            "Unknown automation target(s): " + ", ".join(sorted(map(str, unknown)))
+            "Unknown automation target(s): " +
+            ", ".join(sorted(map(str, unknown)))
         )
 
     result: dict[str, list[dict[str, float | str]]] = {}
     for target, raw_points in lanes.items():
         if not isinstance(raw_points, Sequence) or isinstance(raw_points, (str, bytes)):
-            raise ValueError(f"Automation lane {target!r} must be a point array")
+            raise ValueError(
+                f"Automation lane {target!r} must be a point array")
         if not 1 <= len(raw_points) <= FX_AUTOMATION_MAX_POINTS:
             raise ValueError(
                 f"Automation lane {target!r} must contain 1–{FX_AUTOMATION_MAX_POINTS} points"
@@ -89,9 +91,11 @@ def normalise_fx_automation(
             if not isinstance(raw, Mapping):
                 raise ValueError(f"{target} point {index} must be an object")
             beat = _number(
-                raw.get("beat"), f"{target} point {index} beat", 0.0, 1_000_000.0
+                raw.get(
+                    "beat"), f"{target} point {index} beat", 0.0, 1_000_000.0
             )
-            value = _number(raw.get("value"), f"{target} point {index} value", 0.0, 1.0)
+            value = _number(raw.get("value"),
+                            f"{target} point {index} value", 0.0, 1.0)
             curve = str(raw.get("curve", "linear"))
             if curve not in FX_AUTOMATION_CURVES:
                 raise ValueError(
@@ -134,7 +138,8 @@ def automation_envelope(
     normalized = []
     previous = -1.0
     for index, point in enumerate(points, start=1):
-        beat = _number(point.get("beat"), f"point {index} beat", 0.0, 1_000_000.0)
+        beat = _number(point.get("beat"),
+                       f"point {index} beat", 0.0, 1_000_000.0)
         value = _number(point.get("value"), f"point {index} value", 0.0, 1.0)
         curve = str(point.get("curve", "linear"))
         if curve not in FX_AUTOMATION_CURVES:
@@ -160,7 +165,8 @@ def automation_envelope(
         phase = np.arange(end - start, dtype=np.float64) / float(end - start)
         if curve == "smooth":
             phase = phase * phase * (3.0 - 2.0 * phase)
-        envelope[start:end] = (value + (next_value - value) * phase).astype(np.float32)
+        envelope[start:end] = (value + (next_value - value)
+                               * phase).astype(np.float32)
     return envelope
 
 

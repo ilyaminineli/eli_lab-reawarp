@@ -4,12 +4,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "eli-lab-reawarp"
-version = "0.12.0"
+version = "0.13.0"
 description = "Deterministic mathematical IDM composition, break transformation, and offline sound-design instrument"
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
-authors = [{ name = "ELI LAB" }]
+authors = [{ name = "eli_lab" }]
 dependencies = ["numpy>=1.24"]
 
 [project.optional-dependencies]
@@ -32,9 +32,13 @@ reawarp = "reawarp.cli:main"
 reawarp-gui = "reawarp.ui.__main__:main"
 reawarp-midi-export = "reawarp.cli_midi:export_main"
 reawarp-midi-import = "reawarp.cli_midi:import_main"
+reawarp-import-hiro = "reawarp.cli_hiro:main"
+reawarp-vocal-production = "reawarp.cli_vocal_production:main"
 reawarp-library = "reawarp.library.cli:main"
 reawarp-fx = "reawarp.cli_fx:main"
 reawarp-routing = "reawarp.cli_routing:main"
+reawarp-break-lab = "reawarp.cli_break_lab:main"
+reawarp-break-matrix = "reawarp.cli_break_matrix:main"
 
 [tool.setuptools.package-data]
 reawarp = ["resources/icons/*.ico"]

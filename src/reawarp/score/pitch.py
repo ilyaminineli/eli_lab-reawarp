@@ -38,14 +38,16 @@ class EqualTemperamentTuning:
         ):
             raise ValueError("divisions_per_period must be a positive integer")
         if not math.isfinite(self.period_ratio) or self.period_ratio <= 1.0:
-            raise ValueError("period_ratio must be finite and greater than one")
+            raise ValueError(
+                "period_ratio must be finite and greater than one")
         if not math.isfinite(self.reference_pitch):
             raise ValueError("reference_pitch must be finite")
         if (
             not math.isfinite(self.reference_frequency_hz)
             or self.reference_frequency_hz <= 0
         ):
-            raise ValueError("reference_frequency_hz must be positive and finite")
+            raise ValueError(
+                "reference_frequency_hz must be positive and finite")
         if not self.identifier.strip():
             raise ValueError("tuning identifier cannot be empty")
 
@@ -155,7 +157,8 @@ class PitchField:
         if self.mode not in self.MODES:
             raise ValueError(f"unsupported pitch-field mode: {self.mode}")
         if not math.isfinite(float(self.period_ratio)) or self.period_ratio <= 1.0:
-            raise ValueError("period_ratio must be finite and greater than one")
+            raise ValueError(
+                "period_ratio must be finite and greater than one")
         if not math.isfinite(float(self.centre_weight)) or self.centre_weight < 0:
             raise ValueError("centre_weight must be finite and non-negative")
         if self.centre_pitch is not None and not math.isfinite(
@@ -169,7 +172,8 @@ class PitchField:
             if any(not math.isfinite(float(value)) for value in values):
                 raise ValueError(f"{name} values must be finite")
         if self.mode in {"collection", "modal"} and not self.pitch_collection:
-            raise ValueError(f"{self.mode} mode requires pitch_collection values")
+            raise ValueError(
+                f"{self.mode} mode requires pitch_collection values")
         if self.mode == "intervallic" and (
             self.centre_pitch is None or not self.allowed_intervals
         ):
@@ -271,13 +275,15 @@ class PitchField:
         stability_weights = self.stability_weights or {}
         tension_weights = self.tension_weights or {}
         stability = float(
-            stability_weights.get(key, stability_weights.get(pitch_class_key, 0.0))
+            stability_weights.get(
+                key, stability_weights.get(pitch_class_key, 0.0))
         )
         tension = float(
             tension_weights.get(key, tension_weights.get(pitch_class_key, 0.0))
         )
         if self.mode == "centred" and self.centre_pitch is not None:
-            stability += self.centre_weight / (1.0 + abs(pitch - self.centre_pitch))
+            stability += self.centre_weight / \
+                (1.0 + abs(pitch - self.centre_pitch))
         return PitchCandidate(
             pitch=pitch,
             frequency_hz=tuning.frequency_for_pitch(pitch),

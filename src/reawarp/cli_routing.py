@@ -75,7 +75,8 @@ def _write_render(
         master, target_rms_dbfs=-18.0, peak_ceiling=0.95
     )
     write_wav(output / "master_matched.wav", matched_master, sample_rate, 24)
-    save_fx_routing(output / "fx_routing.json", routing, tuple(stems), sample_rate)
+    save_fx_routing(output / "fx_routing.json",
+                    routing, tuple(stems), sample_rate)
     save_fx_automation(output / "fx_automation.json", automation, tuple(stems))
 
     direct_mix = _sum_buffers(processed)
@@ -151,7 +152,8 @@ def main() -> None:
     manifest_path = project_dir / "project.json"
     if not manifest_path.is_file():
         raise SystemExit(f"project.json not found: {manifest_path}")
-    manifest: dict[str, Any] = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest: dict[str, Any] = json.loads(
+        manifest_path.read_text(encoding="utf-8"))
     names = list(manifest.get("stems", []))
     sample_rate = int(manifest["sample_rate"])
     bpm = float(manifest.get("config", {}).get("bpm", 120.0))
@@ -159,7 +161,8 @@ def main() -> None:
         source_root = project_dir.resolve()
         output_root = args.output.expanduser().resolve()
         if output_root == source_root or source_root in output_root.parents:
-            raise SystemExit("Output must be outside the source project directory.")
+            raise SystemExit(
+                "Output must be outside the source project directory.")
 
     if args.audition_matrix and args.routing is not None:
         raise SystemExit(
@@ -183,9 +186,11 @@ def main() -> None:
                     raise SystemExit("--routing is required with --validate")
                 routing_path = args.output / "fx_routing.json"
                 save_fx_routing(
-                    routing_path, role_aware_fx_routing(names), names, sample_rate
+                    routing_path, role_aware_fx_routing(
+                        names), names, sample_rate
                 )
-            routings = {"custom": load_fx_routing(routing_path, names, sample_rate)}
+            routings = {"custom": load_fx_routing(
+                routing_path, names, sample_rate)}
     except SystemExit:
         raise
     except Exception as exc:

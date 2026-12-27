@@ -245,7 +245,8 @@ class AutomationCurvePreview(QWidget):
         bounds = self.rect().adjusted(8, 8, -8, -8)
         if bounds.height() <= 0:
             return
-        position = (bounds.bottom() - float(event.position().y())) / bounds.height()
+        position = (bounds.bottom() - float(event.position().y())
+                    ) / bounds.height()
         values = list(self._values)
         values[self._drag_index] = float(np.clip(position, 0.0, 1.0))
         self._values = tuple(values)
@@ -331,8 +332,10 @@ class ScoreAutomationEditor(QGroupBox):
         form.addRow("LFO waveform", self.lfo_waveform)
 
         self.source_values = QLineEdit("0.0, 1.0, 0.0")
-        self.source_values.setPlaceholderText("Comma-separated values from 0 to 1")
-        self.source_values.textChanged.connect(self._draft_source_preview_changed)
+        self.source_values.setPlaceholderText(
+            "Comma-separated values from 0 to 1")
+        self.source_values.textChanged.connect(
+            self._draft_source_preview_changed)
         form.addRow("Curve / step values", self.source_values)
 
         self.random_step_size = self._number(0.001, 1.0, 0.12, 3)
@@ -453,7 +456,8 @@ class ScoreAutomationEditor(QGroupBox):
     def _source_kind_changed(self, *_args: Any) -> None:
         kind = str(self.source_kind.currentData())
         self.lfo_waveform.setEnabled(kind == "lfo")
-        self.source_values.setEnabled(kind in {"envelope", "stepped", "phrase_curve"})
+        self.source_values.setEnabled(
+            kind in {"envelope", "stepped", "phrase_curve"})
         self.random_step_size.setEnabled(kind == "random_walk")
         self.random_initial.setEnabled(kind == "random_walk")
         if kind not in {"envelope", "stepped", "phrase_curve"}:
@@ -509,7 +513,8 @@ class ScoreAutomationEditor(QGroupBox):
                     )
                 )
             for target_id in automation_targets(stems):
-                self.target.addItem(self._fx_target_label(target_id), target_id)
+                self.target.addItem(
+                    self._fx_target_label(target_id), target_id)
                 self._target_ranges[target_id] = (0.0, 1.0)
         restored = self.target.findData(selected)
         self.target.setCurrentIndex(restored if restored >= 0 else 0)
@@ -517,13 +522,15 @@ class ScoreAutomationEditor(QGroupBox):
         self._target_changed()
 
     def _source_values(self) -> list[float]:
-        tokens = [part.strip() for part in self.source_values.text().split(",")]
+        tokens = [part.strip()
+                  for part in self.source_values.text().split(",")]
         if len(tokens) < 2 or any(not token for token in tokens):
             raise ValueError("enter at least two comma-separated curve values")
         try:
             values = [float(token) for token in tokens]
         except ValueError as exc:
-            raise ValueError("curve values must be numbers between 0 and 1") from exc
+            raise ValueError(
+                "curve values must be numbers between 0 and 1") from exc
         if any(not math.isfinite(value) or not 0.0 <= value <= 1.0 for value in values):
             raise ValueError("curve values must be finite and between 0 and 1")
         return values
@@ -585,8 +592,10 @@ class ScoreAutomationEditor(QGroupBox):
         self._score = score
         self._populate_targets(score)
         self._refresh_scope_ids()
-        self._sources = list(score.automation_sources) if score is not None else []
-        self._modulations = list(score.modulations) if score is not None else []
+        self._sources = list(
+            score.automation_sources) if score is not None else []
+        self._modulations = list(
+            score.modulations) if score is not None else []
         self._undo_stack.clear()
         existing_indices = [
             int(source.source_id.rsplit("-", 1)[-1])
@@ -594,7 +603,8 @@ class ScoreAutomationEditor(QGroupBox):
             if source.source_id.startswith("m18-control-")
             and source.source_id.rsplit("-", 1)[-1].isdigit()
         ]
-        self._counter = max([self._counter, *existing_indices], default=self._counter)
+        self._counter = max(
+            [self._counter, *existing_indices], default=self._counter)
         self._refresh_control_list()
         self.apply_button.setEnabled(score is not None)
         self.status.setText(
@@ -626,9 +636,11 @@ class ScoreAutomationEditor(QGroupBox):
         self.controls.blockSignals(True)
         self.controls.clear()
         for source in self._sources:
-            self.controls.addItem(self._source_label(source, self._modulations))
+            self.controls.addItem(
+                self._source_label(source, self._modulations))
         if self._sources:
-            self.controls.setCurrentRow(max(0, min(previous, len(self._sources) - 1)))
+            self.controls.setCurrentRow(
+                max(0, min(previous, len(self._sources) - 1)))
         self.controls.blockSignals(False)
         self._select_control(self.controls.currentRow())
         self.undo_button.setEnabled(bool(self._undo_stack))
@@ -795,7 +807,8 @@ class ScoreAutomationEditor(QGroupBox):
     def updated_score(self, score: Score | None = None) -> Score:
         base = score or self._score
         if base is None:
-            raise ValueError("generate a project before applying score automation")
+            raise ValueError(
+                "generate a project before applying score automation")
         return replace(
             base,
             automation_sources=tuple(self._sources),
@@ -855,7 +868,8 @@ class ScoreAutomationEditor(QGroupBox):
         scope = str(self.scope.currentData())
         scope_id = self.scope_id.currentText().strip() or None
         if scope != "global" and not scope_id:
-            self.status.setText(f"Enter a {scope} ID before adding this control.")
+            self.status.setText(
+                f"Enter a {scope} ID before adding this control.")
             return
         if self.end_beat.value() <= self.start_beat.value():
             self.status.setText("End beat must be later than start beat.")
@@ -929,7 +943,8 @@ class ScoreAutomationEditor(QGroupBox):
         )
         if waveform_index >= 0:
             self.lfo_waveform.setCurrentIndex(waveform_index)
-        self.random_step_size.setValue(float(parameters.get("step_size", 0.12)))
+        self.random_step_size.setValue(
+            float(parameters.get("step_size", 0.12)))
         self.random_initial.setValue(float(parameters.get("initial", 0.5)))
         if source.kind == "envelope":
             values = [
@@ -939,9 +954,11 @@ class ScoreAutomationEditor(QGroupBox):
                 )
             ]
         else:
-            values = [float(value) for value in parameters.get("values", [0.0, 1.0])]
+            values = [float(value)
+                      for value in parameters.get("values", [0.0, 1.0])]
         self.source_values.blockSignals(True)
-        self.source_values.setText(", ".join(f"{value:.4f}" for value in values))
+        self.source_values.setText(
+            ", ".join(f"{value:.4f}" for value in values))
         self.source_values.blockSignals(False)
         self._source_kind_changed()
         modulation = next(
@@ -949,13 +966,15 @@ class ScoreAutomationEditor(QGroupBox):
             None,
         )
         if modulation is not None:
-            target_index = self.target.findData(modulation.destination_target_id)
+            target_index = self.target.findData(
+                modulation.destination_target_id)
             if target_index >= 0:
                 self.target.setCurrentIndex(target_index)
             scope_index = self.scope.findData(modulation.scope)
             if scope_index >= 0:
                 self.scope.setEnabled(
-                    not modulation.destination_target_id.startswith(("stem.", "bus."))
+                    not modulation.destination_target_id.startswith(
+                        ("stem.", "bus."))
                 )
                 self.scope.setCurrentIndex(scope_index)
             self.scope_id.setCurrentText(modulation.scope_id or "")

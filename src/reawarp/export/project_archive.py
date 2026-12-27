@@ -72,7 +72,8 @@ def export_project_archive(
         if value.ndim not in {1, 2} or (
             value.ndim == 2 and value.shape[1] not in {1, 2}
         ):
-            raise ValueError(f"project stem {name!r} must be mono or stereo audio")
+            raise ValueError(
+                f"project stem {name!r} must be mono or stereo audio")
         channel_counts.add(1 if value.ndim == 1 else value.shape[1])
     if len(channel_counts) != 1:
         raise ValueError("project stems must use a consistent channel count")
@@ -84,15 +85,18 @@ def export_project_archive(
             raise ValueError(f"unsupported FX return name: {bus!r}")
         snapshot = _audio_snapshot(audio, f"{bus} return")
         if snapshot.shape[1] != next(iter(channel_counts)):
-            raise ValueError(f"{bus} return channel count must match project stems")
+            raise ValueError(
+                f"{bus} return channel count must match project stems")
         return_snapshots[bus] = snapshot
 
     try:
         mix_record = json.loads(
-            json.dumps(dict(mix_data or {}), ensure_ascii=False, allow_nan=False)
+            json.dumps(dict(mix_data or {}),
+                       ensure_ascii=False, allow_nan=False)
         )
     except (TypeError, ValueError) as exc:
-        raise ValueError("mix_data must be finite JSON-compatible data") from exc
+        raise ValueError(
+            "mix_data must be finite JSON-compatible data") from exc
 
     _check_cancelled(cancel_event, "project export")
     output = project.export(
@@ -114,12 +118,14 @@ def export_project_archive(
     for bus, audio in return_snapshots.items():
         _check_cancelled(cancel_event, "project export")
         write_wav(
-            output / "returns" / f"{bus}.wav", audio, project.sample_rate, bit_depth
+            output / "returns" /
+            f"{bus}.wav", audio, project.sample_rate, bit_depth
         )
     _check_cancelled(cancel_event, "project export")
     temporary = output / "mix.json.tmp"
     temporary.write_text(
-        json.dumps(mix_record, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
+        json.dumps(mix_record, indent=2, ensure_ascii=False,
+                   allow_nan=False) + "\n",
         encoding="utf-8",
     )
     temporary.replace(output / "mix.json")
@@ -194,7 +200,8 @@ def export_project_package(
         raise ValueError("invalid FX render status")
     destination = Path(directory).expanduser()
     if not destination.name or destination.name in {".", ".."}:
-        raise ValueError("delivery directory must have a valid final folder name")
+        raise ValueError(
+            "delivery directory must have a valid final folder name")
     parent = destination.parent
     parent.mkdir(parents=True, exist_ok=True)
     if destination.exists():
@@ -220,7 +227,8 @@ def export_project_package(
             raise ValueError(f"invalid project stem name: {name!r}")
         snapshot = _audio_snapshot(audio, f"stem {name}")
         if len(snapshot) != project.frame_count:
-            raise ValueError(f"stem {name!r} must align to the project frame count")
+            raise ValueError(
+                f"stem {name!r} must align to the project frame count")
         channel_counts.add(int(snapshot.shape[1]))
         stem_snapshots[name] = snapshot
     if len(channel_counts) != 1:
@@ -235,14 +243,16 @@ def export_project_package(
         staging = Path(temporary) / destination.name
         staging.mkdir(parents=True)
         _check_cancelled(cancel_event, "delivery export")
-        write_wav(staging / "master.wav", master, project.sample_rate, bit_depth)
+        write_wav(staging / "master.wav", master,
+                  project.sample_rate, bit_depth)
 
         stems_directory = staging / "stems"
         stems_directory.mkdir()
         for name, audio in stem_snapshots.items():
             _check_cancelled(cancel_event, "delivery export")
             write_wav(
-                stems_directory / f"{name}.wav", audio, project.sample_rate, bit_depth
+                stems_directory /
+                f"{name}.wav", audio, project.sample_rate, bit_depth
             )
 
         if include_midi:
@@ -277,14 +287,17 @@ def export_project_package(
                     modulations=(),
                 )
                 slug = (
-                    re.sub(r"[^A-Za-z0-9_-]+", "_", str(voice_id)).strip("_") or "voice"
+                    re.sub(r"[^A-Za-z0-9_-]+", "_",
+                           str(voice_id)).strip("_") or "voice"
                 )
-                digest = hashlib.sha256(str(voice_id).encode("utf-8")).hexdigest()[:8]
+                digest = hashlib.sha256(
+                    str(voice_id).encode("utf-8")).hexdigest()[:8]
                 voice_path = voice_root / f"{slug[:48]}-{digest}.mid"
                 voice_score.export_midi(voice_path)
 
         _check_cancelled(cancel_event, "delivery export")
-        title = str(getattr(score, "title", "") or "Untitled Reawarp composition")
+        title = str(getattr(score, "title", "")
+                    or "Untitled Reawarp composition")
         config = project.config
         if fx_render_status == "rendered":
             fx_description = "The master includes the completed routed FX render and current mixer settings."

@@ -22,8 +22,10 @@ def build_parser() -> argparse.ArgumentParser:
         prog="reawarp-fx",
         description="Render an ordered, non-destructive offline audio effect chain.",
     )
-    parser.add_argument("input", nargs="?", type=Path, help="source audio file")
-    parser.add_argument("output", nargs="?", type=Path, help="destination WAV file")
+    parser.add_argument("input", nargs="?", type=Path,
+                        help="source audio file")
+    parser.add_argument("output", nargs="?", type=Path,
+                        help="destination WAV file")
     parser.add_argument(
         "--preset",
         choices=tuple(FX_PRESETS),
@@ -40,7 +42,8 @@ def build_parser() -> argparse.ArgumentParser:
         type=Path,
         help="validate a chain file and exit without requiring Pyo or an audio file",
     )
-    parser.add_argument("--wet", type=float, default=None, help="global wet mix (0–1)")
+    parser.add_argument("--wet", type=float, default=None,
+                        help="global wet mix (0–1)")
     parser.add_argument(
         "--tail",
         type=float,
@@ -94,7 +97,8 @@ def main() -> None:
     source_path = args.input.expanduser().resolve()
     if not source_path.is_file():
         raise SystemExit(f"Input file does not exist: {source_path}")
-    audio, sample_rate = sf.read(str(source_path), dtype="float32", always_2d=True)
+    audio, sample_rate = sf.read(
+        str(source_path), dtype="float32", always_2d=True)
     if audio.shape[1] not in (1, 2):
         raise SystemExit("Only mono and stereo files are supported.")
 
@@ -105,7 +109,8 @@ def main() -> None:
     chain_name = preset
     if args.chain_json is not None:
         try:
-            chain = load_fx_chain(args.chain_json, sample_rate=int(sample_rate))
+            chain = load_fx_chain(
+                args.chain_json, sample_rate=int(sample_rate))
         except Exception as exc:
             raise SystemExit(f"Invalid FX chain: {exc}") from exc
         stages = chain["stages"]
@@ -128,7 +133,8 @@ def main() -> None:
     except Exception as exc:
         raise SystemExit(f"FX render failed: {exc}") from exc
 
-    destination = write_wav(args.output, processed, int(sample_rate), bit_depth=24)
+    destination = write_wav(args.output, processed,
+                            int(sample_rate), bit_depth=24)
     print(
         f"FX render complete: {len(processed) / float(sample_rate):.3f}s "
         f"at {sample_rate} Hz · {chain_name} · "

@@ -100,7 +100,8 @@ def _chain_record(record: Mapping[str, Any], sample_rate: int) -> dict[str, Any]
         preset = str(record.get("preset", "restrained_space"))
         if preset not in FX_PRESETS:
             raise ValueError(f"Unknown FX preset: {preset}")
-        stages = normalise_fx_stages(FX_PRESETS[preset], sample_rate=sample_rate)
+        stages = normalise_fx_stages(
+            FX_PRESETS[preset], sample_rate=sample_rate)
         return {
             "kind": "preset",
             "preset": preset,
@@ -109,7 +110,8 @@ def _chain_record(record: Mapping[str, Any], sample_rate: int) -> dict[str, Any]
             "tail_seconds": tail,
         }
     if kind == "stages":
-        stages = normalise_fx_stages(record.get("stages", []), sample_rate=sample_rate)
+        stages = normalise_fx_stages(record.get(
+            "stages", []), sample_rate=sample_rate)
         return {"kind": "stages", "stages": stages, "wet": wet, "tail_seconds": tail}
     if kind == "bypass":
         return _bypass_insert()
@@ -341,7 +343,8 @@ def build_role_audition_matrix(stem_names: Sequence[str]) -> dict[str, dict[str,
             if send is None:
                 route["stems"][stem]["sends"] = {"space": 0.0, "echo": 0.0}
             else:
-                route["stems"][stem]["sends"] = {"space": send[0], "echo": send[1]}
+                route["stems"][stem]["sends"] = {
+                    "space": send[0], "echo": send[1]}
         route["buses"]["space"]["wet"] = spec["space_wet"]
         route["buses"]["echo"]["wet"] = spec["echo_wet"]
         result[name] = route
@@ -372,7 +375,8 @@ def build_fx_variation_routings(
     tempo = _finite(bpm, "bpm", 1.0, 1000.0)
     names = tuple(str(name) for name in stem_names)
     base = normalise_fx_routing(
-        base_routing if base_routing is not None else role_aware_fx_routing(names),
+        base_routing if base_routing is not None else role_aware_fx_routing(
+            names),
         names,
         int(sample_rate),
     )
@@ -385,7 +389,8 @@ def build_fx_variation_routings(
         default=str,
         allow_nan=False,
     )
-    root_digest = hashlib.blake2b(context_json.encode("utf-8"), digest_size=16).digest()
+    root_digest = hashlib.blake2b(
+        context_json.encode("utf-8"), digest_size=16).digest()
     root_seed = int.from_bytes(root_digest[:8], "little", signed=False)
 
     profiles = (
@@ -456,7 +461,8 @@ def build_fx_variation_routings(
                         "preset": preset,
                         "wet": float(
                             np.clip(
-                                (0.055 if role in {"snare", "hats", "break"} else 0.075)
+                                (0.055 if role in {
+                                 "snare", "hats", "break"} else 0.075)
                                 * wet_scale,
                                 0.025,
                                 0.16,
@@ -494,7 +500,8 @@ def build_fx_variation_routings(
                         "preset": preset,
                         "wet": float(
                             np.clip(
-                                (0.085 if role in {"melody", "texture"} else 0.06)
+                                (0.085 if role in {
+                                 "melody", "texture"} else 0.06)
                                 * wet_scale,
                                 0.025,
                                 0.18,
@@ -539,7 +546,8 @@ def build_fx_variation_routings(
                     np.clip(route["sends"]["space"] * 0.75, 0.0, 0.12)
                 )
                 route["sends"]["echo"] = float(
-                    np.clip(route["sends"]["echo"] * echo_scale + 0.015, 0.0, 0.13)
+                    np.clip(route["sends"]["echo"] *
+                            echo_scale + 0.015, 0.0, 0.13)
                 )
             elif profile_name == "rhythmic_echo":
                 preset_by_role = {
@@ -567,7 +575,8 @@ def build_fx_variation_routings(
                     np.clip(route["sends"]["space"] * 0.8, 0.0, 0.12)
                 )
                 route["sends"]["echo"] = float(
-                    np.clip(route["sends"]["echo"] * echo_scale + 0.025, 0.0, 0.16)
+                    np.clip(route["sends"]["echo"] *
+                            echo_scale + 0.025, 0.0, 0.16)
                 )
             elif profile_name == "soft_contrast":
                 if role in {"snare", "hats", "break", "melody", "texture"}:
@@ -575,7 +584,8 @@ def build_fx_variation_routings(
                     if insert["kind"] != "bypass":
                         insert["wet"] = float(
                             np.clip(
-                                float(insert.get("wet", 0.0)) * 0.62 * wet_scale,
+                                float(insert.get("wet", 0.0)) *
+                                0.62 * wet_scale,
                                 0.0,
                                 0.12,
                             )
@@ -637,7 +647,8 @@ def build_fx_variation_routings(
                 {
                     "chain": "tape_echo",
                     "wet": float(
-                        np.random.default_rng(root_seed + index).uniform(0.07, 0.12)
+                        np.random.default_rng(
+                            root_seed + index).uniform(0.07, 0.12)
                     ),
                     "tail_seconds": 1.7,
                     "delay_sync": "1/8" if tempo >= 95.0 else "1/4",
@@ -648,7 +659,8 @@ def build_fx_variation_routings(
                 {
                     "chain": "tape_echo",
                     "wet": float(
-                        np.random.default_rng(root_seed + index).uniform(0.04, 0.09)
+                        np.random.default_rng(
+                            root_seed + index).uniform(0.04, 0.09)
                     ),
                     "tail_seconds": 1.0,
                     "delay_sync": "1/16" if tempo >= 120.0 else "1/8",
@@ -664,10 +676,12 @@ def build_fx_variation_routings(
             )
             routing["buses"]["echo"]["wet"] = 0.02
         elif profile_name == "soft_contrast":
-            routing["buses"]["space"].update({"wet": 0.11, "tail_seconds": 1.2})
+            routing["buses"]["space"].update(
+                {"wet": 0.11, "tail_seconds": 1.2})
             routing["buses"]["echo"]["wet"] = 0.0
         else:
-            routing["buses"]["space"].update({"wet": 0.17, "tail_seconds": 2.2})
+            routing["buses"]["space"].update(
+                {"wet": 0.17, "tail_seconds": 2.2})
             routing["buses"]["echo"]["wet"] = 0.045
 
         normalized = normalise_fx_routing(routing, names, int(sample_rate))
@@ -713,7 +727,8 @@ def normalise_fx_routing(
         raise ValueError(f"unsupported routing_mode: {mode}")
     # v1/v2 are historical authored sessions: keep their manual values.
     if (
-        version in {LEGACY_FX_ROUTING_SCHEMA_VERSION, EARLIER_FX_ROUTING_SCHEMA_VERSION}
+        version in {LEGACY_FX_ROUTING_SCHEMA_VERSION,
+                    EARLIER_FX_ROUTING_SCHEMA_VERSION}
         and mode == "manual"
     ):
         defaults = default_fx_routing(stem_names)
@@ -780,7 +795,8 @@ def normalise_fx_routing(
             "role": profile["role"],
             "insert": _chain_record(insert, sample_rate),
             "sends": {
-                bus: _finite(sends.get(bus, 0.0), f"{name}.{bus} send", 0.0, 1.0)
+                bus: _finite(sends.get(bus, 0.0),
+                             f"{name}.{bus} send", 0.0, 1.0)
                 for bus in FX_BUSES
             },
             "send_taps": normalized_taps,
@@ -793,7 +809,8 @@ def normalise_fx_routing(
     unknown_bus_names = set(source_buses) - set(FX_BUSES)
     if unknown_bus_names:
         raise ValueError(
-            "unknown FX bus(es): " + ", ".join(sorted(map(str, unknown_bus_names)))
+            "unknown FX bus(es): " +
+            ", ".join(sorted(map(str, unknown_bus_names)))
         )
     sidechains = normalise_sidechain_routes(
         payload.get("sidechains", ()), stem_names, int(sample_rate)
@@ -805,7 +822,8 @@ def normalise_fx_routing(
             raise ValueError(f"bus {bus!r} must be an object")
         preset = str(raw.get("chain", defaults["buses"][bus]["chain"]))
         wet = _finite(
-            raw.get("wet", defaults["buses"][bus]["wet"]), f"{bus}.wet", 0.0, 1.0
+            raw.get("wet", defaults["buses"][bus]
+                    ["wet"]), f"{bus}.wet", 0.0, 1.0
         )
         tail = _finite(
             raw.get("tail_seconds", defaults["buses"][bus]["tail_seconds"]),
@@ -828,7 +846,8 @@ def normalise_fx_routing(
         if division != "off" and not any(
             stage.get("type") == "delay" for stage in FX_PRESETS[preset]
         ):
-            raise ValueError(f"Bus preset {preset!r} has no delay stage to synchronise")
+            raise ValueError(
+                f"Bus preset {preset!r} has no delay stage to synchronise")
         buses[bus] = {
             "chain": preset,
             "wet": wet,
@@ -961,7 +980,8 @@ def _tempo_stages(
             (stage for stage in stages if stage.get("type") == "delay"), None
         )
         if delay_stage is None:
-            raise ValueError(f"Bus preset {preset!r} has no delay stage to synchronise")
+            raise ValueError(
+                f"Bus preset {preset!r} has no delay stage to synchronise")
         delay_stage["delay_seconds"] = delay_seconds
     return normalise_fx_stages(stages, sample_rate=sample_rate)
 
@@ -983,7 +1003,8 @@ def measure_signal(audio: np.ndarray, *, sample_rate: int) -> dict[str, Any]:
     if value.ndim == 1:
         value = value[:, None]
     if value.ndim != 2 or not np.isfinite(value).all():
-        raise ValueError("meter input must be a finite mono or multichannel array")
+        raise ValueError(
+            "meter input must be a finite mono or multichannel array")
     peak = float(np.max(np.abs(value))) if value.size else 0.0
     rms = float(np.sqrt(np.mean(np.square(value)))) if value.size else 0.0
     floor = 1e-12
@@ -1118,7 +1139,8 @@ def render_fx_routing(
         raise ValueError("dry stems must be mono or stereo")
     frames = len(first_stereo)
     config = normalise_fx_routing(
-        routing if routing is not None else routing_defaults_for_project(names),
+        routing if routing is not None else routing_defaults_for_project(
+            names),
         names,
         int(sample_rate),
     )
@@ -1134,18 +1156,21 @@ def render_fx_routing(
         route = config["stems"][name]
         controls_for_stem = mix.get(name, {})
         gain = _finite(
-            controls_for_stem.get("gain", 10.0 ** (float(route["gain_db"]) / 20.0)),
+            controls_for_stem.get(
+                "gain", 10.0 ** (float(route["gain_db"]) / 20.0)),
             f"{name} mixer gain",
             0.0,
             4.0,
         )
         pan = _finite(
-            controls_for_stem.get("pan", route["pan"]), f"{name} mixer pan", -1.0, 1.0
+            controls_for_stem.get(
+                "pan", route["pan"]), f"{name} mixer pan", -1.0, 1.0
         )
         muted = bool(controls_for_stem.get("mute", route["mute"]))
         solo = bool(controls_for_stem.get("solo", route["solo"]))
         solo_active = solo_active or solo
-        effective[name] = {"gain": gain, "pan": pan, "mute": muted, "solo": solo}
+        effective[name] = {"gain": gain,
+                           "pan": pan, "mute": muted, "solo": solo}
     audible = {
         name
         for name, values in effective.items()
@@ -1174,7 +1199,8 @@ def render_fx_routing(
             continue
         try:
             gain_curve, summary = render_sidechain_gain_envelope(
-                np.asarray(dry_stems[sidechain["source_stem"]], dtype=np.float32),
+                np.asarray(
+                    dry_stems[sidechain["source_stem"]], dtype=np.float32),
                 frames,
                 int(sample_rate),
                 sidechain,
@@ -1196,7 +1222,8 @@ def render_fx_routing(
     active_stems_by_bus: dict[str, list[str]] = {bus: [] for bus in FX_BUSES}
     outputs: dict[str, np.ndarray] = {}
     inserts: dict[str, np.ndarray] = {}
-    sends_audio: dict[str, dict[str, np.ndarray]] = {name: {} for name in names}
+    sends_audio: dict[str, dict[str, np.ndarray]] = {
+        name: {} for name in names}
     direct_audio: dict[str, np.ndarray] = {}
     tails: dict[str, dict[str, Any]] = {}
     meter_direct: dict[str, Any] = {}
@@ -1253,7 +1280,8 @@ def render_fx_routing(
                     default=float(insert["wet"]),
                 )
             else:
-                insert_level = np.full(frames, float(insert["wet"]), dtype=np.float32)
+                insert_level = np.full(frames, float(
+                    insert["wet"]), dtype=np.float32)
         else:
             processed_full = dry.copy()
             insert_level = np.zeros(frames, dtype=np.float32)
@@ -1296,7 +1324,8 @@ def render_fx_routing(
             / float(sample_rate),
         }
         meter_direct[name] = measure_signal(dry, sample_rate=int(sample_rate))
-        meter_insert[name] = measure_signal(post_insert, sample_rate=int(sample_rate))
+        meter_insert[name] = measure_signal(
+            post_insert, sample_rate=int(sample_rate))
 
         for bus, static_amount in route["sends"].items():
             _check_cancel(cancel_event)
@@ -1444,7 +1473,8 @@ def render_fx_routing(
         returns[bus] = np.ascontiguousarray(
             processed * wet_envelope[:, None], dtype=np.float32
         )
-        meter_returns[bus] = measure_signal(returns[bus], sample_rate=int(sample_rate))
+        meter_returns[bus] = measure_signal(
+            returns[bus], sample_rate=int(sample_rate))
 
     meter_master_input = {}
     for name in names:
@@ -1475,7 +1505,8 @@ def render_fx_routing(
         "rendered_returns": list(returns),
         "active_send_stems_by_bus": active_stems_by_bus,
         "automation_lanes": (
-            list(controls.target_ids) if controls is not None else list(lanes["lanes"])
+            list(controls.target_ids) if controls is not None else list(
+                lanes["lanes"])
         ),
         "automation_source": (
             "score-control-bus" if controls is not None else "legacy-json"

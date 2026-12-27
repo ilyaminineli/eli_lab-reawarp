@@ -17,7 +17,8 @@ def export_main() -> None:
     parser.add_argument(
         "-o", "--output", type=Path, required=True, help="output .mid file"
     )
-    parser.add_argument("--ppq", type=int, help="override MIDI ticks per quarter note")
+    parser.add_argument("--ppq", type=int,
+                        help="override MIDI ticks per quarter note")
     parser.add_argument(
         "--tempo-ramp-resolution",
         default="1/4",

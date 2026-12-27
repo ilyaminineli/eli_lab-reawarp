@@ -114,7 +114,8 @@ class AttentionMapPage(QWidget):
         form.addRow("Semantic orchestral role", self.attention_role)
 
         self.handoff_id = QLineEdit()
-        self.handoff_id.setPlaceholderText("Shared ID on both sides of a hand-off")
+        self.handoff_id.setPlaceholderText(
+            "Shared ID on both sides of a hand-off")
         form.addRow("Atomic hand-off ID", self.handoff_id)
         self.intentional_overlap_id = QLineEdit()
         self.intentional_overlap_id.setPlaceholderText(
@@ -133,7 +134,8 @@ class AttentionMapPage(QWidget):
         form.addRow("Register / pitch coordinates", register_row)
 
         self.spectral_band = QLineEdit()
-        self.spectral_band.setPlaceholderText("sub-low, low-mid, mid, high, broadband…")
+        self.spectral_band.setPlaceholderText(
+            "sub-low, low-mid, mid, high, broadband…")
         form.addRow("Spectral zone", self.spectral_band)
 
         self.onset_density = QLineEdit()
@@ -143,7 +145,8 @@ class AttentionMapPage(QWidget):
         self.sustain = QLineEdit()
         self.sustain.setPlaceholderText("0–1 occupancy proxy")
         self.spatial_position = QLineEdit()
-        self.spatial_position.setPlaceholderText("-1 left · 0 centre · +1 right")
+        self.spatial_position.setPlaceholderText(
+            "-1 left · 0 centre · +1 right")
         self.prominence = QLineEdit()
         self.prominence.setPlaceholderText("0–1 intended prominence")
         self.register_shift = QLineEdit("0")
@@ -315,7 +318,8 @@ class AttentionMapPage(QWidget):
             if getattr(event, "kind", None) not in {"marker", "control"}
         }
         roles.update(span.role for span in self._plan.attention)
-        roles.update(str(name) for name in score.metadata.get("render_stems", ()))
+        roles.update(str(name)
+                     for name in score.metadata.get("render_stems", ()))
         current_role = self.role.currentText()
         self.role.blockSignals(True)
         self.role.clear()
@@ -392,9 +396,11 @@ class AttentionMapPage(QWidget):
         self.register_high.setText(self._format_optional(span.register_high))
         self.spectral_band.setText(span.spectral_band or "")
         self.onset_density.setText(self._format_optional(span.onset_density))
-        self.transient_strength.setText(self._format_optional(span.transient_strength))
+        self.transient_strength.setText(
+            self._format_optional(span.transient_strength))
         self.sustain.setText(self._format_optional(span.sustain))
-        self.spatial_position.setText(self._format_optional(span.spatial_position))
+        self.spatial_position.setText(
+            self._format_optional(span.spatial_position))
         self.prominence.setText(self._format_optional(span.prominence))
         self._refresh_controls()
 
@@ -402,7 +408,8 @@ class AttentionMapPage(QWidget):
         self, item: QListWidgetItem | None, _previous: QListWidgetItem | None
     ) -> None:
         self._selected_span_index = (
-            int(item.data(Qt.ItemDataRole.UserRole)) if item is not None else None
+            int(item.data(Qt.ItemDataRole.UserRole)
+                ) if item is not None else None
         )
         self._load_selected_span()
 
@@ -439,7 +446,8 @@ class AttentionMapPage(QWidget):
                 end_beats=as_fraction(self.end_beats.text().strip()),
                 depth=str(self.depth.currentData()),
                 handoff_id=self.handoff_id.text().strip() or None,
-                register_low=self._optional_number(self.register_low, "register low"),
+                register_low=self._optional_number(
+                    self.register_low, "register low"),
                 register_high=self._optional_number(
                     self.register_high, "register high"
                 ),
@@ -455,7 +463,8 @@ class AttentionMapPage(QWidget):
                 spatial_position=self._optional_number(
                     self.spatial_position, "spatial position"
                 ),
-                prominence=self._optional_number(self.prominence, "prominence"),
+                prominence=self._optional_number(
+                    self.prominence, "prominence"),
                 intentional_overlap_id=self.intentional_overlap_id.text().strip()
                 or None,
             )
@@ -563,7 +572,8 @@ class AttentionMapPage(QWidget):
 
     def _estimate_descriptors(self) -> None:
         if self._score is None:
-            self.span_status.setText("Load a Score before estimating descriptors.")
+            self.span_status.setText(
+                "Load a Score before estimating descriptors.")
             return
         spans = estimate_attention_descriptors(
             self._score.events, self._plan.attention, fill_missing=True
@@ -621,7 +631,8 @@ class AttentionMapPage(QWidget):
         _previous: QListWidgetItem | None,
     ) -> None:
         warning_id = (
-            str(item.data(Qt.ItemDataRole.UserRole)) if item is not None else None
+            str(item.data(Qt.ItemDataRole.UserRole)
+                ) if item is not None else None
         )
         review = self._reviews.get(warning_id or "", {})
         state = str(review.get("disposition", "unresolved"))

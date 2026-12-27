@@ -170,4 +170,23 @@ __all__ = [
     "percussion_to_score_events",
     "score_from_planner_events",
     "score_to_legacy_grid_events",
+    "HIRO_INTERCHANGE_FORMAT",
+    "HIRO_INTERCHANGE_SCHEMA_VERSION",
+    "is_vocal_event",
+    "load_hiro_interchange",
+    "score_from_hiro_interchange",
+    "vocal_events",
+    "vocal_sections",
+    "vocal_voice_ids",
 ]
+
+from reawarp.score.hiro import (
+    HIRO_INTERCHANGE_FORMAT,
+    HIRO_INTERCHANGE_SCHEMA_VERSION,
+    is_vocal_event,
+    load_hiro_interchange,
+    score_from_hiro_interchange,
+    vocal_events,
+    vocal_sections,
+    vocal_voice_ids,
+)

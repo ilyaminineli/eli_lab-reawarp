@@ -25,14 +25,15 @@ def primes(count: int) -> list[int]:
     if count == 0:
         return []
     limit = max(
-        16, int(count * (math.log(count + 1) + math.log(math.log(count + 2)))) + 16
+        16, int(count * (math.log(count + 1) +
+                math.log(math.log(count + 2)))) + 16
     )
     while True:
         sieve = np.ones(limit + 1, dtype=bool)
         sieve[:2] = False
         for number in range(2, int(math.sqrt(limit)) + 1):
             if sieve[number]:
-                sieve[number * number :: number] = False
+                sieve[number * number:: number] = False
         result = np.flatnonzero(sieve).tolist()
         if len(result) >= count:
             return [int(value) for value in result[:count]]
@@ -73,7 +74,8 @@ def lissajous(
     if count == 0:
         empty = np.empty(0, dtype=np.float64)
         return empty, empty.copy()
-    t = np.linspace(0.0, 2.0 * math.pi, count, endpoint=False, dtype=np.float64)
+    t = np.linspace(0.0, 2.0 * math.pi, count,
+                    endpoint=False, dtype=np.float64)
     return np.sin(a * t + phase), np.sin(b * t)
 
 
@@ -104,6 +106,7 @@ def random_walk(
     result = np.empty(count, dtype=np.float64)
     value = float(np.clip(start, lower, upper))
     for index in range(count):
-        value = float(np.clip(value + rng.uniform(-step_size, step_size), lower, upper))
+        value = float(
+            np.clip(value + rng.uniform(-step_size, step_size), lower, upper))
         result[index] = value
     return result

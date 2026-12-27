@@ -67,25 +67,30 @@ class AutomationTarget:
             raise ValueError("automation target unit cannot be empty")
         if self.minimum is not None and self.maximum is not None:
             if self.minimum > self.maximum:
-                raise ValueError("automation target minimum cannot exceed maximum")
+                raise ValueError(
+                    "automation target minimum cannot exceed maximum")
         if not self.interpolation or any(
             item not in {"step", "linear", "smooth", "cubic", "exponential"}
             for item in self.interpolation
         ):
-            raise ValueError("automation target has unsupported interpolation modes")
+            raise ValueError(
+                "automation target has unsupported interpolation modes")
         if (
             not math.isfinite(float(self.smoothing_seconds))
             or self.smoothing_seconds < 0
         ):
-            raise ValueError("target smoothing_seconds must be finite and non-negative")
+            raise ValueError(
+                "target smoothing_seconds must be finite and non-negative")
         if not math.isfinite(float(self.hysteresis)) or self.hysteresis < 0:
-            raise ValueError("target hysteresis must be finite and non-negative")
+            raise ValueError(
+                "target hysteresis must be finite and non-negative")
         if self.update_clock not in {"sample", "control", "event"}:
             raise ValueError(
                 "automation update_clock must be sample, control, or event"
             )
         if not math.isfinite(float(self.control_rate_hz)) or self.control_rate_hz <= 0:
-            raise ValueError("automation control_rate_hz must be positive and finite")
+            raise ValueError(
+                "automation control_rate_hz must be positive and finite")
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -148,7 +153,8 @@ class AutomationTargetRegistry:
         if target is None:
             if allow_custom:
                 return None
-            raise ValueError(f"unregistered automation target: {lane.target_id}")
+            raise ValueError(
+                f"unregistered automation target: {lane.target_id}")
         if lane.unit.casefold() != target.unit.casefold():
             raise ValueError(
                 f"automation lane {lane.target_id!r} uses {lane.unit!r}; "
@@ -186,9 +192,11 @@ class AutomationTargetRegistry:
                     f"automation value for {lane.target_id!r} exceeds target maximum {target.maximum}"
                 )
             if target.value_type == "boolean" and point.value not in (0.0, 1.0):
-                raise ValueError(f"{lane.target_id!r} accepts only boolean values")
+                raise ValueError(
+                    f"{lane.target_id!r} accepts only boolean values")
             if target.value_type == "integer" and not float(point.value).is_integer():
-                raise ValueError(f"{lane.target_id!r} accepts only integer values")
+                raise ValueError(
+                    f"{lane.target_id!r} accepts only integer values")
         return target
 
     @property
@@ -368,9 +376,12 @@ DEFAULT_AUTOMATION_TARGETS = AutomationTargetRegistry(
             maximum=2.0,
             update_clock="event",
         ),
-        AutomationTarget("fx.insert.wet", "fx", "normalized", minimum=0.0, maximum=1.0),
-        AutomationTarget("fx.send.space", "fx", "normalized", minimum=0.0, maximum=1.0),
-        AutomationTarget("fx.send.echo", "fx", "normalized", minimum=0.0, maximum=1.0),
+        AutomationTarget("fx.insert.wet", "fx", "normalized",
+                         minimum=0.0, maximum=1.0),
+        AutomationTarget("fx.send.space", "fx", "normalized",
+                         minimum=0.0, maximum=1.0),
+        AutomationTarget("fx.send.echo", "fx", "normalized",
+                         minimum=0.0, maximum=1.0),
         AutomationTarget(
             "fx.return.space.wet", "fx", "normalized", minimum=0.0, maximum=1.0
         ),
@@ -469,10 +480,12 @@ class AutomationSource:
                     "LFO period, phase, centre, and depth must be finite; period > 0"
                 )
             if waveform not in {"sine", "triangle", "square", "saw"}:
-                raise ValueError("LFO waveform must be sine, triangle, square, or saw")
+                raise ValueError(
+                    "LFO waveform must be sine, triangle, square, or saw")
             positions = self._positions(count)
             for index, position in enumerate(positions):
-                cycles = float((position - self.start) / Fraction(str(period))) + phase
+                cycles = float((position - self.start) /
+                               Fraction(str(period))) + phase
                 phase_value = cycles % 1.0
                 if waveform == "triangle":
                     wave = 1.0 - 4.0 * abs(phase_value - 0.5)
@@ -488,22 +501,26 @@ class AutomationSource:
                     else None
                 )
                 points.append(
-                    AutomationPoint(position, center + depth * wave, segment_curve)
+                    AutomationPoint(position, center +
+                                    depth * wave, segment_curve)
                 )
 
         elif self.kind in {"envelope", "phrase_curve"}:
             if self.kind == "envelope":
-                shape = parameters.get("shape", [[0.0, 0.0], [0.15, 1.0], [1.0, 0.0]])
+                shape = parameters.get(
+                    "shape", [[0.0, 0.0], [0.15, 1.0], [1.0, 0.0]])
                 interpolation = str(parameters.get("curve", "smooth"))
             else:
                 values = parameters.get("values", [0.0, 0.7, 0.35, 1.0])
                 if not isinstance(values, list) or len(values) < 2:
-                    raise ValueError("phrase_curve requires at least two values")
+                    raise ValueError(
+                        "phrase_curve requires at least two values")
                 shape = [
                     [index / (len(values) - 1), value]
                     for index, value in enumerate(values)
                 ]
-                interpolation = str(parameters.get("curve", self.interpolation))
+                interpolation = str(parameters.get(
+                    "curve", self.interpolation))
             if not isinstance(shape, list) or len(shape) < 2:
                 raise ValueError(
                     f"{self.kind} requires at least two [position, value] points"
@@ -535,7 +552,8 @@ class AutomationSource:
             if normalized[0][0] != 0.0 or normalized[-1][0] != 1.0:
                 raise ValueError("source shape must begin at 0 and end at 1")
             if any(a[0] >= b[0] for a, b in zip(normalized, normalized[1:])):
-                raise ValueError("source shape positions must be strictly increasing")
+                raise ValueError(
+                    "source shape positions must be strictly increasing")
             for index, (at, value) in enumerate(normalized):
                 points.append(
                     AutomationPoint(
@@ -550,7 +568,8 @@ class AutomationSource:
             step_beats = as_fraction(str(parameters.get("step_beats", 1)))
             repeat = bool(parameters.get("repeat", True))
             if not isinstance(values, list) or not values:
-                raise ValueError("stepped source requires a non-empty values list")
+                raise ValueError(
+                    "stepped source requires a non-empty values list")
             if step_beats <= 0:
                 raise ValueError("stepped source step_beats must be positive")
             cursor = self.start
@@ -590,7 +609,8 @@ class AutomationSource:
                 )
             )
             seed = int.from_bytes(
-                hashlib.blake2b(seed_material, digest_size=8).digest(), "little"
+                hashlib.blake2b(
+                    seed_material, digest_size=8).digest(), "little"
             )
             rng = np.random.default_rng(seed)
             cursor = self.start
@@ -612,7 +632,8 @@ class AutomationSource:
                 points.append(AutomationPoint(cursor, value, "linear"))
                 index += 1
                 if index > 100_000:
-                    raise ValueError("random_walk source exceeds 100000 points")
+                    raise ValueError(
+                        "random_walk source exceeds 100000 points")
 
         clipped = tuple(
             AutomationPoint(
@@ -680,7 +701,8 @@ class AutomationModulation:
 
     def __post_init__(self) -> None:
         if not self.source_id.strip() or not self.destination_target_id.strip():
-            raise ValueError("modulation source and destination IDs cannot be empty")
+            raise ValueError(
+                "modulation source and destination IDs cannot be empty")
         if self.polarity not in {"unipolar", "bipolar"}:
             raise ValueError("modulation polarity must be unipolar or bipolar")
         if self.mode not in {"add", "multiply"}:
@@ -699,7 +721,8 @@ class AutomationModulation:
                 "modulation smoothing_seconds must be finite and non-negative"
             )
         if not math.isfinite(float(self.hysteresis)) or self.hysteresis < 0:
-            raise ValueError("modulation hysteresis must be finite and non-negative")
+            raise ValueError(
+                "modulation hysteresis must be finite and non-negative")
         if self.minimum is not None and not math.isfinite(float(self.minimum)):
             raise ValueError("modulation minimum must be finite")
         if self.maximum is not None and not math.isfinite(float(self.maximum)):
@@ -713,7 +736,8 @@ class AutomationModulation:
         ):
             raise ValueError("modulation minimum cannot exceed maximum")
         if self.scope not in {"global", "section", "role", "event"}:
-            raise ValueError("modulation scope must be global, section, role, or event")
+            raise ValueError(
+                "modulation scope must be global, section, role, or event")
         if self.scope == "global" and self.scope_id is not None:
             raise ValueError("global modulation cannot have a scope_id")
         if self.scope != "global" and not str(self.scope_id or "").strip():
@@ -747,13 +771,17 @@ class AutomationModulation:
             retrigger=str(data.get("retrigger", "free")),
             smoothing_seconds=float(data.get("smoothing_seconds", 0.0)),
             hysteresis=float(data.get("hysteresis", 0.0)),
-            minimum=None if data.get("minimum") is None else float(data["minimum"]),
-            maximum=None if data.get("maximum") is None else float(data["maximum"]),
+            minimum=None if data.get(
+                "minimum") is None else float(data["minimum"]),
+            maximum=None if data.get(
+                "maximum") is None else float(data["maximum"]),
             base_value=(
-                None if data.get("base_value") is None else float(data["base_value"])
+                None if data.get("base_value") is None else float(
+                    data["base_value"])
             ),
             scope=str(data.get("scope", "global")),
-            scope_id=None if data.get("scope_id") is None else str(data["scope_id"]),
+            scope_id=None if data.get(
+                "scope_id") is None else str(data["scope_id"]),
         )
 
 
@@ -789,7 +817,8 @@ class AutomationControlBus:
         event_contexts: Mapping[str, Mapping[str, Any]] | None = None,
     ) -> None:
         self.timeline = timeline
-        self.source_sample_rate = int(source_sample_rate or timeline.sample_rate)
+        self.source_sample_rate = int(
+            source_sample_rate or timeline.sample_rate)
         if self.source_sample_rate <= 0:
             raise ValueError("source_sample_rate must be positive")
         self.registry = registry
@@ -799,7 +828,8 @@ class AutomationControlBus:
             str(key): dict(value) for key, value in (event_contexts or {}).items()
         }
         source_items = tuple(sources)
-        source_lanes = {source.source_id: source.to_lane() for source in source_items}
+        source_lanes = {source.source_id: source.to_lane()
+                        for source in source_items}
         lane_items = tuple(lanes) + tuple(source_lanes.values())
         lane_keys: set[tuple[str, str, str | None]] = set()
         for lane in lane_items:
@@ -826,11 +856,13 @@ class AutomationControlBus:
         self._modulations: dict[str, list[AutomationModulation]] = {}
         for modulation in modulations:
             if modulation.source_id not in self._sources:
-                raise ValueError(f"unknown modulation source: {modulation.source_id}")
+                raise ValueError(
+                    f"unknown modulation source: {modulation.source_id}")
             destination = modulation.destination_target_id
             target = registry.resolve(destination)
             if target is None and not allow_custom_targets:
-                raise ValueError(f"unregistered modulation destination: {destination}")
+                raise ValueError(
+                    f"unregistered modulation destination: {destination}")
             self._targets.setdefault(destination, target)
             self._modulations.setdefault(destination, []).append(modulation)
 
@@ -915,11 +947,13 @@ class AutomationControlBus:
             if lane.scope == "global":
                 matches = True
             elif lane.scope == "section":
-                matches = section_id is not None and str(section_id) == lane.scope_id
+                matches = section_id is not None and str(
+                    section_id) == lane.scope_id
             elif lane.scope == "role":
                 matches = role_id is not None and str(role_id) == lane.scope_id
             else:
-                matches = event_id is not None and str(event_id) == lane.scope_id
+                matches = event_id is not None and str(
+                    event_id) == lane.scope_id
             if not matches:
                 continue
             position = self._lane_position(lane, frame)
@@ -950,7 +984,8 @@ class AutomationControlBus:
         if target_id not in self._lanes and target_id not in self._modulations:
             raise KeyError(f"automation lane not found: {target_id}")
         resolved_context = self._context(event_id, context)
-        resolved_context["event_id"] = event_id or resolved_context.get("event_id")
+        resolved_context["event_id"] = event_id or resolved_context.get(
+            "event_id")
         value, active = self._value_before_modulation(
             target_id, int(frame), default_value=default_value, context=resolved_context
         )
@@ -981,7 +1016,8 @@ class AutomationControlBus:
             }[modulation.retrigger]
             origin = resolved_context.get(origin_key) if origin_key else None
             source_frame = (
-                max(0, int(frame) - int(origin)) if origin is not None else int(frame)
+                max(0, int(frame) - int(origin)
+                    ) if origin is not None else int(frame)
             )
             source_position = self._lane_position(source_lane, source_frame)
             if origin is not None:
@@ -1052,7 +1088,8 @@ class AutomationControlBus:
         hysteresis = target.hysteresis if target is not None else 0.0
         continuous = target is None or target.value_type == "continuous"
         resolved_context = self._context(event_id, context)
-        resolved_context["event_id"] = event_id or resolved_context.get("event_id")
+        resolved_context["event_id"] = event_id or resolved_context.get(
+            "event_id")
         for lane in self._lanes.get(target_id, ()):
             applies = (
                 lane.scope == "global"
@@ -1096,7 +1133,8 @@ class AutomationControlBus:
         Both operate on requested control-rate samples, not on the audio-rate buffer.
         """
         if start_frame < 0 or end_frame < start_frame:
-            raise ValueError("automation sample range must be non-negative and ordered")
+            raise ValueError(
+                "automation sample range must be non-negative and ordered")
         if step_frames <= 0:
             raise ValueError("step_frames must be positive")
         frames = (
@@ -1133,7 +1171,8 @@ class AutomationControlBus:
                         held = candidate
             if continuous and smoothing > 0.0 and len(values) > 1:
                 alpha = 1.0 - math.exp(
-                    -float(step_frames) / (float(self.timeline.sample_rate) * smoothing)
+                    -float(step_frames) /
+                    (float(self.timeline.sample_rate) * smoothing)
                 )
                 previous: int | None = None
                 for index in range(len(values)):

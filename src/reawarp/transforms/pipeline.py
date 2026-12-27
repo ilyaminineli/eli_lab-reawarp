@@ -41,7 +41,8 @@ def _rhythmic_dropout(
         raise ValueError("bpm must be positive")
     samples = np.asarray(audio, dtype=np.float32).copy()
     if samples.ndim not in (1, 2):
-        raise ValueError("audio must be mono or frame-major multichannel audio")
+        raise ValueError(
+            "audio must be mono or frame-major multichannel audio")
     if not 0.0 <= probability <= 1.0:
         raise ValueError("probability must be between zero and one")
     bar_frames = max(16, int(round(sample_rate * 240.0 / bpm)))
@@ -58,7 +59,8 @@ def _rhythmic_dropout(
         fade = min(max(1, int(round(sample_rate * 0.002))), count // 2)
         envelope = np.zeros(count, dtype=np.float32)
         if fade:
-            ramp = np.linspace(1.0, 0.0, fade, endpoint=False, dtype=np.float32)
+            ramp = np.linspace(
+                1.0, 0.0, fade, endpoint=False, dtype=np.float32)
             envelope[:fade] = ramp
             envelope[-fade:] = ramp[::-1]
         if samples.ndim == 1:
@@ -101,7 +103,8 @@ def apply_break_transforms(
     """Apply named operations in order; the input buffer is never modified."""
     unknown = set(transforms) - set(BREAK_TRANSFORMS)
     if unknown:
-        raise ValueError(f"unknown break transforms: {', '.join(sorted(unknown))}")
+        raise ValueError(
+            f"unknown break transforms: {', '.join(sorted(unknown))}")
     if slice_count < 2:
         raise ValueError("slice_count must be at least two")
     result = np.asarray(audio, dtype=np.float32).copy()

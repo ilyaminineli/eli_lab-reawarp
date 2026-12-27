@@ -45,10 +45,12 @@ def _feature_vector(entry: Mapping[str, Any]) -> tuple[float, float, float, floa
         if centroid is not None
         else 0.5
     )
-    level = _clamp01((float(rms_dbfs) + 48.0) / 42.0) if rms_dbfs is not None else 0.5
+    level = _clamp01((float(rms_dbfs) + 48.0) /
+                     42.0) if rms_dbfs is not None else 0.5
     noisiness = _clamp01(float(flatness)) if flatness is not None else 0.5
     transient_density = (
-        _clamp01(float(onset_density) / 12.0) if onset_density is not None else 0.5
+        _clamp01(float(onset_density) /
+                 12.0) if onset_density is not None else 0.5
     )
     return brightness, level, noisiness, transient_density
 
@@ -111,7 +113,8 @@ def select_sample_variant(
 
         return min(candidates, key=lambda index: (anchor_distance(index), index))
 
-    target = _PHRASE_TARGETS.get(phrase_function, _PHRASE_TARGETS["continuation"])
+    target = _PHRASE_TARGETS.get(
+        phrase_function, _PHRASE_TARGETS["continuation"])
     if phrase_function == "contrast" and previous_index is not None:
         previous_vector = _feature_vector(
             bank[int(np.clip(previous_index, 0, count - 1))]

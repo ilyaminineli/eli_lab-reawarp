@@ -66,7 +66,8 @@ class SoundObjectVersion:
 
     @classmethod
     def from_patch(cls, patch: SoundObjectPatch, revision: int) -> "SoundObjectVersion":
-        digest = hashlib.sha256(_json(patch.to_dict()).encode("utf-8")).hexdigest()
+        digest = hashlib.sha256(
+            _json(patch.to_dict()).encode("utf-8")).hexdigest()
         return cls(
             patch.patch_id,
             f"{patch.patch_id}@{revision:04d}-{digest[:12]}",
@@ -187,7 +188,8 @@ def create_sound_object_from_asset(
     safe_name = str(name or Path(asset.file_name).stem).strip()
     if not safe_name:
         raise ValueError("sound-object name cannot be empty")
-    slug = re.sub(r"[^A-Za-z0-9_-]+", "-", safe_name).strip("-")[:36] or "object"
+    slug = re.sub(r"[^A-Za-z0-9_-]+", "-",
+                  safe_name).strip("-")[:36] or "object"
     stable_id = patch_id or f"so-{slug}-{asset.sha256[:10]}"
     rate = int(asset.source_sample_rate)
     frames = max(1, int(round(asset.duration_seconds * rate)))
@@ -227,7 +229,8 @@ def _read_source(path: Path, rate: int, channels: int):
     try:
         import soundfile as sf
 
-        audio, source_rate = sf.read(str(path), dtype="float32", always_2d=True)
+        audio, source_rate = sf.read(
+            str(path), dtype="float32", always_2d=True)
     except ImportError:
         from reawarp.samples.io import read_sample
 
@@ -243,8 +246,10 @@ def _read_source(path: Path, rate: int, channels: int):
     elif audio.shape[1] >= 2:
         audio = audio[:, :2]
     else:
-        raise ValueError(f"source {path} is mono but the patch declares two channels")
-    audio = np.nan_to_num(audio, nan=0.0, posinf=0.0, neginf=0.0).astype(np.float32)
+        raise ValueError(
+            f"source {path} is mono but the patch declares two channels")
+    audio = np.nan_to_num(audio, nan=0.0, posinf=0.0,
+                          neginf=0.0).astype(np.float32)
     record = None
     if int(source_rate) != int(rate):
         audio, record = resample_audio_non_destructive(
@@ -275,46 +280,42 @@ def load_sound_object_sources(
                         f"sound-object source asset not indexed: {source.asset_id}"
                     )
                 if asset.sha256.casefold() != str(source.asset_sha256).casefold():
-                    raise ValueError(f"source hash changed for asset {source.asset_id}")
+                    raise ValueError(
+                        f"source hash changed for asset {source.asset_id}")
                 path = Path(asset.path)
                 asset_ids.append(asset.asset_id)
             else:
                 path = Path(str(source.uri)).expanduser()
             if _file_hash(path).casefold() != str(source.asset_sha256).casefold():
-                raise ValueError(f"source hash changed or source is missing: {path}")
-            audio, record = _read_source(path, patch.sample_rate, source.channels)
+                raise ValueError(
+                    f"source hash changed or source is missing: {path}")
+            audio, record = _read_source(
+                path, patch.sample_rate, source.channels)
             if record is not None:
                 transforms.append(record)
         else:
+            from reawarp.synthesis.procedural_sources import (
+                create_default_procedural_source_registry,
+            )
+
             seed = derive_sound_object_seed(
                 patch.seed, patch.patch_id, source.source_id
             )
-            rng = np.random.default_rng(seed)
-            time = np.arange(needed, dtype=np.float64) / patch.sample_rate
-            model = str(source.source_model or "").casefold()
-            frequency = float(patch.pitch_model.get("frequency_hz", 220.0))
-            noise = rng.normal(0.0, 1.0, needed)
-            if "impulse" in model or "noise" in model:
-                audio = noise * np.exp(-time * (18.0 if "impulse" in model else 5.0))
-            elif any(word in model for word in ("modal", "reson", "sine")):
-                ratios = [
-                    float(item.get("ratio", 1.0))
-                    for item in patch.spectrum.get("partials", [])
-                ] or [1.0, 1.414, 2.17]
-                audio = np.sum(
-                    [
-                        np.sin(2 * np.pi * frequency * ratio * time) / (1 + index)
-                        for index, ratio in enumerate(ratios)
-                    ],
-                    axis=0,
-                )
-                if "tail" in model:
-                    audio *= np.exp(-time * 3.5)
-            else:
-                audio = noise * np.exp(-time * 1.5)
-            audio = np.asarray(audio, dtype=np.float32)
-            if source.channels == 2:
-                audio = np.column_stack((audio, audio))
+            rendered = create_default_procedural_source_registry().render(
+                str(source.source_model or ""),
+                frame_count=needed,
+                sample_rate=patch.sample_rate,
+                channels=source.channels,
+                seed=seed,
+                parameters=source.source_parameters,
+                context={
+                    "source_model": source.source_model,
+                    "pitch_model": patch.pitch_model,
+                    "spectrum": patch.spectrum,
+                },
+                cancel_event=cancel_event,
+            )
+            audio = rendered.audio
         if len(audio) < needed:
             audio = np.pad(
                 audio,
@@ -339,10 +340,12 @@ def render_sound_object_audition(
 ) -> HybridRenderResult:
     if cancel_event is not None and cancel_event.is_set():
         raise RuntimeError("sound-object audition cancelled")
-    sources, _, _ = load_sound_object_sources(patch, library, cancel_event=cancel_event)
+    sources, _, _ = load_sound_object_sources(
+        patch, library, cancel_event=cancel_event)
     render_patch = patch
     if layer_id:
-        layer = next((item for item in patch.layers if item.layer_id == layer_id), None)
+        layer = next(
+            (item for item in patch.layers if item.layer_id == layer_id), None)
         if layer is None:
             raise KeyError(f"unknown layer: {layer_id}")
         render_patch = replace(patch, layers=(layer,))
@@ -402,7 +405,8 @@ def print_sound_object_to_asset(
     ):
         raise ValueError("print seed must be non-negative")
     target_rate = (
-        patch.sample_rate if target_sample_rate is None else int(target_sample_rate)
+        patch.sample_rate if target_sample_rate is None else int(
+            target_sample_rate)
     )
     if target_rate <= 0:
         raise ValueError("target sample rate must be positive")

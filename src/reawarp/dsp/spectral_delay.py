@@ -43,13 +43,16 @@ def _normalise_bands(
         if not isinstance(band, Mapping):
             raise ValueError(f"frequency_bands[{index}] must be an object")
         low = finite_range(
-            band.get("low_hz"), f"frequency_bands[{index}].low_hz", 0.0, nyquist
+            band.get(
+                "low_hz"), f"frequency_bands[{index}].low_hz", 0.0, nyquist
         )
         high = finite_range(
-            band.get("high_hz"), f"frequency_bands[{index}].high_hz", 0.0, nyquist
+            band.get(
+                "high_hz"), f"frequency_bands[{index}].high_hz", 0.0, nyquist
         )
         delay = finite_range(
-            band.get("delay_ms"), f"frequency_bands[{index}].delay_ms", 0.0, 2000.0
+            band.get(
+                "delay_ms"), f"frequency_bands[{index}].delay_ms", 0.0, 2000.0
         )
         fb = finite_range(
             band.get("feedback", feedback),
@@ -61,7 +64,8 @@ def _normalise_bands(
             band.get("gain", 1.0), f"frequency_bands[{index}].gain", 0.0, 1.5
         )
         if high <= low:
-            raise ValueError(f"frequency_bands[{index}] high_hz must exceed low_hz")
+            raise ValueError(
+                f"frequency_bands[{index}] high_hz must exceed low_hz")
         result.append(
             {
                 "low_hz": low,
@@ -108,7 +112,8 @@ def spectral_delay(
     rate = int(sample_rate)
     amount = finite_range(wet, "wet", 0.0, 1.0)
     fb_default = finite_range(feedback, "feedback", 0.0, 0.85)
-    transient_amount = finite_range(transient_preserve, "transient_preserve", 0.0, 1.0)
+    transient_amount = finite_range(
+        transient_preserve, "transient_preserve", 0.0, 1.0)
     tail_limit = finite_range(max_tail_seconds, "max_tail_seconds", 0.0, 30.0)
     started = time.perf_counter()
     if bypass or amount == 0.0 or len(source) == 0:
@@ -152,17 +157,20 @@ def spectral_delay(
     active_feedback = bin_feedback[delay_frames > 0]
     max_fb = float(np.max(active_feedback)) if active_feedback.size else 0.0
     if max_delay and max_fb > 0.0:
-        repeats = min(128, max(1, int(math.ceil(math.log(1e-4) / math.log(max_fb)))))
+        repeats = min(
+            128, max(1, int(math.ceil(math.log(1e-4) / math.log(max_fb)))))
         requested_tail = max_delay * repeats * hop_size
     else:
         repeats, requested_tail = 0, 0
     tail_frames = min(
-        requested_tail, int(math.floor(tail_limit * rate / hop_size)) * hop_size
+        requested_tail, int(math.floor(
+            tail_limit * rate / hop_size)) * hop_size
     )
     tail_stft_frames = int(math.ceil(tail_frames / hop_size))
     truncated = tail_frames < requested_tail
     output_count = spectra.shape[0] + tail_stft_frames
-    rendered = np.zeros((output_count, bins, source.shape[1]), dtype=np.complex128)
+    rendered = np.zeros(
+        (output_count, bins, source.shape[1]), dtype=np.complex128)
     rendered[: len(spectra)] = spectra
 
     # Positive spectral flux estimates abrupt attacks; it only attenuates the
@@ -171,7 +179,8 @@ def spectral_delay(
     flux = np.zeros(len(spectra), dtype=np.float64)
     for frame in range(1, len(spectra)):
         increase = np.maximum(magnitudes[frame] - magnitudes[frame - 1], 0.0)
-        flux[frame] = float(np.sum(increase) / (np.sum(magnitudes[frame]) + 1e-12))
+        flux[frame] = float(np.sum(increase) /
+                            (np.sum(magnitudes[frame]) + 1e-12))
     transient = np.clip(flux / 0.65, 0.0, 1.0)
     max_delay = int(np.max(delay_frames)) if delay_frames.size else 0
     for frame in range(output_count):
@@ -191,7 +200,8 @@ def spectral_delay(
         if frame < len(spectra) and transient_amount > 0.0:
             attenuation -= transient_amount * transient[frame]
         rendered[frame] = (
-            direct + previous * (bin_feedback * bin_gain * attenuation)[:, None]
+            direct + previous *
+            (bin_feedback * bin_gain * attenuation)[:, None]
         )
 
     output_length = len(source) + tail_frames

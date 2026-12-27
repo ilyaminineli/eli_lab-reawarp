@@ -74,7 +74,8 @@ def _beat(value: Any, name: str) -> Fraction:
     try:
         result = as_fraction(value)
     except (TypeError, ValueError, ZeroDivisionError) as exc:
-        raise ValueError(f"{name} must be a non-negative rational beat") from exc
+        raise ValueError(
+            f"{name} must be a non-negative rational beat") from exc
     if result < 0:
         raise ValueError(f"{name} must be a non-negative rational beat")
     return result
@@ -85,10 +86,12 @@ def _json_object(value: Mapping[str, Any], name: str) -> dict[str, Any]:
         raise ValueError(f"{name} must be a JSON object")
     try:
         return json.loads(
-            json.dumps(dict(value), sort_keys=True, ensure_ascii=False, allow_nan=False)
+            json.dumps(dict(value), sort_keys=True,
+                       ensure_ascii=False, allow_nan=False)
         )
     except (TypeError, ValueError) as exc:
-        raise ValueError(f"{name} must contain finite JSON-compatible values") from exc
+        raise ValueError(
+            f"{name} must contain finite JSON-compatible values") from exc
 
 
 def _fingerprint(value: Any) -> str:
@@ -115,7 +118,8 @@ class TransitionPhase:
         phase = str(self.phase).strip()
         if phase not in TRANSITION_PHASES:
             raise ValueError(
-                "transition phase must be one of " + ", ".join(TRANSITION_PHASES)
+                "transition phase must be one of " +
+                ", ".join(TRANSITION_PHASES)
             )
         start = _beat(self.start_beats, f"{phase} start")
         end = _beat(self.end_beats, f"{phase} end")
@@ -192,7 +196,8 @@ class TransitionPlan:
         ):
             object.__setattr__(self, name, _text(getattr(self, name), name))
         if self.source_phrase_id == self.target_phrase_id:
-            raise ValueError("transition source and target phrases must be different")
+            raise ValueError(
+                "transition source and target phrases must be different")
         transition_type = str(self.transition_type).strip()
         if transition_type not in TRANSITION_TYPES:
             raise ValueError(
@@ -221,7 +226,8 @@ class TransitionPlan:
                 "preparation and change phases must meet at one exact beat"
             )
         if phases[1].end_beats != phases[2].start_beats:
-            raise ValueError("change and arrival phases must meet at one exact beat")
+            raise ValueError(
+                "change and arrival phases must meet at one exact beat")
         object.__setattr__(self, "phases", phases)
 
         changed = tuple(
@@ -231,13 +237,15 @@ class TransitionPlan:
             _text(item, "preserved dimension") for item in self.preserved_dimensions
         )
         if not changed:
-            raise ValueError("transition must declare at least one changed dimension")
+            raise ValueError(
+                "transition must declare at least one changed dimension")
         if len(changed) != len(set(changed)) or len(preserved) != len(set(preserved)):
             raise ValueError("changed and preserved dimensions must be unique")
         unknown = (set(changed) | set(preserved)) - TRANSITION_DIMENSIONS
         if unknown:
             raise ValueError(
-                "unsupported transition dimensions: " + ", ".join(sorted(unknown))
+                "unsupported transition dimensions: " +
+                ", ".join(sorted(unknown))
             )
         overlap = set(changed) & set(preserved)
         if overlap:
@@ -270,7 +278,8 @@ class TransitionPlan:
             object.__setattr__(self, "motif_bridge_id", motif_id)
         elif self.motif_bridge_id is not None:
             object.__setattr__(
-                self, "motif_bridge_id", _text(self.motif_bridge_id, "motif_bridge_id")
+                self, "motif_bridge_id", _text(
+                    self.motif_bridge_id, "motif_bridge_id")
             )
         object.__setattr__(self, "rationale", str(self.rationale).strip())
 
@@ -367,11 +376,14 @@ def _validate_phrase_references(score: Score, plan: TransitionPlan) -> None:
             f"transition references unknown target phrase: {plan.target_phrase_id}"
         )
     if source.start_beats >= target.start_beats:
-        raise ValueError("transition target phrase must follow its source phrase")
+        raise ValueError(
+            "transition target phrase must follow its source phrase")
     if not source.start_beats <= plan.start_beats < source.end_beats:
-        raise ValueError("transition preparation must begin inside its source phrase")
+        raise ValueError(
+            "transition preparation must begin inside its source phrase")
     if not target.start_beats < plan.end_beats <= target.end_beats:
-        raise ValueError("transition arrival must extend into its target phrase")
+        raise ValueError(
+            "transition arrival must extend into its target phrase")
 
 
 def _marker_event_id(transition_id: str, phase: str) -> str:
@@ -480,7 +492,8 @@ def compile_transition_plans(
     if not isinstance(score, Score):
         raise TypeError("score must be a reawarp Score")
     incoming = tuple(
-        item if isinstance(item, TransitionPlan) else TransitionPlan.from_dict(item)
+        item if isinstance(
+            item, TransitionPlan) else TransitionPlan.from_dict(item)
         for item in plans
     )
     if not incoming:
@@ -493,8 +506,10 @@ def compile_transition_plans(
 
     existing_records = score.metadata.get(_TRANSITION_METADATA_KEY, [])
     if not isinstance(existing_records, list):
-        raise ValueError("Score m30_transition_plans metadata must be an array")
-    existing = tuple(TransitionPlan.from_dict(item) for item in existing_records)
+        raise ValueError(
+            "Score m30_transition_plans metadata must be an array")
+    existing = tuple(TransitionPlan.from_dict(item)
+                     for item in existing_records)
     existing_by_id = {item.transition_id: item for item in existing}
     collision = set(incoming_ids) & set(existing_by_id)
     if collision and not replace_existing:
@@ -510,7 +525,8 @@ def compile_transition_plans(
     merged = tuple(
         sorted(
             merged_by_id.values(),
-            key=lambda item: (item.start_beats, item.change_beat, item.transition_id),
+            key=lambda item: (item.start_beats,
+                              item.change_beat, item.transition_id),
         )
     )
 
@@ -541,14 +557,16 @@ def transition_plans_from_score(score: Score) -> tuple[TransitionPlan, ...]:
     """Read and verify M30 plan provenance from a Score."""
     records = score.metadata.get(_TRANSITION_METADATA_KEY, [])
     if not isinstance(records, list):
-        raise ValueError("Score m30_transition_plans metadata must be an array")
+        raise ValueError(
+            "Score m30_transition_plans metadata must be an array")
     plans = tuple(TransitionPlan.from_dict(item) for item in records)
     ids = [item.transition_id for item in plans]
     if len(ids) != len(set(ids)):
         raise ValueError("Score contains duplicate M30 transition plan IDs")
     expected = score.metadata.get(_TRANSITION_FINGERPRINT_KEY)
     if expected and expected != _fingerprint([item.to_dict() for item in plans]):
-        raise ValueError("M30 transition plan fingerprint does not match its contents")
+        raise ValueError(
+            "M30 transition plan fingerprint does not match its contents")
     by_id = {event.event_id: event for event in score.events}
     for plan in plans:
         for expected_marker in transition_marker_events(plan):
@@ -577,11 +595,13 @@ class TransitionActuation:
     participating_roles: tuple[str, ...]
 
     def __post_init__(self) -> None:
-        object.__setattr__(self, "at_beats", _beat(self.at_beats, "actuation beat"))
+        object.__setattr__(self, "at_beats", _beat(
+            self.at_beats, "actuation beat"))
         if self.phase not in {*TRANSITION_PHASES, "complete"}:
             raise ValueError("unsupported transition actuation phase")
         object.__setattr__(
-            self, "scene_state", _json_object(self.scene_state, "actuation scene_state")
+            self, "scene_state", _json_object(
+                self.scene_state, "actuation scene_state")
         )
         roles = tuple(
             _text(item, "actuation role") for item in self.participating_roles

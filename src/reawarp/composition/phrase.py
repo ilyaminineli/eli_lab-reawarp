@@ -17,6 +17,7 @@ PHRASE_FUNCTIONS = (
     "continuation",
     "development",
     "uplift",
+
     "arrival",
     "drop",
     "silence",
@@ -183,7 +184,8 @@ def build_phrase_directives(sections) -> tuple[PhraseDirective, ...]:
         if function == "arrival":
             silence_ratio = 0.0
 
-        kick_activity = _clamp((0.82 * density + 0.18 * energy) * (1.0 - silence_ratio))
+        kick_activity = _clamp(
+            (0.82 * density + 0.18 * energy) * (1.0 - silence_ratio))
         if function in {"introduction", "drop", "silence", "residue", "outro"}:
             kick_activity *= {
                 "introduction": 0.28,

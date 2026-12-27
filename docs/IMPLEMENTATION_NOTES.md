@@ -75,9 +75,23 @@ Keep optional/native libraries lazy-loaded and out of the normal generation impo
 
 ## Validation
 
-The maintained pytest suite covers deterministic streams, planning, Score timing/rendering/automation, transforms, samples, routing, signal diagnostics, project manifests, archive round trips, candidate lineage and offscreen UI navigation. GitHub Actions runs Linux Python 3.10–3.12 and Windows Python 3.11, with CLI and short benchmark smoke checks.
+**Repository verification snapshot — 7 December 2026:** the audited `main` tree at `9f0801e` contains no tracked `tests/` or `test/` paths, while `pyproject.toml` configures `testpaths = ["tests"]`. The current main workflow [run #556](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/46758875303) and strategy PR workflow [run #557](https://github.com/ilyaminineli/eli_lab-reawarp/actions/runs/47736880539) both stop at `python -m pytest -q`: pytest reports that no files are found in `testpaths`; Linux exits with code 5 (no tests collected), and downstream smoke steps are skipped. Package installation and `compileall` succeeded in those runs.
 
-CI establishes software/data contracts. It does not establish target-machine performance, Pyo sound quality, low-volume/mono compatibility or artistic acceptance. Track those sign-offs in [MILESTONES.md](MILESTONES.md).
+Consequently, this repository snapshot does **not** currently provide a tracked pytest regression suite, and automated coverage must not be claimed from the workflow configuration or historical milestone prose. M35 must restore or reconstruct meaningful test files, retain a non-zero collection gate, then rerun the complete Linux Python 3.10–3.12 and Windows Python 3.11 matrix. Do not hide the issue by configuring pytest to accept zero tests.
+
+CI establishes software/data contracts only after real tests are collected and executed. It does not establish target-machine performance, Pyo sound quality, low-volume/mono compatibility or artistic acceptance. Track those sign-offs in [MILESTONES.md](MILESTONES.md) and the [7 December strategic reassessment](STRATEGIC_REASSESSMENT_2026_12_07.md).
+
+## Creative systems boundary — 7 December 2026
+
+- Keep the canonical rational-beat Score, event model, renderer, native audio timing, sample assets and sound-object patches authoritative for their own domains.
+- If a Creative Work Graph is introduced, keep it reference/lineage-oriented: Work, Material, Transformation, Candidate, Context/Experiment, Decision and Artifact, connected by explicit provenance relationships. Do not duplicate complete Score events, audio buffers, sound-object patches or future video/motion state.
+- Model identity as declared essential dimensions, allowed mutations, source/revision/hash and human rationale. Distinguish machine-verifiable invariants from human judgments of recognizability.
+- Store rejected variants and their experiment contexts as inspectable project history. Do not convert a sparse sequence of keep/reject actions into an opaque permanent preference profile.
+- Inference providers may return annotations or proposals only. A validated, explicitly approved, revision-checked transaction is required before project mutation; retain rollback and provenance.
+- Keep NumPy/core operation available without ML extras. Optional local inference must be lazy-loaded; no project/audio upload or generated-code execution is permitted.
+- First prove an audio-only phrase proposal → matched-context audition → human decision → freeze/history loop. The first cross-modal experiment is an offline visual-form mapping from a frozen Score/Arrangement, not real-time visual reactivity.
+
+See [the strategic reassessment](STRATEGIC_REASSESSMENT_2026_12_07.md) for the repository evidence register, technology notes and updated M35–M42 priorities.
 
 ## Code organisation guidance
 

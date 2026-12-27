@@ -100,7 +100,8 @@ class BassRoleConfig:
         if not isinstance(self.voice_id, str) or not self.voice_id.strip():
             raise ValueError("bass voice_id cannot be empty")
         object.__setattr__(
-            self, "density", _number(self.density, "density", minimum=0.0, maximum=1.0)
+            self, "density", _number(
+                self.density, "density", minimum=0.0, maximum=1.0)
         )
         low = _number(self.register_min, "register_min")
         high = _number(self.register_max, "register_max")
@@ -121,7 +122,8 @@ class BassRoleConfig:
                 "kick_relationship must be independent, align, avoid, or interlock"
             )
         if self.mode == "kick_locked" and relationship != "align":
-            raise ValueError("kick_locked mode requires kick_relationship='align'")
+            raise ValueError(
+                "kick_locked mode requires kick_relationship='align'")
         if self.mode == "pedal" and relationship != "independent":
             raise ValueError(
                 "pedal mode sustains across the phrase and requires independent kick relationship"
@@ -137,7 +139,8 @@ class BassRoleConfig:
         ):
             value = as_fraction(getattr(self, name))
             if (
-                name in {"kick_tolerance_beats", "cycle_beats", "note_duration_beats"}
+                name in {"kick_tolerance_beats",
+                         "cycle_beats", "note_duration_beats"}
                 and value <= 0
             ):
                 raise ValueError(f"{name} must be positive")
@@ -149,13 +152,15 @@ class BassRoleConfig:
             or not isinstance(self.cycle_pulses, int)
             or not 1 <= self.cycle_pulses <= 32
         ):
-            raise ValueError("cycle_pulses must be an integer between 1 and 32")
+            raise ValueError(
+                "cycle_pulses must be an integer between 1 and 32")
         if (
             isinstance(self.steps_per_bar, bool)
             or not isinstance(self.steps_per_bar, int)
             or not 1 <= self.steps_per_bar <= 64
         ):
-            raise ValueError("steps_per_bar must be an integer between 1 and 64")
+            raise ValueError(
+                "steps_per_bar must be an integer between 1 and 64")
         object.__setattr__(
             self,
             "syncopation",
@@ -243,7 +248,8 @@ class BassRolePlan:
         if not boundaries:
             raise ValueError("bass role plan requires at least one boundary")
         if any(not isinstance(item, SonorityBoundary) for item in boundaries):
-            raise ValueError("bass plan boundaries must be SonorityBoundary records")
+            raise ValueError(
+                "bass plan boundaries must be SonorityBoundary records")
         if not isinstance(self.config, BassRoleConfig):
             raise ValueError("bass plan config must be BassRoleConfig")
         events = tuple(self.events)
@@ -300,7 +306,8 @@ class BassRolePlan:
             events=tuple(
                 MusicalEvent.from_dict(item) for item in data.get("events", ())
             ),
-            kick_event_ids=tuple(str(item) for item in data.get("kick_event_ids", ())),
+            kick_event_ids=tuple(str(item)
+                                 for item in data.get("kick_event_ids", ())),
         )
 
     def attach_to_score(self, score):
@@ -313,7 +320,8 @@ class BassRolePlan:
         )
         new_ids = {event.event_id for event in retained}
         if any(event.event_id in new_ids for event in self.events):
-            raise ValueError("bass event IDs collide with existing Score events")
+            raise ValueError(
+                "bass event IDs collide with existing Score events")
         score_event_map = {event.event_id: event for event in score.events}
         for kick_id in self.kick_event_ids:
             kick = score_event_map.get(kick_id)
@@ -340,7 +348,8 @@ class BassRolePlan:
         event_ids = tuple(str(item) for item in record.get("event_ids", ()))
         by_id = {event.event_id: event for event in score.events}
         if any(item not in by_id for item in event_ids):
-            raise ValueError("Score is missing bass events referenced by bass_plan")
+            raise ValueError(
+                "Score is missing bass events referenced by bass_plan")
         record["events"] = [by_id[item].to_dict() for item in event_ids]
         return cls.from_dict(record)
 
@@ -444,7 +453,8 @@ def _make_sonorities(
     if supplied is not None:
         sonorities = tuple(supplied)
         if len(sonorities) != len(boundaries):
-            raise ValueError("supplied sonorities must match the boundary count")
+            raise ValueError(
+                "supplied sonorities must match the boundary count")
         if tuple(item.sonority_id for item in sonorities) != tuple(
             item.sonority_id for item in boundaries
         ):
@@ -542,7 +552,8 @@ def _candidates_for_boundary(
         return result
     if mode in {"syncopated_ostinato", "melodic"}:
         step = as_fraction("4") / config.steps_per_bar
-        first_pulse = max(0, math.ceil(float((start - rhythm_start) / step) - 1e-12))
+        first_pulse = max(0, math.ceil(
+            float((start - rhythm_start) / step) - 1e-12))
         last_pulse = math.ceil(float((end - rhythm_start) / step) - 1e-12)
         offsets = (0.0, 3.0, 7.0, 5.0, 2.0, 9.0, 5.0, -2.0)
         for pulse in range(first_pulse, last_pulse):
@@ -590,7 +601,8 @@ def _apply_kick_relationship(
     if config.mode == "kick_locked" or relationship == "align":
         aligned = []
         for index, kick in enumerate(local_kicks):
-            template = candidates[index % len(candidates)] if candidates else None
+            template = candidates[index %
+                                  len(candidates)] if candidates else None
             if template is None:
                 offset = 0.0
                 phrase_end = end
@@ -662,7 +674,8 @@ def _cadence_pitch(
         return pitch
     if config.cadence_avoidance == "repeat" and previous_phrase_end is not None:
         if math.isclose(pitch, previous_phrase_end, abs_tol=1e-7):
-            pitch += max(1.0, config.movement_range * config.cadence_avoidance_amount)
+            pitch += max(1.0, config.movement_range *
+                         config.cadence_avoidance_amount)
     elif config.cadence_avoidance == "root" and math.isclose(
         pitch, anchor, abs_tol=1e-7
     ):
@@ -689,9 +702,11 @@ def plan_bass_role(
     Kick alignment is driven only by supplied score hit events. Other bass modes
     own their pulse grid or cycle, and all modes keep their own pitch motion.
     """
-    sequence_plan = boundaries if isinstance(boundaries, SonoritySequencePlan) else None
+    sequence_plan = boundaries if isinstance(
+        boundaries, SonoritySequencePlan) else None
     boundary_items = (
-        sequence_plan.boundaries if sequence_plan is not None else tuple(boundaries)
+        sequence_plan.boundaries if sequence_plan is not None else tuple(
+            boundaries)
     )
     if not boundary_items:
         raise ValueError("at least one bass phrase boundary is required")
@@ -699,7 +714,8 @@ def plan_bass_role(
         raise ValueError("boundaries must be SonorityBoundary records")
     starts, ends = _boundary_ends(tuple(boundary_items))
     if any(right <= left for left, right in zip(starts, starts[1:])):
-        raise ValueError("bass phrase boundaries must be in increasing beat order")
+        raise ValueError(
+            "bass phrase boundaries must be in increasing beat order")
     if sequence_plan is not None:
         if sonorities is not None:
             raise ValueError(
@@ -708,7 +724,8 @@ def plan_bass_role(
         sonorities = sequence_plan.sonorities
     kick_event_items = tuple(kick_events)
     if config.mode == "kick_locked" and not kick_event_items:
-        raise ValueError("kick_locked mode requires kick_events from the score")
+        raise ValueError(
+            "kick_locked mode requires kick_events from the score")
 
     sonority_items = _make_sonorities(
         tuple(boundary_items),

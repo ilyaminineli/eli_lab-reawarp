@@ -25,13 +25,15 @@ def _candidate_score(
     vocabulary_weight: float,
     interval_weight: float,
 ) -> float:
-    score = stability_weight * candidate.stability - tension_weight * candidate.tension
+    score = stability_weight * candidate.stability - \
+        tension_weight * candidate.tension
     if candidate.in_pitch_collection:
         score += vocabulary_weight
     if candidate.in_allowed_intervals:
         score += interval_weight
     if not math.isfinite(score):
-        raise ValueError("pitch-field weights produced a non-finite candidate score")
+        raise ValueError(
+            "pitch-field weights produced a non-finite candidate score")
     return score
 
 
@@ -100,14 +102,16 @@ def generate_sonority(
         "interval_weight": _finite(interval_weight, "interval_weight"),
     }
     max_gap = (
-        None if maximum_spacing is None else _finite(maximum_spacing, "maximum_spacing")
+        None if maximum_spacing is None else _finite(
+            maximum_spacing, "maximum_spacing")
     )
     if low > high:
         raise ValueError("minimum_pitch cannot exceed maximum_pitch")
     if step <= 0:
         raise ValueError("pitch_step must be positive")
     if min_gap < 0 or (max_gap is not None and max_gap < min_gap):
-        raise ValueError("spacing requires 0 <= minimum_spacing <= maximum_spacing")
+        raise ValueError(
+            "spacing requires 0 <= minimum_spacing <= maximum_spacing")
     if temp < 0:
         raise ValueError("temperature must be non-negative")
     if bass_pitch is not None:
@@ -133,7 +137,8 @@ def generate_sonority(
         if candidate.allowed:
             candidates.append(candidate)
     if not candidates:
-        raise ValueError("pitch field produced no candidates in the requested register")
+        raise ValueError(
+            "pitch field produced no candidates in the requested register")
 
     scored = [
         (candidate, _candidate_score(candidate, **weights)) for candidate in candidates
@@ -172,7 +177,8 @@ def generate_sonority(
             for _path, score in states
         ]
         rng = random.Random(f"reawarp-m19.2:{type(seed).__name__}:{seed}")
-        selected, _score = rng.choices(states, weights=sampling_weights, k=1)[0]
+        selected, _score = rng.choices(
+            states, weights=sampling_weights, k=1)[0]
 
     selected_pitches = tuple(item.pitch for item in selected)
     average_tension = sum(item.tension for item in selected) / len(selected)
@@ -215,7 +221,8 @@ def _transformed(
         sonority_id=sonority_id,
         onset_beats=source.onset_beats,
         duration_beats=source.duration_beats,
-        pitches=tuple(sorted(_finite(value, "transformed pitch") for value in pitches)),
+        pitches=tuple(sorted(_finite(value, "transformed pitch")
+                      for value in pitches)),
         bass_pitch=(
             source.bass_pitch
             if bass_pitch is None
@@ -255,7 +262,8 @@ def rotate_sonority(
         sonority_id=sonority_id,
         pitches=shifted,
         transform="rotate",
-        parameters={"steps": steps, "period_steps": tuning.divisions_per_period},
+        parameters={"steps": steps,
+                    "period_steps": tuning.divisions_per_period},
         bass_pitch=bass,
     )
 
@@ -318,7 +326,8 @@ def expand_contract_sonority(
             else sum(source.pitches) / len(source.pitches)
         )
     )
-    pitches = tuple(centre + (value - centre) * scale for value in source.pitches)
+    pitches = tuple(centre + (value - centre) *
+                    scale for value in source.pitches)
     bass = (
         None
         if source.bass_pitch is None
@@ -380,11 +389,13 @@ def derive_spectral_sonority(
         _finite(base_pitch, "base_pitch")
         if base_pitch is not None
         else (
-            source.bass_pitch if source.bass_pitch is not None else min(source.pitches)
+            source.bass_pitch if source.bass_pitch is not None else min(
+                source.pitches)
         )
     )
     pitches = tuple(
-        base + tuning.divisions_per_period * math.log(ratio, tuning.period_ratio)
+        base + tuning.divisions_per_period *
+        math.log(ratio, tuning.period_ratio)
         for ratio in ratios
     )
     return _transformed(

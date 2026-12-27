@@ -136,17 +136,20 @@ class FXRoutingEditor(QGroupBox):
         self.sidechain_hysteresis.setRange(0.0, 24.0)
         self.sidechain_hysteresis.setSuffix(" dB")
         self.sidechain_hysteresis.setValue(1.5)
-        self.sidechain_choice.currentIndexChanged.connect(self._load_sidechain_widgets)
+        self.sidechain_choice.currentIndexChanged.connect(
+            self._load_sidechain_widgets)
         sidechain_form.addRow("Saved route", self.sidechain_choice)
         sidechain_form.addRow("Detector source", self.sidechain_source)
         sidechain_form.addRow("Duck target", self.sidechain_target)
         sidechain_form.addRow("Detector", self.sidechain_detector)
         sidechain_form.addRow("Threshold", self.sidechain_threshold)
         sidechain_form.addRow("Ratio", self.sidechain_ratio)
-        sidechain_form.addRow("Maximum reduction", self.sidechain_max_reduction)
+        sidechain_form.addRow("Maximum reduction",
+                              self.sidechain_max_reduction)
         sidechain_form.addRow("Attack", self.sidechain_attack)
         sidechain_form.addRow("Release", self.sidechain_release)
-        sidechain_form.addRow("Threshold hysteresis", self.sidechain_hysteresis)
+        sidechain_form.addRow("Threshold hysteresis",
+                              self.sidechain_hysteresis)
         sidechain_actions = QHBoxLayout()
         self.sidechain_save_button = QPushButton("ADD / UPDATE ROUTE")
         self.sidechain_remove_button = QPushButton("REMOVE ROUTE")
@@ -370,7 +373,8 @@ class FXRoutingEditor(QGroupBox):
             tap.blockSignals(True)
             tap.setCurrentIndex(
                 tap.findData(
-                    record.get("send_taps", {}).get(bus, "post_insert_post_fader")
+                    record.get("send_taps", {}).get(
+                        bus, "post_insert_post_fader")
                 )
             )
             tap.blockSignals(False)
@@ -438,7 +442,8 @@ class FXRoutingEditor(QGroupBox):
         )
         if not echo_has_delay and self.bus_sync["echo"].currentData() != "off":
             self.bus_sync["echo"].blockSignals(True)
-            self.bus_sync["echo"].setCurrentIndex(self.bus_sync["echo"].findData("off"))
+            self.bus_sync["echo"].setCurrentIndex(
+                self.bus_sync["echo"].findData("off"))
             self.bus_sync["echo"].blockSignals(False)
         self.bus_sync["echo"].setEnabled(echo_has_delay)
         self._routing["routing_mode"] = "manual"
@@ -448,7 +453,8 @@ class FXRoutingEditor(QGroupBox):
                 "wet": self.bus_wet[bus].value() / 100,
                 "tail_seconds": self.bus_tail[bus].value(),
                 "delay_sync": (
-                    self.bus_sync[bus].currentData() if bus in self.bus_sync else "off"
+                    self.bus_sync[bus].currentData(
+                    ) if bus in self.bus_sync else "off"
                 ),
             }
             for bus in FX_BUSES
@@ -464,7 +470,8 @@ class FXRoutingEditor(QGroupBox):
         if not path:
             return
         try:
-            routing = load_fx_routing(path, self._stem_names, self._sample_rate)
+            routing = load_fx_routing(
+                path, self._stem_names, self._sample_rate)
         except Exception as exc:
             QMessageBox.warning(self, "FX routing", str(exc))
             return
@@ -497,7 +504,8 @@ class FXRoutingEditor(QGroupBox):
         if not path:
             return
         try:
-            save_fx_routing(path, self._routing, self._stem_names, self._sample_rate)
+            save_fx_routing(path, self._routing,
+                            self._stem_names, self._sample_rate)
         except Exception as exc:
             QMessageBox.warning(self, "FX routing", str(exc))
             return
@@ -528,10 +536,13 @@ class FXRoutingEditor(QGroupBox):
             if name not in self._routing["stems"]:
                 continue
             record = self._routing["stems"][name]
-            record["gain_db"] = float(values.get("gain_db", record.get("gain_db", 0.0)))
+            record["gain_db"] = float(values.get(
+                "gain_db", record.get("gain_db", 0.0)))
             record["pan"] = float(values.get("pan", record.get("pan", 0.0)))
-            record["mute"] = bool(values.get("mute", record.get("mute", False)))
-            record["solo"] = bool(values.get("solo", record.get("solo", False)))
+            record["mute"] = bool(values.get(
+                "mute", record.get("mute", False)))
+            record["solo"] = bool(values.get(
+                "solo", record.get("solo", False)))
 
     def _load_sidechains_into_widgets(
         self, selected_route_id: str | None = None
@@ -584,11 +595,13 @@ class FXRoutingEditor(QGroupBox):
                 max(0, self.sidechain_target.findData(route["target_stem"]))
             )
             self.sidechain_detector.setCurrentIndex(
-                max(0, self.sidechain_detector.findData(route["detector_mode"]))
+                max(0, self.sidechain_detector.findData(
+                    route["detector_mode"]))
             )
             self.sidechain_threshold.setValue(float(route["threshold_db"]))
             self.sidechain_ratio.setValue(float(route["ratio"]))
-            self.sidechain_max_reduction.setValue(float(route["max_reduction_db"]))
+            self.sidechain_max_reduction.setValue(
+                float(route["max_reduction_db"]))
             self.sidechain_attack.setValue(float(route["attack_ms"]))
             self.sidechain_release.setValue(float(route["release_ms"]))
             self.sidechain_hysteresis.setValue(float(route["hysteresis_db"]))
@@ -601,7 +614,8 @@ class FXRoutingEditor(QGroupBox):
             return
         route_id = self.sidechain_choice.currentData()
         routes = [dict(item) for item in self._routing.get("sidechains", ())]
-        existing = next((item for item in routes if item["route_id"] == route_id), None)
+        existing = next(
+            (item for item in routes if item["route_id"] == route_id), None)
         if existing is None:
             stem_id = f"{source}_to_{target}"
             route_id = stem_id
@@ -734,7 +748,8 @@ class FXRoutingEditor(QGroupBox):
         if not 0.0 <= float(wet) <= 1.0:
             raise ValueError("custom insert wet must be between 0 and 1")
         if not 0.0 <= float(tail_seconds) <= 12.0:
-            raise ValueError("custom insert tail must be between 0 and 12 seconds")
+            raise ValueError(
+                "custom insert tail must be between 0 and 12 seconds")
         self._routing["stems"][stem_name]["insert"] = {
             "kind": "stages",
             "stages": [dict(stage) for stage in chain],
@@ -765,7 +780,8 @@ class FXRoutingEditor(QGroupBox):
 
     def routing(self) -> dict[str, Any]:
         return (
-            normalise_fx_routing(self._routing, self._stem_names, self._sample_rate)
+            normalise_fx_routing(
+                self._routing, self._stem_names, self._sample_rate)
             if self._stem_names
             else default_fx_routing()
         )
